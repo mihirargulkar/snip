@@ -94,7 +94,10 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
           </div>
         ) : (
           <>
-            <Paper k={k} cuts={cuts} onCut={addCut} disabled={busy || !!play?.finished} hint={!!me?.firstTime && used === 0} />
+            <Paper k={k} cuts={cuts} onCut={addCut} disabled={busy || !!play?.finished} hint={!!me?.firstTime && used === 0} guide={used > 0 ? day.target.cuts : undefined} />
+            {used > 0 && !play?.finished && (
+              <p className="pointer-events-none absolute bottom-0 text-sm text-[var(--ink-dim)]">Cut along the dashed blue guide</p>
+            )}
             {me?.firstTime && used === 0 && cuts.length === 0 && (
               <p className="pointer-events-none absolute bottom-0 text-sm text-[var(--ink-dim)]">Draw on the paper to cut it</p>
             )}

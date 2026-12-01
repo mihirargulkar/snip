@@ -2,7 +2,7 @@ import { insidePaper, removedMask, type Flake } from './geometry.ts';
 
 export const RASTER = 160;
 // ponytail: forgiving threshold so hand wobble still reads as "Perfect snip"; tune in playtest
-export const PERFECT_IOU = 0.85;
+export const PERFECT_IOU = 0.75;
 
 export const DIFF_OUTSIDE = 0;
 export const DIFF_PAPER = 1;

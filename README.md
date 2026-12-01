@@ -14,7 +14,7 @@ The community makes the puzzles too. After you play, make your own cut-out. Mode
    - **Orange** marks paper you cut that should have stayed.
    - **Blue outline** marks paper you still need to cut.
    - Your score is how closely the area you cut away matches the target's.
-4. **Refold and adjust.** You get 3 unfolds per day, and your best one counts. Lock it in early if you're happy with it.
+4. **Refold and adjust.** After your first unfold, a **dashed blue guide** appears on the folded paper showing where the cuts go. You get 3 unfolds per day, and your best one counts. Lock it in early if you're happy with it.
 
 Then you get your result card: your score, the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
 
@@ -32,7 +32,7 @@ Then you get your result card: your score, the share of players you beat, your s
 | Eighth | Flowers, compass roses | 8 |
 | Snowflake | Six-pointed stars and snowflakes | 12 |
 
-Puzzles ramp through the week: easy half-fold objects early, then chains and flowers, then faces, houses and snowflakes on the weekend.
+Every daily puzzle is 1–2 cuts. They ramp gently through the week: one-cut objects early, then chains, flowers and stars, then two-cut faces, houses and snowflakes.
 
 ## The community gallery
 
@@ -53,7 +53,7 @@ Puzzles ramp through the week: easy half-fold objects early, then chains and flo
 
 - **Devvit Web**: React 19 + Tailwind client, Hono server, Redis storage, a daily scheduler task at 08:00 UTC.
 - **`src/shared/geometry.ts`**: the folding model. Each fold is a symmetry: a mirror (half), mirrors repeating along a strip (accordion), or 2*k* mirrored wedges around the center (quarter, eighth, snowflake). Cuts are polygons drawn on the folded piece. A spot on the unfolded paper is cut away if, folded back onto that piece, it falls inside a cut.
-- **`src/shared/score.ts`**: scoring rasterizes both cut-outs at 160×160 and compares the cut-away regions (intersection over union). An overlap of 85% or more counts as 100%, so a wobbly finger isn't punished. **The server scores every unfold itself** using the same code, so scores can't be faked.
+- **`src/shared/score.ts`**: scoring rasterizes both cut-outs at 160×160 and compares the cut-away regions (intersection over union). An overlap of 75% or more counts as 100%, so a wobbly finger isn't punished. **The server scores every unfold itself** using the same code, so scores can't be faked.
 - **`src/shared/rules.ts`**: streaks, ranks, promotion and curated scheduling, all pure functions with unit tests.
 - Rendering is plain SVG. The folded piece shows its cuts as mask holes. Unfolding animates the copies opening, then settles into one seamless sheet. Each cut is clipped to the folded piece first, the way real paper behaves.
 

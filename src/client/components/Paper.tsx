@@ -7,6 +7,8 @@ type Props = {
   onCut: (cut: Pt[]) => void;
   disabled: boolean;
   hint: boolean;
+  /** Target cuts to show as a dashed guide on the folded paper (after the first unfold). */
+  guide?: Pt[][] | undefined;
 };
 
 const PAD = 0.16;
@@ -15,7 +17,7 @@ const pointsOf = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
 const clamp = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
 
 /** The folded wedge. Drag a closed shape over it: whatever paper is inside gets snipped. */
-export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
+export const Paper = ({ k, cuts, onCut, disabled, hint, guide }: Props) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
   const [trail, setTrail] = useState<Pt[] | null>(null);
@@ -97,6 +99,9 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
       aria-label="Folded paper. Drag a shape over it to cut."
     >
       <defs>
+        <clipPath id={`g${id}`} clipPathUnits="userSpaceOnUse">
+          <polygon points={pointsOf(wedge)} />
+        </clipPath>
         <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
           <rect x="-2" y="-2" width="4" height="4" fill="white" />
           {cuts.map((c, i) => (
@@ -125,6 +130,21 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
         ))}
         {trail && trail.length > 1 && (
           <polygon points={pointsOf(trail)} fill="var(--accent)" fillOpacity="0.18" stroke="var(--accent)" strokeWidth="0.012" strokeLinejoin="round" />
+        )}
+        {guide && (
+          <g clipPath={`url(#g${id})`} pointerEvents="none">
+            {guide.map((c, i) => (
+              <polygon
+                key={i}
+                points={pointsOf(c)}
+                fill="var(--miss)"
+                fillOpacity="0.16"
+                stroke="var(--miss)"
+                strokeWidth="0.012"
+                strokeDasharray="0.03 0.02"
+              />
+            ))}
+          </g>
         )}
         {burst && (
           <g key={burst.key} className="snip-burst" pointerEvents="none" stroke="var(--accent)" strokeWidth="0.012" strokeLinecap="round">

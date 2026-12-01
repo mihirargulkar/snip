@@ -81,13 +81,13 @@ test('isDayOpen', () => {
   assert.equal(isDayOpen(5, 5), true);
 });
 
-test('every curated flake validates and has 1–3 cuts that remove paper', async () => {
+test('every curated puzzle validates and has 1–2 cuts that remove paper', async () => {
   const { CURATED } = await import('./curated.ts');
   const { validateFlake, removedMask } = await import('./geometry.ts');
   assert.equal(CURATED.length, 15);
   CURATED.forEach((f, i) => {
     assert.deepEqual(validateFlake(f), f, `curated #${i} fails validation`);
-    assert.ok(f.cuts.length >= 1 && f.cuts.length <= 3, `curated #${i} has ${f.cuts.length} cuts`);
+    assert.ok(f.cuts.length >= 1 && f.cuts.length <= 2, `curated #${i} has ${f.cuts.length} cuts (daily puzzles stay simple: ≤2)`);
     f.cuts.forEach((c, j) => {
       const removed = removedMask({ k: f.k, cuts: [c] }, 160).reduce((s, v) => s + v, 0);
       assert.ok(removed > 40, `curated #${i} cut ${j} removes almost nothing (${removed}px)`);

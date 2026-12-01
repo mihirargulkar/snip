@@ -1,10 +1,10 @@
 import type { Flake, Pt } from './geometry.ts';
 
 // Hand-made daily fallbacks: real things cut from folded paper. Index 0 = tutorial; 1..14 = two per
-// weekday, Sun..Sat (see curatedIndexFor). Easy early week (half folds, 1–2 cuts), medium mid-week
-// (accordion chains, eighth folds, stars), hard late week (faces, houses, rockets, snowflakes).
-// Half-fold cuts live on the right half (x ≥ 0) and mirror to the left; a cut that crosses the
-// center line makes one symmetric hole. Shapes stay simple: the puzzle is *where*, not precision.
+// weekday, Sun..Sat (see curatedIndexFor). Every puzzle is 1–2 cuts so it stays simple: easy early
+// week (one cut around a half-fold object), a bit more mid-week (chains, flowers, stars), two cuts
+// late week. Half-fold cuts live on the right half (x ≥ 0) and mirror to the left; a cut that
+// crosses the center line makes one symmetric hole.
 
 const rect = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const diamond = (cx: number, cy: number, rx: number, ry: number): Pt[] => [[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]];
@@ -13,18 +13,17 @@ export const CURATED: Flake[] = [
   // 0 · tutorial: one diamond across the fold
   { k: 1, cuts: [diamond(0, 0, 0.3, 0.35)] },
 
-  // 1–2 · Sunday (hard): rocket, snowflake
+  // 1–2 · Sunday: rocket, snowflake
   {
     k: 1,
     cuts: [
       [[-0.05, 1.2], [1.2, 1.2], [1.2, -1.2], [0.55, -1.2], [0.55, -0.75], [0.3, -0.45], [0.3, 0.35], [0.12, 0.75], [0, 0.95], [-0.05, 0.97]],
-      [[-0.05, -1.2], [0.32, -1.2], [0.3, -0.85], [0.15, -0.8], [-0.05, -0.8]],
       [[-0.05, 0.02], [0.09, 0.02], [0.13, 0.1], [0.13, 0.2], [0.09, 0.28], [-0.05, 0.28]],
     ],
   },
-  { k: 6, cuts: [rect(0.78, -0.1, 1.2, 0.1), diamond(0.5, 0.29, 0.12, 0.12), [[-0.1, -0.1], [0.32, -0.1], [-0.1, 0.24]]] },
+  { k: 6, cuts: [rect(0.72, -0.12, 1.2, 0.12), diamond(0.45, 0.26, 0.14, 0.14)] },
 
-  // 3–4 · Monday (easy): pine tree, heart
+  // 3–4 · Monday (easiest): pine tree, heart — one cut each, around the outside
   {
     k: 1,
     cuts: [[[-0.05, 1.2], [1.2, 1.2], [1.2, -1.2], [0.12, -1.2], [0.12, -0.65], [0.8, -0.65], [0.35, -0.25], [0.65, -0.25], [0.2, 0.35], [0.45, 0.35], [0, 0.95], [-0.05, 0.97]]],
@@ -32,18 +31,16 @@ export const CURATED: Flake[] = [
   {
     k: 1,
     cuts: [
-      [[-0.05, 1.2], [1.2, 1.2], [1.2, 0.35], [0.97, 0.6], [0.85, 0.76], [0.65, 0.86], [0.45, 0.86], [0.25, 0.77], [0.08, 0.6], [0, 0.52], [-0.05, 0.52]],
-      [[1.2, 0.36], [0.97, 0.5], [0.8, 0.2], [0.5, -0.25], [0.2, -0.65], [0.02, -0.9], [-0.05, -0.9], [-0.05, -1.2], [1.2, -1.2]],
+      [[-0.05, 1.2], [1.2, 1.2], [1.2, -1.2], [-0.05, -1.2], [-0.05, -0.9], [0.02, -0.9], [0.2, -0.65], [0.5, -0.25], [0.8, 0.2], [0.97, 0.55], [0.85, 0.76], [0.65, 0.86], [0.45, 0.86], [0.25, 0.77], [0.08, 0.6], [0, 0.52], [-0.05, 0.52]],
     ],
   },
 
-  // 5–6 · Tuesday (easy): butterfly, crown
+  // 5–6 · Tuesday: butterfly, crown
   {
     k: 1,
     cuts: [
       [[-0.05, 1.2], [1.2, 1.2], [1.2, 0.3], [1.0, 0.75], [0.85, 0.92], [0.6, 0.98], [0.35, 0.9], [0.15, 0.65], [0.06, 0.4], [-0.05, 0.4]],
-      [[-0.05, -1.2], [1.2, -1.2], [1.2, -0.4], [0.95, -0.78], [0.7, -0.9], [0.45, -0.85], [0.22, -0.65], [0.08, -0.45], [-0.05, -0.45]],
-      [[1.2, 0.25], [0.22, 0], [1.2, -0.35]],
+      [[-0.05, -1.2], [1.2, -1.2], [1.2, 0.25], [0.22, 0], [1.0, -0.3], [0.95, -0.7], [0.7, -0.88], [0.45, -0.85], [0.22, -0.65], [0.08, -0.45], [-0.05, -0.45]],
     ],
   },
   {
@@ -51,30 +48,21 @@ export const CURATED: Flake[] = [
     cuts: [
       [[-0.05, 1.2], [1.2, 1.2], [1.2, 0.55], [0.95, 0.55], [0.82, 0.15], [0.58, 0.62], [0.32, 0.15], [0, 0.72], [-0.05, 0.72]],
       rect(-0.05, -1.2, 1.2, -0.35),
-      diamond(0, -0.05, 0.12, 0.13),
     ],
   },
 
-  // 7–8 · Wednesday (medium): paper dolls, eight-petal flower
+  // 7–8 · Wednesday: paper dolls, eight-petal flower
   {
     k: 'chain',
     cuts: [
       [[-0.1, 0.7], [0.45, 0.7], [0.45, 0.18], [0.06, 0.18], [0.06, 0.27], [0.11, 0.3], [0.11, 0.47], [0.05, 0.52], [-0.1, 0.52]],
       [[0.45, 0.1], [0.07, 0.1], [0.2, -0.3], [0.07, -0.3], [0.07, -0.7], [0.45, -0.7]],
-      rect(-0.1, -0.7, 0.025, -0.34),
     ],
   },
-  {
-    k: 4,
-    cuts: [
-      [[1.3, -0.3], [0.45, 0], [1.3, 0.3]],
-      [[1.1, 1.3], [0.33, 0.33], [1.3, 1.1]],
-      rect(-0.12, -0.12, 0.12, 0.12),
-    ],
-  },
+  { k: 4, cuts: [[[1.3, -0.3], [0.45, 0], [1.3, 0.3]], [[1.1, 1.3], [0.33, 0.33], [1.3, 1.1]]] },
 
-  // 9–10 · Thursday (medium): six-point star, garland of hearts
-  { k: 6, cuts: [[[1.0, 0], [1.3, 0], [1.3, 0.9], [0.2, 0.9], [0.433, 0.25]], rect(-0.1, -0.1, 0.15, 0.1)] },
+  // 9–10 · Thursday: six-point star, garland of hearts
+  { k: 6, cuts: [[[1.0, 0], [1.3, 0], [1.3, 0.9], [0.2, 0.9], [0.433, 0.25]]] },
   {
     k: 'chain',
     cuts: [
@@ -83,25 +71,23 @@ export const CURATED: Flake[] = [
     ],
   },
 
-  // 11–12 · Friday (hard): grinning face, snowflake
+  // 11–12 · Friday: grinning face, snowflake
   {
     k: 1,
     cuts: [
       [[0.2, 0.25], [0.58, 0.25], [0.38, 0.58]],
-      [[-0.05, -0.02], [0.13, -0.02], [0, 0.16], [-0.05, 0.16]],
       [[-0.05, -0.3], [0.62, -0.3], [0.55, -0.42], [0.42, -0.52], [0.32, -0.42], [0.2, -0.58], [0.1, -0.46], [-0.05, -0.58]],
     ],
   },
-  { k: 6, cuts: [[[0.55, -0.2], [1.2, -0.2], [1.2, 0.25]], rect(0.35, -0.06, 0.6, 0.06), [[0.55, 0.42], [0.9, 0.38], [0.8, 0.62]]] },
+  { k: 6, cuts: [[[0.55, -0.2], [1.2, -0.2], [1.2, 0.25]], rect(-0.1, -0.1, 0.3, 0.1)] },
 
-  // 13–14 · Saturday (hard): house, snowflake
+  // 13–14 · Saturday: house, snowflake
   {
     k: 1,
     cuts: [
       [[-0.05, 1.2], [1.2, 1.2], [1.2, 0.05], [1.0, 0.05], [0, 0.95], [-0.05, 0.95]],
       rect(-0.05, -1.2, 0.18, -0.45),
-      rect(0.45, -0.35, 0.72, -0.08),
     ],
   },
-  { k: 6, cuts: [rect(0.2, -0.05, 0.45, 0.05), rect(0.62, -0.18, 0.82, 0.18), [[0.6, 0.3], [0.95, 0.42], [0.62, 0.6]]] },
+  { k: 6, cuts: [rect(0.62, -0.18, 0.82, 0.18), [[0.6, 0.3], [0.95, 0.42], [0.62, 0.6]]] },
 ];

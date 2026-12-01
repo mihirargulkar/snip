@@ -71,3 +71,12 @@ test('scoreMatch is fast enough for a request', () => {
   console.log(`scoreMatch: ${ms.toFixed(1)} ms`);
   assert.ok(ms < 50, `${ms} ms`);
 });
+
+test('a roughly-right cut (~78% overlap) still counts as perfect', () => {
+  const rect = (dy: number): Pt[] => [[-0.5, 0.3 + dy], [0.5, 0.3 + dy], [0.5, 0.7 + dy], [-0.5, 0.7 + dy]];
+  const a: Flake = { k: 1, cuts: [rect(0)] };
+  const b: Flake = { k: 1, cuts: [rect(4 / 80)] };
+  const v = iou(a, b);
+  assert.ok(v > 0.75 && v < 0.8, `iou ${v}`);
+  assert.equal(scoreMatch(a, b), 100);
+});
