@@ -10,6 +10,7 @@ import { Paper } from '../components/Paper';
 type Props = { state: StateResponse; onGallery: () => void; onBack: () => void; onSubmitted: (id: string) => void };
 
 const FOLDS: FoldK[] = [1, 'chain', 2, 4, 6];
+const CHIP: Record<string, string> = { 1: 'Half', chain: 'Chain', 2: 'Quarter', 4: 'Eighth', 6: 'Snow' };
 const round = (cuts: Pt[][]): Pt[][] => cuts.map((c) => c.map(([x, y]): Pt => [+x.toFixed(3), +y.toFixed(3)]));
 
 export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) => {
@@ -69,10 +70,11 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
             key={f}
             role="radio"
             aria-checked={k === f}
+            aria-label={foldName(f)}
             className={`btn !px-2.5 text-xs ${k === f ? 'btn-primary' : 'btn-ghost'}`}
             onClick={() => pickFold(f)}
           >
-            {foldName(f).replace(' fold', '')}
+            {CHIP[String(f)]}
           </button>
         ))}
       </div>
@@ -104,7 +106,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
           </>
         )}
         <button className="btn btn-primary flex-1" disabled={busy || !cuts.length || submitted || !day.open} onClick={submit}>
-          {submitted ? 'Shared ✓' : day.open ? 'Share to gallery' : 'Gallery closed'}
+          {submitted ? 'Shared ✓' : day.open ? 'Share' : 'Closed'}
         </button>
       </nav>
       {me?.isMod && (
