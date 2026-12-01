@@ -18,7 +18,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const k = day.target.k;
   const tool = useCutTool(me?.play?.flakes.at(-1)?.cuts ?? [], MAX_CUTS);
   const [play, setPlay] = useState<Play | null>(me?.play ?? null);
-  const [unfolded, setUnfolded] = useState<{ flake: Flake; score: number } | null>(null);
+  const [unfolded, setUnfolded] = useState<{ flake: Flake } | null>(null); // score stays hidden until results
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0); // server clock − device clock
 
@@ -48,7 +48,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         return onFinished(res.play);
       }
       setPlay(res.play);
-      setUnfolded({ flake, score: res.score });
+      setUnfolded({ flake });
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
@@ -110,9 +110,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         {unfolded ? (
           <div className="relative aspect-square h-full max-h-[340px] max-w-full">
             <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded cut-out" />
-            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 animate-[fadein_300ms_ease_900ms_both] rounded-full bg-[var(--bg-2)] px-4 py-1.5 text-sm font-bold shadow-lg">
-              {unfolded.score === 100 ? 'Perfect snip' : `${unfolded.score}% match`}
-            </div>
           </div>
         ) : (
           <Paper
@@ -138,7 +135,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         <span className="inline-flex items-center gap-1">
           <Eye size={16} weight="fill" aria-hidden /> {left} unfold{left === 1 ? '' : 's'} left
         </span>
-        {play && play.unfolds.length > 0 && <span>best {play.best}%</span>}
       </p>
 
       <nav className="flex justify-center gap-2">
