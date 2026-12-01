@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import type { StateResponse } from '../shared/types';
 import { getState } from './api';
 import { CutScreen } from './screens/CutScreen';
+import { FreeCutScreen } from './screens/FreeCutScreen';
+import { GalleryScreen } from './screens/GalleryScreen';
 import { ResultScreen } from './screens/ResultScreen';
 
 type Screen = 'cut' | 'result' | 'free' | 'gallery';
@@ -31,7 +33,17 @@ export const App = () => {
   const play = state.me?.play;
   if (screen === 'result' && play?.finished)
     return <ResultScreen state={state} play={play} onMakeOwn={() => setScreen('free')} />;
-  if (screen === 'free' || screen === 'gallery') return <Centered>Free-cut and gallery arrive in Task 7.</Centered>;
+  const back = () => setScreen(play?.finished ? 'result' : 'cut');
+  if (screen === 'free')
+    return (
+      <FreeCutScreen
+        state={state}
+        onGallery={() => setScreen('gallery')}
+        onBack={back}
+        onSubmitted={(id) => setState({ ...state, me: state.me && { ...state.me, submittedFlakeId: id } })}
+      />
+    );
+  if (screen === 'gallery') return <GalleryScreen state={state} onBack={back} onMakeOwn={() => setScreen('free')} />;
   return <CutScreen state={state} onFinished={() => void load()} />;
 };
 

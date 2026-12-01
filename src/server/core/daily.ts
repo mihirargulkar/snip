@@ -1,7 +1,8 @@
-import { reddit } from '@devvit/web/server';
+import { reddit, settings } from '@devvit/web/server';
 import { foldName, type Flake } from '../../shared/geometry';
 import { CURATED } from '../../shared/curated';
-import { curatedIndexFor } from '../../shared/rules';
+import { curatedIndexFor, pickPromoted } from '../../shared/rules';
+import { allEntries } from './gallery';
 import { getCurrentDay, saveDay } from './store';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -13,9 +14,28 @@ export function weekdayPt(now: Date): number {
 
 type Pick = { target: Flake; makerName: string | null };
 
-// Task 7 replaces this with the approved-gallery promotion, falling back to curated.
+/** Yesterday's top mod-approved gallery flake, else the curated flake for today's weekday. */
 async function pickTarget(n: number): Promise<Pick> {
+  if ((await settings.get<boolean>('promoteCommunity')) !== false && n > 1) {
+    const winner = pickPromoted(await allEntries(n - 1));
+    if (winner) return { target: winner.flake, makerName: winner.userName };
+  }
   return { target: CURATED[curatedIndexFor(weekdayPt(new Date()), n) + 1]!, makerName: null };
+}
+
+/** Credit the maker: stickied comment + flair. Each call is best-effort. */
+async function creditMaker(postId: `t3_${string}`, makerName: string, subredditName: string): Promise<void> {
+  try {
+    const comment = await reddit.submitComment({ id: postId, text: `Today's flake was made by u/${makerName} ✂️` });
+    await comment.distinguish(true);
+  } catch (e) {
+    console.warn(`credit comment skipped: ${e}`);
+  }
+  try {
+    await reddit.setUserFlair({ subredditName, username: makerName, text: 'Flake of the Day ❄' });
+  } catch (e) {
+    console.warn(`maker flair skipped: ${e}`);
+  }
 }
 
 export async function createDailyPost(): Promise<{ n: number; postId: string }> {
@@ -23,5 +43,6 @@ export async function createDailyPost(): Promise<{ n: number; postId: string }> 
   const { target, makerName } = await pickTarget(n);
   const post = await reddit.submitCustomPost({ title: `Snip #${n} — ${foldName(target.k)}` });
   await saveDay(n, { target, postId: post.id, makerName });
+  if (makerName) await creditMaker(post.id, makerName, post.subredditName);
   return { n, postId: post.id };
 }
