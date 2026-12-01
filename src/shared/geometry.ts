@@ -72,17 +72,52 @@ export function insidePaper(p: Pt, k: FoldK): boolean {
   return pointInPolygon(p, paperOutline(k));
 }
 
+type FlatCut = { xs: Float64Array; ys: Float64Array; minX: number; maxX: number; minY: number; maxY: number };
+
+function flatten(c: Pt[]): FlatCut {
+  const xs = Float64Array.from(c, (p) => p[0]);
+  const ys = Float64Array.from(c, (p) => p[1]);
+  return { xs, ys, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+}
+
+// Same even-odd test as pointInPolygon, allocation-free with a bbox reject (hot loop).
+function inFlat(x: number, y: number, c: FlatCut): boolean {
+  if (x < c.minX || x > c.maxX || y < c.minY || y > c.maxY) return false;
+  const { xs, ys } = c;
+  let inside = false;
+  for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) {
+    const yi = ys[i]!, yj = ys[j]!;
+    if (yi > y !== yj > y && x < ((xs[j]! - xs[i]!) * (y - yi)) / (yj - yi) + xs[i]!) inside = !inside;
+  }
+  return inside;
+}
+
+const HALF_SQRT3 = Math.sqrt(3) / 2;
+
 /** 1 = pixel center lies on the paper and was cut away. Row 0 is the top. */
 export function removedMask(f: Flake, size: number): Uint8Array {
   const out = new Uint8Array(size * size);
   if (f.cuts.length === 0) return out;
+  const cuts = f.cuts.map(flatten);
+  const sector = (2 * Math.PI) / f.k;
   for (let j = 0; j < size; j++) {
     const y = 1 - (2 * j + 1) / size;
     for (let i = 0; i < size; i++) {
-      const p: Pt = [-1 + (2 * i + 1) / size, y];
-      if (!insidePaper(p, f.k)) continue;
-      const q = foldPoint(p, f.k);
-      if (f.cuts.some((c) => pointInPolygon(q, c))) out[j * size + i] = 1;
+      const x = -1 + (2 * i + 1) / size;
+      // pixel centers always lie inside the square; the hexagon needs a check
+      if (f.k === 6 && (Math.abs(y) > HALF_SQRT3 || 2 * HALF_SQRT3 * Math.abs(x) + Math.abs(y) > 2 * HALF_SQRT3)) continue;
+      let a = Math.atan2(y, x);
+      if (a < 0) a += 2 * Math.PI;
+      a %= sector;
+      if (a > sector / 2) a = sector - a;
+      const r = Math.hypot(x, y);
+      const qx = r * Math.cos(a), qy = r * Math.sin(a);
+      for (const c of cuts) {
+        if (inFlat(qx, qy, c)) {
+          out[j * size + i] = 1;
+          break;
+        }
+      }
     }
   }
   return out;
