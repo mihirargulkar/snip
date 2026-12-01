@@ -93,3 +93,12 @@ export function formatTime(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/** One word for how it went, under the big score. */
+export function verdictFor(score: number): string {
+  if (score >= 100) return 'Perfect snip';
+  if (score >= 90) return 'Clean cut';
+  if (score >= 75) return 'So close';
+  if (score >= 50) return 'Getting there';
+  return 'Back to the fold';
+}

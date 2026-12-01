@@ -16,6 +16,7 @@ import {
   percentFaster,
   solveSeconds,
   timeBucket,
+  verdictFor,
 } from './rules.ts';
 
 const f: Flake = { k: 6, cuts: [[[0, 0], [0.5, 0], [0.5, 0.2]]] };
@@ -124,4 +125,12 @@ test('formatTime writes m:ss', () => {
   assert.equal(formatTime(83), '1:23');
   assert.equal(formatTime(5), '0:05');
   assert.equal(formatTime(600), '10:00');
+});
+
+test('verdictFor names the score', () => {
+  assert.equal(verdictFor(100), 'Perfect snip');
+  assert.equal(verdictFor(93), 'Clean cut');
+  assert.equal(verdictFor(80), 'So close');
+  assert.equal(verdictFor(55), 'Getting there');
+  assert.equal(verdictFor(20), 'Back to the fold');
 });

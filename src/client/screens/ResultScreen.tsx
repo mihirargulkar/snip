@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Flame } from '@phosphor-icons/react';
+import { Flame, Timer } from '@phosphor-icons/react';
 import { showToast } from '@devvit/web/client';
 import { foldName } from '../../shared/geometry';
-import { formatTime, percentBeaten, percentFaster, rankFor, solveSeconds } from '../../shared/rules';
+import { formatTime, percentBeaten, percentFaster, rankFor, solveSeconds, verdictFor } from '../../shared/rules';
 import type { Play, StateResponse } from '../../shared/types';
 import { postJoin, postShare } from '../api';
 import { Compare } from '../components/Compare';
+import { Count } from '../components/Count';
 import { FlakeView } from '../components/FlakeView';
 import { Mascot } from '../components/Mascot';
 import { OldPostBanner } from '../components/OldPostBanner';
-import { Count } from '../components/Count';
 
 type Props = { state: StateResponse; play: Play; onMakeOwn: () => void; onGallery: () => void };
 
@@ -19,14 +19,15 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   const [shared, setShared] = useState(false);
   const [joined, setJoined] = useState(false);
   const streak = me?.streak ?? 0;
+  const seconds = solveSeconds(play);
+  const perfect = play.best === 100;
+
   // the score rolls up from 0 once the card is on screen
   const [shown, setShown] = useState(0);
   useEffect(() => {
     const r = requestAnimationFrame(() => setShown(play.best));
     return () => cancelAnimationFrame(r);
   }, [play.best]);
-  const seconds = solveSeconds(play);
-  const perfect = play.best === 100;
 
   const share = async () => {
     try {
@@ -54,63 +55,66 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col items-center px-5 pb-4 pt-4 text-center">
+    <div className="mx-auto flex h-full max-w-md flex-col px-5 pb-4 pt-4">
       <OldPostBanner day={day} />
+
       <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-dim)]">
-        <Mascot className={`h-8 w-8 ${perfect ? 'flutter' : ''}`} mood={perfect ? 'wow' : 'happy'} />
+        <Mascot className={`h-7 w-7 ${perfect ? 'flutter' : ''}`} mood={perfect ? 'wow' : 'happy'} />
         Snip #{day.n} · {foldName(day.target.k)}
       </div>
-      {/* centered on its digits; the % hangs outside the centering */}
-      <p className="relative mt-2 text-6xl font-black tabular-nums leading-none">
-        <Count value={shown} duration={900} stagger={80} />
-        <span className="absolute left-full top-0 pl-0.5 text-3xl">%</span>
-      </p>
-      <p className="mt-1 text-sm text-[var(--ink-dim)]">{perfect ? 'Perfect snip' : 'Best match'}</p>
 
-      <div className="my-3 flex w-full min-h-0 flex-1 items-center justify-center gap-3">
-        {best && (
-          <figure className="flex h-full max-h-64 flex-[3] flex-col items-center">
-            <Compare target={day.target} player={best} className={`aspect-square h-full min-h-0 ${perfect ? 'flutter' : ''}`} />
-            <figcaption className="mt-1 text-xs font-semibold text-[var(--ink-dim)]">You</figcaption>
-          </figure>
-        )}
-        <figure className="flex h-full max-h-36 flex-[2] flex-col items-center">
-          <FlakeView flake={day.target} className="aspect-square h-full min-h-0" label="Today's target" />
-          <figcaption className="mt-1 text-xs text-[var(--ink-dim)]">
-            Target{day.makerName ? ` · u/${day.makerName}` : ''}
-          </figcaption>
-        </figure>
+      {/* the one big number, centered on its digits with the % hanging */}
+      <div className="mt-3 text-center">
+        <p className="relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums">
+          <Count value={shown} duration={900} stagger={80} />
+          <span className="absolute left-full top-1 pl-1 text-3xl font-extrabold">%</span>
+        </p>
+        <p className="mt-2 text-sm">
+          <span className="font-bold">{verdictFor(play.best)}</span>
+          <span className="text-[var(--ink-dim)]"> · better than {percentBeaten(hist, play.best)}% of players</span>
+        </p>
       </div>
-      <p className="mb-3 flex justify-center gap-4 text-xs text-[var(--ink-dim)]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-[3px] bg-[var(--accent)]" /> cut, should stay
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-[3px] border border-[var(--miss)] bg-[repeating-linear-gradient(45deg,var(--miss)_0_2px,transparent_2px_5px)]" /> should be cut
-        </span>
-      </p>
 
-      <dl className="mb-4 grid w-full grid-cols-3 gap-2 text-sm">
-        <div className="rounded-2xl bg-[var(--bg-2)] px-2 py-2">
-          <dt className="text-xs text-[var(--ink-dim)]">Time</dt>
+      {/* hero: your cut-out on the mat; the target rides its corner as a satellite */}
+      <section className="relative mt-6 mr-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl bg-[var(--bg-2)] px-5 pb-10 pt-6">
+        {best && (
+          <Compare target={day.target} player={best} className={`aspect-square h-full max-h-[290px] min-h-0 ${perfect ? 'flutter' : ''}`} />
+        )}
+        <p className="absolute bottom-3 left-4 text-xs font-semibold text-[var(--ink-dim)]">You</p>
+        {!perfect && (
+          <p className="absolute bottom-3 right-4 flex gap-3 text-[11px] text-[var(--ink-dim)]">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[var(--accent)]" /> extra cut
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[var(--miss)] bg-[repeating-linear-gradient(45deg,var(--miss)_0_1.5px,transparent_1.5px_4px)]" /> missed
+            </span>
+          </p>
+        )}
+        <figure className="absolute -right-3 -top-5 flex w-[84px] flex-col items-center rounded-2xl bg-[var(--bg-3)] px-2 pb-1.5 pt-2 shadow-[0_8px_24px_rgb(0_0_0/0.28)]">
+          <FlakeView flake={day.target} className="h-14 w-14" label="Today's target" />
+          <figcaption className="mt-0.5 text-[11px] font-semibold text-[var(--ink-dim)]">Target</figcaption>
+        </figure>
+      </section>
+
+      {/* one quiet line instead of a row of boxes */}
+      <dl className="mt-4 flex items-center justify-center gap-4 text-sm">
+        <div className="flex items-center gap-1.5">
+          <dt className="sr-only">Time</dt>
+          <Timer size={16} weight="fill" className="text-[var(--ink-dim)]" aria-hidden />
           <dd className="font-bold tabular-nums">{seconds === null ? '—' : formatTime(seconds)}</dd>
-          {seconds !== null && <dd className="text-[11px] text-[var(--ink-dim)]">faster than {percentFaster(times, seconds)}%</dd>}
+          {seconds !== null && <dd className="text-[var(--ink-dim)]">faster than {percentFaster(times, seconds)}%</dd>}
         </div>
-        <div className="rounded-2xl bg-[var(--bg-2)] px-2 py-2">
-          <dt className="text-xs text-[var(--ink-dim)]">Score</dt>
-          <dd className="font-bold tabular-nums">{play.best}%</dd>
-          <dd className="text-[11px] text-[var(--ink-dim)]">beat {percentBeaten(hist, play.best)}%</dd>
-        </div>
-        <div className="rounded-2xl bg-[var(--bg-2)] px-2 py-2">
-          <dt className="text-xs text-[var(--ink-dim)]">Streak</dt>
-          <dd className="inline-flex items-center gap-1 font-bold tabular-nums">
-            <Flame size={16} weight="fill" className="text-[var(--accent)]" aria-hidden /> {streak}
-          </dd>
-          <dd className="text-[11px] text-[var(--ink-dim)]">{rankFor(streak)}</dd>
+        <span className="h-4 w-px bg-[var(--ink-dim)] opacity-40" aria-hidden />
+        <div className="flex items-center gap-1.5">
+          <dt className="sr-only">Streak</dt>
+          <Flame size={16} weight="fill" className="text-[var(--accent)]" aria-hidden />
+          <dd className="font-bold tabular-nums">{streak}</dd>
+          <dd className="text-[var(--ink-dim)]">{rankFor(streak)}</dd>
         </div>
       </dl>
 
-      <div className="flex w-full flex-col gap-2">
+      <div className="mt-4 flex flex-col gap-2">
         <button className="btn btn-primary" onClick={share} disabled={shared}>
           {shared ? 'Shared ✓' : 'Share result'}
         </button>
@@ -123,7 +127,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
           </button>
         </div>
       </div>
-      <p className="mt-3 text-xs text-[var(--ink-dim)]">
+      <p className="mt-3 text-center text-xs text-[var(--ink-dim)]">
         {players} snipped today ·{' '}
         {joined ? (
           'joined ✓'
