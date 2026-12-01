@@ -24,8 +24,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const used = play?.unfolds.length ?? 0;
   const left = MAX_UNFOLDS - used;
   const drafting = tool.draft.length > 0;
-  // live preview: committed cuts plus the shape being outlined right now
-  const live: Flake = { k, cuts: tool.draft.length >= 3 ? [...tool.cuts, tool.draft] : tool.cuts };
 
   const unfold = async () => {
     if (!me) return showLoginPrompt();
@@ -65,7 +63,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       ? 'Cut along the dashed blue guide'
       : tool.cuts.length === 0
         ? 'Tap corners to outline a piece to cut out'
-        : 'Check “Yours” above, then Unfold to score it';
+        : 'Drag any corner to adjust, then Unfold to see how close you got';
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
@@ -86,16 +84,13 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       </header>
 
       {!unfolded && (
-        <div className="mt-2 grid grid-cols-2 gap-3">
-          <figure className="flex flex-col items-center rounded-2xl bg-[var(--bg-2)] py-2">
-            <FlakeView flake={day.target} className="h-[88px] w-[88px]" label="Today's target cut-out" />
-            <figcaption className="mt-1 text-xs font-semibold text-[var(--ink-dim)]">Target</figcaption>
-          </figure>
-          <figure className="flex flex-col items-center rounded-2xl bg-[var(--bg-2)] py-2" aria-live="polite">
-            <FlakeView flake={live} className="h-[88px] w-[88px]" label="Your cut-out so far, unfolded" />
-            <figcaption className="mt-1 text-xs font-semibold text-[var(--ink-dim)]">Yours, unfolded</figcaption>
-          </figure>
-        </div>
+        <figure className="mt-2 flex items-center justify-center gap-4 rounded-2xl bg-[var(--bg-2)] py-2">
+          <FlakeView flake={day.target} className="h-[96px] w-[96px]" label="Today's target cut-out" />
+          <figcaption className="max-w-[140px] text-sm leading-snug text-[var(--ink-dim)]">
+            <span className="block font-bold text-[var(--ink)]">Make this</span>
+            Cut the folded paper so it unfolds into this shape.
+          </figcaption>
+        </figure>
       )}
 
       <main className="relative my-2 flex min-h-0 flex-1 items-center justify-center">
@@ -113,6 +108,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             cuts={tool.cuts}
             draft={tool.draft}
             onCorner={tool.onCorner}
+            onMoveCorner={tool.move}
             disabled={busy || !!play?.finished}
             guide={used > 0 ? day.target.cuts : undefined}
             snipKey={tool.snipKey}

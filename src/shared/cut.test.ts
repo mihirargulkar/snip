@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Pt } from './geometry.ts';
-import { addCorner, closeDraft, CLOSE_RADIUS } from './cut.ts';
+import { addCorner, closeDraft, CLOSE_RADIUS, hitCorner, moveCorner } from './cut.ts';
 
 test('tapping adds straight-edged corners', () => {
   let r = addCorner([], [0.1, 0.1]);
@@ -33,4 +33,23 @@ test('tapping near the first dot with fewer than 3 corners just adds a point', (
   const r = addCorner([[0.1, 0.1], [0.5, 0.1]], [0.11, 0.1]);
   assert.equal(r.closed, null);
   assert.equal(r.draft.length, 3);
+});
+
+test('hitCorner finds the nearest corner, preferring the shape being outlined', () => {
+  const cuts: Pt[][] = [[[0, 0], [0.5, 0], [0.5, 0.5]]];
+  const draft: Pt[] = [[0.52, 0.02], [0.9, 0.9]];
+  assert.deepEqual(hitCorner(cuts, draft, [0.51, 0.01], 0.05), { cut: null, index: 0 });
+  assert.deepEqual(hitCorner(cuts, [], [0.49, 0.49], 0.05), { cut: 0, index: 2 });
+  assert.equal(hitCorner(cuts, draft, [0.2, 0.7], 0.05), null);
+});
+
+test('moveCorner moves exactly one corner of a draft or a snipped cut', () => {
+  const cuts: Pt[][] = [[[0, 0], [0.5, 0], [0.5, 0.5]]];
+  const draft: Pt[] = [[0.1, 0.1], [0.2, 0.2]];
+  const a = moveCorner(cuts, draft, { cut: null, index: 1 }, [0.3, 0.3]);
+  assert.deepEqual(a.draft, [[0.1, 0.1], [0.3, 0.3]]);
+  assert.equal(a.cuts, cuts);
+  const b = moveCorner(cuts, draft, { cut: 0, index: 1 }, [0.6, 0.1]);
+  assert.deepEqual(b.cuts, [[[0, 0], [0.6, 0.1], [0.5, 0.5]]]);
+  assert.deepEqual(cuts[0]![1], [0.5, 0], 'original untouched');
 });

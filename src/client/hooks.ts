@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { showToast } from '@devvit/web/client';
-import { addCorner, closeDraft } from '../shared/cut';
+import { addCorner, closeDraft, moveCorner, type CornerRef } from '../shared/cut';
 import type { Pt } from '../shared/geometry';
 
 /** Counts from 0 up to `to` over `ms` (ease-out). Jumps straight there under reduced motion. */
@@ -52,6 +52,12 @@ export function useCutTool(initial: Pt[][], maxCuts: number) {
     else showToast('Tap at least 3 corners around the piece to cut');
   };
 
+  const move = (ref: CornerRef, p: Pt) => {
+    const next = moveCorner(cuts, draft, ref, p);
+    setCuts(next.cuts);
+    setDraft(next.draft);
+  };
+
   /** Undo the last corner while drawing, otherwise the last cut. */
   const undo = () => (draft.length ? setDraft(draft.slice(0, -1)) : setCuts(cuts.slice(0, -1)));
   const reset = (next: Pt[][] = []) => {
@@ -59,5 +65,5 @@ export function useCutTool(initial: Pt[][], maxCuts: number) {
     setDraft([]);
   };
 
-  return { cuts, draft, snipKey, onCorner, snip, undo, cancel: () => setDraft([]), reset };
+  return { cuts, draft, snipKey, onCorner, move, snip, undo, cancel: () => setDraft([]), reset };
 }

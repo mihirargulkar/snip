@@ -23,3 +23,30 @@ export function addCorner(draft: Pt[], p: Pt): { draft: Pt[]; closed: Pt[] | nul
   if (draft.length >= MAX_POINTS) return { draft, closed: null };
   return { draft: [...draft, p], closed: null };
 }
+
+/** A corner of the shape being outlined (cut: null) or of a snipped cut (cut: its index). */
+export type CornerRef = { cut: number | null; index: number };
+
+/** The nearest corner within `radius` of p, preferring the shape being outlined. */
+export function hitCorner(cuts: Pt[][], draft: Pt[], p: Pt, radius: number): CornerRef | null {
+  let best: CornerRef | null = null;
+  let bestD = radius;
+  const consider = (pts: Pt[], cut: number | null) =>
+    pts.forEach((q, index) => {
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d <= bestD) {
+        bestD = d;
+        best = { cut, index };
+      }
+    });
+  consider(draft, null);
+  if (best) return best;
+  cuts.forEach((c, i) => consider(c, i));
+  return best;
+}
+
+export function moveCorner(cuts: Pt[][], draft: Pt[], ref: CornerRef, p: Pt): { cuts: Pt[][]; draft: Pt[] } {
+  const replace = (pts: Pt[]) => pts.map((q, i) => (i === ref.index ? p : q));
+  if (ref.cut === null) return { cuts, draft: replace(draft) };
+  return { cuts: cuts.map((c, i) => (i === ref.cut ? replace(c) : c)), draft };
+}

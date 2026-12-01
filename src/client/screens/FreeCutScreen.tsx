@@ -82,7 +82,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
 
       <main className="relative my-2 flex min-h-0 flex-1 items-stretch gap-3">
         <div className="min-w-0 flex-1">
-          <Paper k={k} cuts={cuts} draft={tool.draft} onCorner={tool.onCorner} disabled={false} snipKey={tool.snipKey} />
+          <Paper k={k} cuts={cuts} draft={tool.draft} onCorner={tool.onCorner} onMoveCorner={tool.move} disabled={false} snipKey={tool.snipKey} />
         </div>
         <figure className="flex w-[104px] flex-none flex-col items-center justify-center rounded-2xl bg-[var(--bg-2)] py-2" aria-live="polite">
           <FlakeView flake={live} className="h-[88px] w-[88px]" label="Your cut-out, unfolded" />

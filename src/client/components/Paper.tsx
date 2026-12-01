@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type PointerEvent } from 'react';
-import { CLOSE_RADIUS } from '../../shared/cut';
+import { CLOSE_RADIUS, hitCorner, type CornerRef } from '../../shared/cut';
 import { COORD_LIMIT, foldEdges, wedgePolygon, type FoldK, type Pt } from '../../shared/geometry';
 
 type Props = {
@@ -8,6 +8,8 @@ type Props = {
   /** Corners tapped so far for the cut in progress. */
   draft: Pt[];
   onCorner: (p: Pt) => void;
+  /** Drag an existing corner (of the outline in progress or a snipped cut) to adjust it. */
+  onMoveCorner: (ref: CornerRef, p: Pt) => void;
   disabled: boolean;
   /** Target cuts to show as a dashed guide on the folded paper (after the first unfold). */
   guide?: Pt[][] | undefined;
@@ -20,7 +22,7 @@ const pointsOf = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
 const clamp = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
 
 /** The folded paper. Tap corners to outline a piece; the tinted area falls away when you snip. */
-export const Paper = ({ k, cuts, draft, onCorner, disabled, guide, snipKey = 0 }: Props) => {
+export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, guide, snipKey = 0 }: Props) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<Pt | null>(null);
@@ -41,10 +43,40 @@ export const Paper = ({ k, cuts, draft, onCorner, disabled, guide, snipKey = 0 }
     return [clamp(p.x), clamp(-p.y)];
   };
 
+  // Press on an existing corner to drag it; a press that doesn't move is a tap.
+  const drag = useRef<{ ref: CornerRef; start: Pt; moved: boolean } | null>(null);
+
+  const down = (e: PointerEvent<SVGSVGElement>) => {
+    if (disabled) return;
+    const p = toMath(e);
+    const ref = p && hitCorner(cuts, draft, p, unit * 0.045);
+    if (!p || !ref) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { ref, start: p, moved: false };
+  };
+
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    const p = toMath(e);
+    setHover(p);
+    const d = drag.current;
+    if (!d || !p) return;
+    if (!d.moved && Math.hypot(p[0] - d.start[0], p[1] - d.start[1]) < unit * 0.012) return;
+    d.moved = true;
+    onMoveCorner(d.ref, p);
+  };
+
   const up = (e: PointerEvent<SVGSVGElement>) => {
     if (disabled) return;
     const p = toMath(e);
-    if (p) onCorner(p);
+    const d = drag.current;
+    drag.current = null;
+    if (!p) return;
+    if (d) {
+      // a tap on the outline's first dot closes it; other taps on corners do nothing
+      if (!d.moved && d.ref.cut === null && d.ref.index === 0) onCorner(p);
+      return;
+    }
+    onCorner(p);
   };
 
   const first = draft[0];
@@ -60,11 +92,13 @@ export const Paper = ({ k, cuts, draft, onCorner, disabled, guide, snipKey = 0 }
       viewBox={viewBox}
       className="h-full w-full touch-none select-none"
       style={{ cursor: disabled ? 'not-allowed' : 'crosshair' }}
+      onPointerDown={down}
       onPointerUp={up}
-      onPointerMove={(e) => setHover(toMath(e))}
+      onPointerMove={move}
       onPointerLeave={() => setHover(null)}
+      onPointerCancel={() => (drag.current = null)}
       role="application"
-      aria-label="Folded paper. Tap corners to outline a piece to cut out, then tap the first corner to snip."
+      aria-label="Folded paper. Tap corners to outline a piece to cut out, then tap the first corner to snip. Drag any corner to adjust it."
     >
       <defs>
         <clipPath id={`g${id}`} clipPathUnits="userSpaceOnUse">
@@ -125,6 +159,12 @@ export const Paper = ({ k, cuts, draft, onCorner, disabled, guide, snipKey = 0 }
             strokeDasharray={`${unit * 0.016} ${unit * 0.012}`}
             pointerEvents="none"
           />
+        )}
+        {/* snipped cuts keep their corners: drag one to adjust the cut */}
+        {cuts.map((c, ci) =>
+          c.map((p, i) => (
+            <circle key={`${ci}-${i}`} cx={p[0]} cy={p[1]} r={dot * 0.85} fill="var(--paper)" stroke="var(--accent)" strokeWidth={dot * 0.45} pointerEvents="none" />
+          ))
         )}
         {draft.map((p, i) => (
           <circle key={i} cx={p[0]} cy={p[1]} r={i === 0 ? dot * 1.4 : dot} fill="var(--accent)" stroke="#0e1a2b" strokeWidth={dot * 0.35} pointerEvents="none" />
