@@ -9,12 +9,12 @@ import { Paper } from '../components/Paper';
 
 type Props = { state: StateResponse; onGallery: () => void; onBack: () => void; onSubmitted: (id: string) => void };
 
-const FOLDS: FoldK[] = [1, 2, 4, 6];
+const FOLDS: FoldK[] = [1, 'chain', 2, 4, 6];
 const round = (cuts: Pt[][]): Pt[][] => cuts.map((c) => c.map(([x, y]): Pt => [+x.toFixed(3), +y.toFixed(3)]));
 
 export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) => {
   const { me, day } = state;
-  const [k, setK] = useState<FoldK>(6);
+  const [k, setK] = useState<FoldK>(1);
   const [cuts, setCuts] = useState<Pt[][]>([]);
   const [preview, setPreview] = useState(0); // >0 = showing the unfolded preview (key for re-animation)
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
   };
 
   const submit = async () => {
-    if (!me) return showToast('Log in to share a flake');
+    if (!me) return showToast('Log in to share a cut-out');
     setBusy(true);
     try {
       const { entry } = await postGallerySubmit({ k, cuts: round(cuts) });
@@ -43,7 +43,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
 
   const copyJson = async () => {
     await navigator.clipboard.writeText(JSON.stringify({ k, cuts: round(cuts) }));
-    showToast('Flake JSON copied');
+    showToast('Cut-out JSON copied');
   };
 
   const flake: Flake = { k, cuts };
@@ -54,22 +54,22 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
         <button className="btn btn-ghost !px-3 text-sm" onClick={onBack} aria-label="Back to results">
           <ArrowLeft size={16} weight="bold" aria-hidden />
         </button>
-        <h1 className="text-lg font-extrabold">Make a flake</h1>
+        <h1 className="text-lg font-extrabold">Make a cut-out</h1>
         <button className="btn btn-ghost !px-3 text-sm" onClick={onGallery}>
           Gallery
         </button>
       </header>
       <p className="mt-2 text-center text-xs text-[var(--ink-dim)]">
-        The top flake a mod approves becomes tomorrow’s puzzle, credited to you.
+        The top cut-out a mod approves becomes tomorrow’s puzzle, credited to you.
       </p>
 
-      <div className="mt-3 flex justify-center gap-2" role="radiogroup" aria-label="Fold">
+      <div className="mt-3 flex flex-wrap justify-center gap-1.5" role="radiogroup" aria-label="Fold">
         {FOLDS.map((f) => (
           <button
             key={f}
             role="radio"
             aria-checked={k === f}
-            className={`btn !px-3 text-xs ${k === f ? 'btn-primary' : 'btn-ghost'}`}
+            className={`btn !px-2.5 text-xs ${k === f ? 'btn-primary' : 'btn-ghost'}`}
             onClick={() => pickFold(f)}
           >
             {foldName(f).replace(' fold', '')}
@@ -79,7 +79,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
 
       <main className="relative my-3 flex min-h-0 flex-1 items-center justify-center">
         {preview ? (
-          <FlakeView key={preview} flake={flake} animateUnfold className="aspect-square h-full max-h-[320px]" label="Your flake, unfolded" />
+          <FlakeView key={preview} flake={flake} animateUnfold className="aspect-square h-full max-h-[320px]" label="Your cut-out, unfolded" />
         ) : (
           <Paper k={k} cuts={cuts} onCut={(c) => (cuts.length < MAX_CUTS ? setCuts([...cuts, c]) : showToast(`${MAX_CUTS} cuts max`))} disabled={false} hint={false} />
         )}
@@ -109,7 +109,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
       </nav>
       {me?.isMod && (
         <button className="mt-2 text-xs text-[var(--ink-dim)] underline" disabled={!cuts.length} onClick={copyJson}>
-          Copy flake JSON (mods)
+          Copy cut-out JSON (mods)
         </button>
       )}
     </div>

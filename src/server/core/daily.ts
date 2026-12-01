@@ -26,13 +26,13 @@ async function pickTarget(n: number): Promise<Pick> {
 /** Credit the maker: stickied comment + flair. Each call is best-effort. */
 async function creditMaker(postId: `t3_${string}`, makerName: string, subredditName: string): Promise<void> {
   try {
-    const comment = await reddit.submitComment({ id: postId, text: `Today's flake was made by u/${makerName} ✂️` });
+    const comment = await reddit.submitComment({ id: postId, text: `Today's puzzle was made by u/${makerName} ✂️` });
     await comment.distinguish(true);
   } catch (e) {
     console.warn(`credit comment skipped: ${e}`);
   }
   try {
-    await reddit.setUserFlair({ subredditName, username: makerName, text: 'Flake of the Day ❄' });
+    await reddit.setUserFlair({ subredditName, username: makerName, text: 'Snip of the Day ✂' });
   } catch (e) {
     console.warn(`maker flair skipped: ${e}`);
   }

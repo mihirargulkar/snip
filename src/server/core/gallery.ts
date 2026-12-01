@@ -63,9 +63,9 @@ export async function addFlake(n: number, userId: string, userName: string, flak
 /** Returns the new vote count, or an error message. */
 export async function vote(n: number, id: string, userId: string): Promise<number | string> {
   const votes = await redis.zScore(key.gallery(n), id);
-  if (votes === undefined) return 'That flake is not in this gallery.';
+  if (votes === undefined) return 'That cut-out is not in this gallery.';
   const e = await readEntry(id, votes, userId);
-  if (!e || e.status === 'removed') return 'That flake is not in this gallery.';
+  if (!e || e.status === 'removed') return 'That cut-out is not in this gallery.';
   if (e.userId === userId) return 'You can’t vote for your own flake.';
   if (e.votedByMe) return 'You already voted for this one.';
   await redis.hSet(key.voters(id), { [userId]: '1' });

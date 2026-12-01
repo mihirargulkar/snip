@@ -175,11 +175,11 @@ api.get('/gallery', async (c) => {
 api.post('/gallery/submit', async (c) => {
   const userId = context.userId;
   const username = userId ? await reddit.getCurrentUsername() : undefined;
-  if (!userId || !username) return fail(c, 401, 'Log in to share a flake.');
+  if (!userId || !username) return fail(c, 401, 'Log in to share a cut-out.');
   const pd = await postDay();
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
   if (!isDayOpen(pd.n, await getCurrentDay())) return fail(c, 400, 'This gallery has closed.');
-  if (await getSubmittedId(pd.n, userId)) return fail(c, 400, 'You already shared a flake today.');
+  if (await getSubmittedId(pd.n, userId)) return fail(c, 400, 'You already shared a cut-out today.');
   const flake = validateFlake(field(await c.req.json().catch(() => null), 'flake'));
   if (!flake || flake.cuts.length === 0) return fail(c, 400, 'Make at least one cut first.');
   const entry = await addFlake(pd.n, userId, username, flake);
@@ -194,7 +194,7 @@ api.post('/gallery/vote', async (c) => {
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
   if (!isDayOpen(pd.n, await getCurrentDay())) return fail(c, 400, 'This gallery has closed.');
   const id = field(await c.req.json().catch(() => null), 'id');
-  if (typeof id !== 'string') return fail(c, 400, 'Missing flake id.');
+  if (typeof id !== 'string') return fail(c, 400, 'Missing cut-out id.');
   const res = await vote(pd.n, id, userId);
   return typeof res === 'string' ? fail(c, 400, res) : c.json({ votes: res });
 });
@@ -207,5 +207,5 @@ api.post('/gallery/moderate', async (c) => {
   const status = field(body, 'status');
   if (typeof id !== 'string' || (status !== 'approved' && status !== 'removed')) return fail(c, 400, 'Bad request.');
   const entry = await setStatus(id, status);
-  return entry ? c.json({ entry }) : fail(c, 404, 'Flake not found.');
+  return entry ? c.json({ entry }) : fail(c, 404, 'Cut-out not found.');
 });

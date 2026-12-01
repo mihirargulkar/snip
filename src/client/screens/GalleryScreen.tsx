@@ -69,19 +69,19 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
         {entries === null ? (
           <p className="mt-10 text-center text-sm text-[var(--ink-dim)]">Loading…</p>
         ) : entries.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-[var(--ink-dim)]">No flakes yet. Be the first to make one!</p>
+          <p className="mt-10 text-center text-sm text-[var(--ink-dim)]">No cut-outs yet. Be the first to make one!</p>
         ) : (
           <ul className="grid grid-cols-3 gap-3">
             {entries.map((e) => {
               const mine = e.userName === me?.username;
               return (
                 <li key={e.id} className={`flex flex-col items-center rounded-2xl bg-[var(--bg-2)] p-2 ${e.status === 'removed' ? 'opacity-40' : ''}`}>
-                  <FlakeView flake={e.flake} className="aspect-square w-full" label={`Flake by u/${e.userName}`} />
+                  <FlakeView flake={e.flake} className="aspect-square w-full" label={`Cut-out by u/${e.userName}`} />
                   <p className="mt-1 w-full truncate text-center text-[11px] text-[var(--ink-dim)]">u/{e.userName}</p>
                   <button
                     className={`mt-1 min-h-9 w-full rounded-full text-xs font-bold ${e.votedByMe ? 'bg-[var(--accent)] text-[#0e1a2b]' : 'bg-[var(--bg)]'}`}
                     aria-pressed={e.votedByMe}
-                    aria-label={`Upvote flake by u/${e.userName}, ${e.votes} votes`}
+                    aria-label={`Upvote cut-out by u/${e.userName}, ${e.votes} votes`}
                     disabled={mine || e.votedByMe || !day.open}
                     onClick={() => vote(e)}
                   >

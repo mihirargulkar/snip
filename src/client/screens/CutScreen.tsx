@@ -63,7 +63,7 @@ export const CutScreen = ({ state, onFinished }: Props) => {
           <h1 className="text-lg font-extrabold leading-tight">Snip #{day.n}</h1>
           <p className="text-xs text-[var(--ink-dim)]">
             {foldName(k)}
-            {day.makerName ? ` · flake by u/${day.makerName}` : ''}
+            {day.makerName ? ` · by u/${day.makerName}` : ''}
           </p>
         </div>
         <figure className="flex items-center gap-2">
@@ -72,14 +72,14 @@ export const CutScreen = ({ state, onFinished }: Props) => {
             <br />
             this
           </figcaption>
-          <FlakeView flake={day.target} className="h-[72px] w-[72px]" label="Today's target snowflake" />
+          <FlakeView flake={day.target} className="h-[72px] w-[72px]" label="Today's target cut-out" />
         </figure>
       </header>
 
       <main className="relative my-3 flex min-h-0 flex-1 items-center justify-center">
         {unfolded ? (
           <div className="relative aspect-square h-full max-h-[340px] max-w-full">
-            <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded snowflake" />
+            <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded cut-out" />
             <DiffCanvas target={day.target} player={unfolded.flake} />
             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 animate-[fadein_300ms_ease_900ms_both] rounded-full bg-[var(--bg-2)] px-4 py-1.5 text-sm font-bold shadow-lg">
               {unfolded.score === 100 ? 'Perfect snip' : `${unfolded.score}% match`}

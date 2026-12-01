@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type PointerEvent } from 'react';
-import { COORD_LIMIT, simplify, wedgePolygon, type FoldK, type Pt } from '../../shared/geometry';
+import { COORD_LIMIT, foldEdges, pointInPolygon, simplify, wedgePolygon, type FoldK, type Pt } from '../../shared/geometry';
 
 type Props = {
   k: FoldK;
@@ -72,7 +72,16 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
     }
   };
 
-  const [o, a, b] = [wedge[0]!, wedge[1]!, wedge[wedge.length - 1]!];
+  const edges = foldEdges(k);
+  // First-time hint: a V notch crossing the middle of the first fold edge, pointing into the paper.
+  const [e0, e1] = edges[0]!;
+  const mid: Pt = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2];
+  const len = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]);
+  const t: Pt = [(e1[0] - e0[0]) / len, (e1[1] - e0[1]) / len];
+  const inward = pointInPolygon([mid[0] - t[1] * 0.05, mid[1] + t[0] * 0.05], wedge) ? 1 : -1;
+  const n: Pt = [-t[1] * inward, t[0] * inward];
+  const hp = (s: number, d: number): string => `${mid[0] + t[0] * s + n[0] * d} ${mid[1] + t[1] * s + n[1] * d}`;
+  const hintPath = `M ${hp(0.16, -0.1)} L ${hp(0, 0.22)} L ${hp(-0.16, -0.1)}`;
 
   return (
     <svg
@@ -99,8 +108,9 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
         <polygon points={pointsOf(wedge)} fill="var(--paper)" mask={`url(#m${id})`} className="paper-shadow" />
         {/* fold edges: everything on the paper mirrors across these */}
         <g stroke="var(--miss)" strokeWidth="0.008" strokeDasharray="0.03 0.025" opacity="0.8">
-          <line x1={o[0]} y1={o[1]} x2={a[0]} y2={a[1]} />
-          <line x1={o[0]} y1={o[1]} x2={b[0]} y2={b[1]} />
+          {edges.map(([p, q], i) => (
+            <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />
+          ))}
         </g>
         {cuts.map((c, i) => (
           <polygon
@@ -129,7 +139,7 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
           <g pointerEvents="none">
             <path
               id={`h${id}`}
-              d={`M ${a[0] * 0.55} ${-0.12} L ${a[0] * 0.8} ${a[1] + 0.12} L ${a[0] * 0.95} ${-0.12}`}
+              d={hintPath}
               fill="none"
               stroke="var(--accent)"
               strokeWidth="0.01"

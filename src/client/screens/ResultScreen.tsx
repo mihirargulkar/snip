@@ -63,7 +63,7 @@ export const ResultScreen = ({ state, play, onMakeOwn }: Props) => {
       <div className="my-4 flex w-full min-h-0 flex-1 items-center justify-center gap-4">
         {best && (
           <figure className="flex h-full max-h-40 flex-1 flex-col items-center">
-            <FlakeView flake={best} className={`aspect-square h-full min-h-0 ${perfect ? 'flutter' : ''}`} label="Your best snowflake" />
+            <FlakeView flake={best} className={`aspect-square h-full min-h-0 ${perfect ? 'flutter' : ''}`} label="Your best cut-out" />
             <figcaption className="mt-1 text-xs text-[var(--ink-dim)]">Yours</figcaption>
           </figure>
         )}
@@ -97,7 +97,7 @@ export const ResultScreen = ({ state, play, onMakeOwn }: Props) => {
           {shared ? 'Shared ✓' : 'Share result'}
         </button>
         <button className="btn btn-ghost" onClick={onMakeOwn}>
-          Make your own flake →
+          Make your own cut-out →
         </button>
       </div>
       <p className="mt-3 text-xs text-[var(--ink-dim)]">

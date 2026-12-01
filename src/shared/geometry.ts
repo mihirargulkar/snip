@@ -1,13 +1,14 @@
 // Paper-folding geometry. Math coords: x right, y up, paper centered on the origin within [-1, 1].
+// Folds: 1 = folded in half (left↔right mirror, for objects); 2, 4, 6 = folded into 2k mirrored
+// wedges around the center (lace, stars, snowflakes); 'chain' = accordion strip (paper dolls).
 
 export type Pt = [number, number];
-export type FoldK = 1 | 2 | 4 | 6;
+export type FoldK = 1 | 2 | 4 | 6 | 'chain';
 export type Flake = { k: FoldK; cuts: Pt[][] };
 
 export const MAX_CUTS = 3;
 export const MAX_POINTS = 60;
 export const COORD_LIMIT = 1.5;
-const FOLDS: readonly number[] = [1, 2, 4, 6];
 
 const SQUARE: Pt[] = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
 const HEXAGON: Pt[] = Array.from({ length: 6 }, (_, i): Pt => [
@@ -15,13 +16,25 @@ const HEXAGON: Pt[] = Array.from({ length: 6 }, (_, i): Pt => [
   Math.sin((i * Math.PI) / 3),
 ]);
 
-const FOLD_NAMES: Record<FoldK, string> = { 1: 'Half fold', 2: 'Quarter fold', 4: 'Eighth fold', 6: 'Snowflake fold' };
+// Accordion: a strip folded into 6 panels of width PANEL; the fundamental panel is [0, PANEL].
+const PANEL = 1 / 3;
+const STRIP_H = 0.6;
+const STRIP: Pt[] = [[1, -STRIP_H], [1, STRIP_H], [-1, STRIP_H], [-1, -STRIP_H]];
+
+const FOLD_NAMES: Record<FoldK, string> = {
+  1: 'Half fold',
+  2: 'Quarter fold',
+  4: 'Eighth fold',
+  6: 'Snowflake fold',
+  chain: 'Accordion fold',
+};
 
 export function foldName(k: FoldK): string {
   return FOLD_NAMES[k];
 }
 
 export function paperOutline(k: FoldK): Pt[] {
+  if (k === 'chain') return STRIP;
   return k === 6 ? HEXAGON : SQUARE;
 }
 
@@ -47,7 +60,10 @@ function rayExit(a: number, poly: Pt[]): Pt {
   return [dx * best, dy * best];
 }
 
+/** The folded piece you cut on, counter-clockwise, starting at the origin. */
 export function wedgePolygon(k: FoldK): Pt[] {
+  if (k === 1) return [[0, 0], [0, -1], [1, -1], [1, 1], [0, 1]];
+  if (k === 'chain') return [[0, 0], [0, -STRIP_H], [PANEL, -STRIP_H], [PANEL, STRIP_H], [0, STRIP_H]];
   const outline = paperOutline(k);
   const end = Math.PI / k;
   const corners = outline
@@ -56,7 +72,50 @@ export function wedgePolygon(k: FoldK): Pt[] {
   return [[0, 0], rayExit(0, outline), ...corners, rayExit(end, outline)];
 }
 
+/** The fold lines bounding the wedge: cuts that cross them make holes that mirror across. */
+export function foldEdges(k: FoldK): [Pt, Pt][] {
+  if (k === 1) return [[[0, -1], [0, 1]]];
+  if (k === 'chain') return [[[0, -STRIP_H], [0, STRIP_H]], [[PANEL, -STRIP_H], [PANEL, STRIP_H]]];
+  const w = wedgePolygon(k);
+  return [[w[0]!, w[1]!], [w[0]!, w[w.length - 1]!]];
+}
+
+/** One placed copy of the wedge in the unfolded paper: translate, then rotate, then scale. */
+export type Copy = { tx: number; rot: number; sx: number; sy: number };
+
+export function copiesOf(k: FoldK): Copy[] {
+  if (k === 1) return [{ tx: 0, rot: 0, sx: 1, sy: 1 }, { tx: 0, rot: 0, sx: -1, sy: 1 }];
+  if (k === 'chain') {
+    const t = 2 * PANEL;
+    return [
+      { tx: 0, rot: 0, sx: 1, sy: 1 },
+      { tx: 0, rot: 0, sx: -1, sy: 1 },
+      { tx: t, rot: 0, sx: -1, sy: 1 },
+      { tx: t, rot: 0, sx: 1, sy: 1 },
+      { tx: -t, rot: 0, sx: 1, sy: 1 },
+      { tx: -t, rot: 0, sx: -1, sy: 1 },
+    ];
+  }
+  return Array.from({ length: k }, (_, i) => [
+    { tx: 0, rot: (i * 360) / k, sx: 1, sy: 1 },
+    { tx: 0, rot: (i * 360) / k, sx: 1, sy: -1 },
+  ]).flat();
+}
+
+export function applyCopy(c: Copy, [x, y]: Pt): Pt {
+  const sx = x * c.sx, sy = y * c.sy;
+  const a = (c.rot * Math.PI) / 180;
+  return [sx * Math.cos(a) - sy * Math.sin(a) + c.tx, sx * Math.sin(a) + sy * Math.cos(a)];
+}
+
+const foldChainX = (x: number) => {
+  const m = ((x % (2 * PANEL)) + 2 * PANEL) % (2 * PANEL);
+  return m > PANEL ? 2 * PANEL - m : m;
+};
+
 export function foldPoint([x, y]: Pt, k: FoldK): Pt {
+  if (k === 1) return [Math.abs(x), y];
+  if (k === 'chain') return [foldChainX(x), y];
   const sector = (2 * Math.PI) / k;
   let a = angleOf([x, y]) % sector;
   if (a > sector / 2) a = sector - a;
@@ -105,19 +164,31 @@ export function removedMask(f: Flake, size: number): Uint8Array {
   const out = new Uint8Array(size * size);
   if (f.cuts.length === 0) return out;
   const cuts = f.cuts.map(flatten);
-  const sector = (2 * Math.PI) / f.k;
+  const k = f.k;
+  const sector = k === 'chain' ? 0 : (2 * Math.PI) / k;
   for (let j = 0; j < size; j++) {
     const y = 1 - (2 * j + 1) / size;
     for (let i = 0; i < size; i++) {
       const x = -1 + (2 * i + 1) / size;
-      // pixel centers always lie inside the square; the hexagon needs a check
-      if (f.k === 6 && (Math.abs(y) > HALF_SQRT3 || 2 * HALF_SQRT3 * Math.abs(x) + Math.abs(y) > 2 * HALF_SQRT3)) continue;
-      let a = Math.atan2(y, x);
-      if (a < 0) a += 2 * Math.PI;
-      a %= sector;
-      if (a > sector / 2) a = sector - a;
-      const r = Math.hypot(x, y);
-      const qx = r * Math.cos(a), qy = r * Math.sin(a);
+      // pixel centers always lie inside the square; the hexagon and strip need a check
+      if (k === 6 && (Math.abs(y) > HALF_SQRT3 || 2 * HALF_SQRT3 * Math.abs(x) + Math.abs(y) > 2 * HALF_SQRT3)) continue;
+      if (k === 'chain' && Math.abs(y) > STRIP_H) continue;
+      let qx: number, qy: number;
+      if (k === 1) {
+        qx = Math.abs(x);
+        qy = y;
+      } else if (k === 'chain') {
+        qx = foldChainX(x);
+        qy = y;
+      } else {
+        let a = Math.atan2(y, x);
+        if (a < 0) a += 2 * Math.PI;
+        a %= sector;
+        if (a > sector / 2) a = sector - a;
+        const r = Math.hypot(x, y);
+        qx = r * Math.cos(a);
+        qy = r * Math.sin(a);
+      }
       for (const c of cuts) {
         if (inFlat(qx, qy, c)) {
           out[j * size + i] = 1;
@@ -167,7 +238,7 @@ function readPoint(v: unknown): Pt | null {
 }
 
 function readFold(v: unknown): FoldK | null {
-  if (v === 1 || v === 2 || v === 4 || v === 6) return v;
+  if (v === 1 || v === 2 || v === 4 || v === 6 || v === 'chain') return v;
   return null;
 }
 
@@ -176,7 +247,7 @@ export function validateFlake(x: unknown): Flake | null {
   if (typeof x !== 'object' || x === null) return null;
   const k = readFold('k' in x ? x.k : undefined);
   const cuts = 'cuts' in x ? x.cuts : undefined;
-  if (k === null || !FOLDS.includes(k) || !Array.isArray(cuts) || cuts.length > MAX_CUTS) return null;
+  if (k === null || !Array.isArray(cuts) || cuts.length > MAX_CUTS) return null;
   const clean: Pt[][] = [];
   for (const c of cuts) {
     if (!Array.isArray(c) || c.length < 3 || c.length > MAX_POINTS) return null;

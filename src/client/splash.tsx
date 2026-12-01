@@ -31,7 +31,7 @@ export const Splash = () => {
       {state ? (
         <>
           <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
-            <FlakeView flake={state.day.target} className="spin-slow aspect-square h-full max-h-56" label="Today's snowflake" />
+            <FlakeView flake={state.day.target} className="spin-slow aspect-square h-full max-h-56" label="Today's cut-out" />
           </div>
           <div className="pop-in">
             <p className="text-sm font-bold">
