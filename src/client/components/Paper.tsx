@@ -11,8 +11,6 @@ type Props = {
   /** Drag an existing corner (of the outline in progress or a snipped cut) to adjust it. */
   onMoveCorner: (ref: CornerRef, p: Pt) => void;
   disabled: boolean;
-  /** Target cuts to show as a dashed guide on the folded paper (after the first unfold). */
-  guide?: Pt[][] | undefined;
   /** Bump to play the snip sparkle at the last cut's first corner. */
   snipKey?: number;
 };
@@ -22,7 +20,7 @@ const pointsOf = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
 const clamp = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
 
 /** The folded paper. Tap corners to outline a piece; the tinted area falls away when you snip. */
-export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, guide, snipKey = 0 }: Props) => {
+export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, snipKey = 0 }: Props) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<Pt | null>(null);
@@ -101,9 +99,6 @@ export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, guide,
       aria-label="Folded paper. Tap corners to outline a piece to cut out, then tap the first corner to snip. Drag any corner to adjust it."
     >
       <defs>
-        <clipPath id={`g${id}`} clipPathUnits="userSpaceOnUse">
-          <polygon points={pointsOf(wedge)} />
-        </clipPath>
         <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
           <rect x="-2" y="-2" width="4" height="4" fill="white" />
           {cuts.map((c, i) => (
@@ -119,22 +114,6 @@ export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, guide,
             <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />
           ))}
         </g>
-        {guide && (
-          <g clipPath={`url(#g${id})`} pointerEvents="none">
-            {guide.map((c, i) => (
-              <polygon
-                key={i}
-                points={pointsOf(c)}
-                fill="var(--miss)"
-                fillOpacity="0.16"
-                stroke="var(--miss)"
-                strokeWidth={unit * 0.007}
-                strokeDasharray={`${unit * 0.02} ${unit * 0.014}`}
-              />
-            ))}
-          </g>
-        )}
-
         {/* the cut in progress: the tinted part is what falls away */}
         {draft.length >= 2 && (
           <polygon

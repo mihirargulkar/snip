@@ -14,7 +14,7 @@ The community makes the puzzles too. After you play, make your own cut-out. Mode
    - **Orange** marks paper you cut that should have stayed.
    - **Blue outline** marks paper you still need to cut.
    - Your score is how closely the area you cut away matches the target's.
-4. **Refold and adjust.** After your first unfold, a **dashed blue guide** appears on the folded paper showing where the cuts go. You get 3 unfolds per day, and your best one counts. Lock it in early if you're happy with it.
+4. **Refold and adjust.** Use the colors from each unfold to fix your cuts. You get 3 unfolds per day, and your best one counts. Lock it in early if you're happy with it.
 
 Then you get your result card: your score, the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
 

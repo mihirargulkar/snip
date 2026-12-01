@@ -59,8 +59,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     ? tool.draft.length < 3
       ? 'Keep tapping corners around the piece to cut out'
       : 'Tap the first dot (or Snip) to cut it out'
-    : used > 0
-      ? 'Cut along the dashed blue guide'
+    : used > 0 && tool.cuts.length > 0
+      ? 'Use the colors from your last unfold: drag corners, add or undo cuts'
       : tool.cuts.length === 0
         ? 'Tap corners to outline a piece to cut out'
         : 'Drag any corner to adjust, then Unfold to see how close you got';
@@ -110,7 +110,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             onCorner={tool.onCorner}
             onMoveCorner={tool.move}
             disabled={busy || !!play?.finished}
-            guide={used > 0 ? day.target.cuts : undefined}
             snipKey={tool.snipKey}
           />
         )}
