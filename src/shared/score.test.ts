@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { removedMask, type Flake, type Pt } from './geometry.ts';
-import { RASTER, iou, scoreMatch } from './score.ts';
+import { RASTER, scoreMatch } from './score.ts';
 
 const deg = (d: number, r: number): Pt => [r * Math.cos((d * Math.PI) / 180), r * Math.sin((d * Math.PI) / 180)];
 const sum = (a: Uint8Array) => a.reduce((s, v) => s + v, 0);
@@ -30,15 +30,6 @@ test('center cut appears once', () => {
   assert.ok(n >= disc && n <= 1.4 * disc, `removed ${n}, disc ${disc.toFixed(0)}`);
 });
 
-test('0.85 IoU displays 100', () => {
-  const rect = (dy: number): Pt[] => [[-0.5, 0.3 + dy], [0.5, 0.3 + dy], [0.5, 0.7 + dy], [-0.5, 0.7 + dy]];
-  const a: Flake = { k: 1, cuts: [rect(0)] };
-  const b: Flake = { k: 1, cuts: [rect(2 / 80)] };
-  const v = iou(a, b);
-  assert.ok(v > 0.85 && v < 0.95, `iou ${v}`);
-  assert.equal(scoreMatch(a, b), 100);
-});
-
 test('scoreMatch is fast enough for a request', () => {
   const blob = (dx: number): Pt[] => Array.from({ length: 60 }, (_, i) => deg((i * 360) / 60, 0.15)).map(([x, y]): Pt => [x + dx, y + 0.1]);
   const f: Flake = { k: 6, cuts: [blob(0.3), blob(0.55), blob(0.8)] };
@@ -51,11 +42,29 @@ test('scoreMatch is fast enough for a request', () => {
   assert.ok(ms < 50, `${ms} ms`);
 });
 
-test('a roughly-right cut (~78% overlap) still counts as perfect', () => {
-  const rect = (dy: number): Pt[] => [[-0.5, 0.3 + dy], [0.5, 0.3 + dy], [0.5, 0.7 + dy], [-0.5, 0.7 + dy]];
-  const a: Flake = { k: 1, cuts: [rect(0)] };
-  const b: Flake = { k: 1, cuts: [rect(4 / 80)] };
-  const v = iou(a, b);
-  assert.ok(v > 0.75 && v < 0.8, `iou ${v}`);
-  assert.equal(scoreMatch(a, b), 100);
+// Scoring is by area gotten wrong (missed + extra), relative to the figure that matters, with a
+// small allowance. A 1.0 × 0.4 rectangle cut on a half fold; shifting it by n raster pixels.
+const rect = (dy: number): Pt[] => [[-0.5, 0.3 + dy], [0.5, 0.3 + dy], [0.5, 0.7 + dy], [-0.5, 0.7 + dy]];
+const shifted = (px: number) => scoreMatch({ k: 1, cuts: [rect(0)] }, { k: 1, cuts: [rect(px / 80)] });
+
+test('a near-perfect cut (1px off) still scores 100', () => {
+  assert.equal(shifted(1), 100);
+});
+
+test('a slightly-off cut loses a few points', () => {
+  const s = shifted(2);
+  assert.ok(s >= 90 && s < 100, `score ${s}`);
+});
+
+test('a rough cut scores well below 100', () => {
+  const s = shifted(8);
+  assert.ok(s >= 40 && s <= 70, `score ${s}`);
+});
+
+test('a silhouette is judged against the object, not the whole background', () => {
+  // the tree-like target removes most of the paper; missing a chunk of the object must still cost
+  const outside: Pt[] = [[-0.05, 1.2], [1.2, 1.2], [1.2, -1.2], [0.2, -1.2], [0.2, 0.9], [-0.05, 0.9]];
+  const sloppy: Pt[] = [[-0.05, 1.2], [1.2, 1.2], [1.2, -1.2], [0.4, -1.2], [0.4, 0.9], [-0.05, 0.9]];
+  const s = scoreMatch({ k: 1, cuts: [outside] }, { k: 1, cuts: [sloppy] });
+  assert.ok(s < 50, `score ${s}`);
 });
