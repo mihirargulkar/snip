@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CaretUp, Check, Plus } from '@phosphor-icons/react';
-import { showToast } from '@devvit/web/client';
+import { showLoginPrompt, showToast } from '@devvit/web/client';
 import type { GalleryEntry, StateResponse } from '../../shared/types';
 import { getGallery, postModerate, postVote } from '../api';
 import { FlakeView } from '../components/FlakeView';
@@ -12,6 +12,7 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
   const { me, day } = state;
   const [sort, setSort] = useState<Sort>('top');
   const [entries, setEntries] = useState<GalleryEntry[] | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => {
     getGallery(sort)
@@ -23,12 +24,15 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
     setEntries((list) => list?.map((e) => (e.id === id ? { ...e, ...change } : e)) ?? null);
 
   const vote = async (e: GalleryEntry) => {
-    if (!me) return showToast('Log in to vote');
+    if (!me) return showLoginPrompt();
+    setPending(e.id);
     try {
       const { votes } = await postVote(e.id);
       patch(e.id, { votes, votedByMe: true });
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not vote');
+    } finally {
+      setPending(null);
     }
   };
 
@@ -36,7 +40,7 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
     try {
       const { entry } = await postModerate(e.id, status);
       patch(e.id, { status: entry.status });
-      showToast(status === 'approved' ? 'Approved for tomorrow' : 'Removed');
+      showToast(status === 'approved' ? 'Approved: the top-voted approved cut-out runs tomorrow' : 'Removed');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not update');
     }
@@ -51,7 +55,7 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
           <ArrowLeft size={16} weight="bold" aria-hidden />
         </button>
         <h1 className="text-lg font-extrabold">Gallery · #{day.n}</h1>
-        <button className="btn btn-ghost !px-3 text-sm" onClick={onMakeOwn}>
+        <button className="btn btn-ghost !px-3 text-sm" onClick={() => (me ? onMakeOwn() : showLoginPrompt())}>
           <span className="inline-flex items-center gap-1"><Plus size={16} weight="bold" aria-hidden /> Make</span>
         </button>
       </header>
@@ -82,7 +86,7 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
                     className={`mt-1 min-h-9 w-full rounded-full text-xs font-bold ${e.votedByMe ? 'bg-[var(--accent)] text-[#0e1a2b]' : 'bg-[var(--bg)]'}`}
                     aria-pressed={e.votedByMe}
                     aria-label={`Upvote cut-out by u/${e.userName}, ${e.votes} votes`}
-                    disabled={mine || e.votedByMe || !day.open}
+                    disabled={mine || e.votedByMe || !day.open || pending === e.id}
                     onClick={() => vote(e)}
                   >
                     <span className="inline-flex items-center justify-center gap-0.5">

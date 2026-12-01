@@ -32,7 +32,7 @@ export const App = () => {
   if (!state) return <Centered>Unfolding…</Centered>;
   const play = state.me?.play;
   if (screen === 'result' && play?.finished)
-    return <ResultScreen state={state} play={play} onMakeOwn={() => setScreen('free')} />;
+    return <ResultScreen state={state} play={play} onMakeOwn={() => setScreen('free')} onGallery={() => setScreen('gallery')} />;
   const back = () => setScreen(play?.finished ? 'result' : 'cut');
   if (screen === 'free')
     return (
@@ -44,7 +44,7 @@ export const App = () => {
       />
     );
   if (screen === 'gallery') return <GalleryScreen state={state} onBack={back} onMakeOwn={() => setScreen('free')} />;
-  return <CutScreen state={state} onFinished={() => void load()} />;
+  return <CutScreen state={state} onFinished={() => void load()} onGallery={() => setScreen('gallery')} />;
 };
 
 const Centered = ({ children }: { children: ReactNode }) => (

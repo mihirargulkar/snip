@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type PointerEvent } from 'react';
-import { COORD_LIMIT, foldEdges, pointInPolygon, simplify, wedgePolygon, type FoldK, type Pt } from '../../shared/geometry';
+import { COORD_LIMIT, foldEdges, pointInPolygon, polygonArea, simplify, wedgePolygon, type FoldK, type Pt } from '../../shared/geometry';
 
 type Props = {
   k: FoldK;
@@ -66,7 +66,7 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
     const cut = simplify(t, 0.008);
     const w = Math.max(...cut.map((p) => p[0])) - Math.min(...cut.map((p) => p[0]));
     const h = Math.max(...cut.map((p) => p[1])) - Math.min(...cut.map((p) => p[1]));
-    if (cut.length >= 3 && Math.max(w, h) >= MIN_EXTENT) {
+    if (cut.length >= 3 && Math.max(w, h) >= MIN_EXTENT && Math.abs(polygonArea(cut)) >= 0.002) {
       onCut(cut);
       setBurst({ at: t[t.length - 1]!, key: Date.now() });
     }

@@ -6,6 +6,7 @@ import {
   foldPoint,
   insidePaper,
   pointInPolygon,
+  polygonArea,
   removedMask,
   simplify,
   validateFlake,
@@ -108,4 +109,9 @@ test('validateFlake accepts the accordion fold', () => {
   const tri: Pt[] = [[0, 0], [0.2, 0], [0.2, 0.2]];
   assert.deepEqual(validateFlake({ k: 'chain', cuts: [tri] }), { k: 'chain', cuts: [tri] });
   assert.equal(validateFlake({ k: 'zigzag', cuts: [tri] }), null);
+});
+
+test('polygonArea is zero for a back-and-forth scribble', () => {
+  assert.equal(Math.abs(polygonArea([[0, 0], [1, 0], [1, 1], [0, 1]])), 1);
+  assert.ok(Math.abs(polygonArea([[0, 0], [0.5, 0.01], [0, 0.02], [0.5, 0.03]])) < 0.01);
 });

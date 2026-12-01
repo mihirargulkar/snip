@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowCounterClockwise, ArrowLeft, Scissors } from '@phosphor-icons/react';
-import { showToast } from '@devvit/web/client';
+import { showLoginPrompt, showToast } from '@devvit/web/client';
 import { MAX_CUTS, foldName, type Flake, type FoldK, type Pt } from '../../shared/geometry';
 import type { StateResponse } from '../../shared/types';
 import { postGallerySubmit } from '../api';
@@ -28,7 +28,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
   };
 
   const submit = async () => {
-    if (!me) return showToast('Log in to share a cut-out');
+    if (!me) return showLoginPrompt();
     setBusy(true);
     try {
       const { entry } = await postGallerySubmit({ k, cuts: round(cuts) });

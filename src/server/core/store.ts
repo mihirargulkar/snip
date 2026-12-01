@@ -12,7 +12,17 @@ const key = {
   players: (n: number) => `players:${n}`,
   user: (userId: string) => `user:${userId}`,
   submitted: (n: number, userId: string) => `submitted:${n}:${userId}`,
+  once: (n: number, userId: string) => `once:${n}:${userId}`,
 };
+
+/** Atomically claims a once-per-day action (finish, share, submit). True only the first time. */
+export async function claimOnce(n: number, userId: string, what: string): Promise<boolean> {
+  return (await redis.hSetNX(key.once(n, userId), what, '1')) === 1;
+}
+
+export async function releaseOnce(n: number, userId: string, what: string): Promise<void> {
+  await redis.hDel(key.once(n, userId), [what]);
+}
 
 export type DayRecord = { target: Flake; postId: string; makerName: string | null };
 
@@ -87,6 +97,7 @@ export async function finishPlay(
   best: number,
   subredditName: string
 ): Promise<void> {
+  if (!(await claimOnce(n, userId, 'finish'))) return; // concurrent finishes count once
   await redis.hIncrBy(key.hist(n), String(bucketIndex(best)), 1);
   await redis.incrBy(key.players(n), 1);
   const u = await getUser(userId);

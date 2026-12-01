@@ -66,9 +66,9 @@ export async function vote(n: number, id: string, userId: string): Promise<numbe
   if (votes === undefined) return 'That cut-out is not in this gallery.';
   const e = await readEntry(id, votes, userId);
   if (!e || e.status === 'removed') return 'That cut-out is not in this gallery.';
-  if (e.userId === userId) return 'You can’t vote for your own flake.';
-  if (e.votedByMe) return 'You already voted for this one.';
-  await redis.hSet(key.voters(id), { [userId]: '1' });
+  if (e.userId === userId) return 'You can’t vote for your own cut-out.';
+  // hSetNX is the atomic check-and-set: a double tap can only count once
+  if ((await redis.hSetNX(key.voters(id), userId, '1')) !== 1) return 'You already voted for this one.';
   return await redis.zIncrBy(key.gallery(n), id, 1);
 }
 

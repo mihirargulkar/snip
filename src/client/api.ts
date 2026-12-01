@@ -13,7 +13,7 @@ async function call<T>(path: string, body?: unknown, allowFail = false): Promise
 }
 
 export const getState = () => call<StateResponse>('/api/state');
-export const postUnfold = (flake: Flake) => call<{ play: Play; score: number }>('/api/unfold', { flake });
+export const postUnfold = (flake: Flake) => call<{ play: Play; score: number | null }>('/api/unfold', { flake });
 export const postLock = () => call<{ play: Play }>('/api/lock', {});
 export const postShare = () => call<{ ok: boolean; text: string }>('/api/share', {}, true);
 export const postJoin = () => call<{ ok: true }>('/api/join', {});

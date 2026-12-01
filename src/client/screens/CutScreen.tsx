@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ArrowCounterClockwise, Eye, Scissors } from '@phosphor-icons/react';
-import { showToast } from '@devvit/web/client';
+import { ArrowCounterClockwise, Eye, Images, Scissors } from '@phosphor-icons/react';
+import { showLoginPrompt, showToast } from '@devvit/web/client';
 import { MAX_CUTS, foldName, type Flake, type Pt } from '../../shared/geometry';
 import { MAX_UNFOLDS } from '../../shared/rules';
 import type { Play, StateResponse } from '../../shared/types';
@@ -10,9 +10,9 @@ import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
 
-type Props = { state: StateResponse; onFinished: (play: Play) => void };
+type Props = { state: StateResponse; onFinished: (play: Play) => void; onGallery: () => void };
 
-export const CutScreen = ({ state, onFinished }: Props) => {
+export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const { day, me } = state;
   const k = day.target.k;
   const [cuts, setCuts] = useState<Pt[][]>(me?.play?.flakes.at(-1)?.cuts ?? []);
@@ -29,12 +29,16 @@ export const CutScreen = ({ state, onFinished }: Props) => {
   };
 
   const unfold = async () => {
-    if (!me) return showToast('Log in to play');
+    if (!me) return showLoginPrompt();
     if (cuts.length === 0) return showToast('Make a cut first');
     const flake: Flake = { k, cuts };
     setBusy(true);
     try {
       const res = await postUnfold(flake);
+      if (res.score === null) {
+        showToast('You already finished today');
+        return onFinished(res.play);
+      }
       setPlay(res.play);
       setUnfolded({ flake, score: res.score });
     } catch (e) {
@@ -66,6 +70,9 @@ export const CutScreen = ({ state, onFinished }: Props) => {
             {day.makerName ? ` · by u/${day.makerName}` : ''}
           </p>
         </div>
+        <button className="btn btn-ghost !px-3 text-xs" onClick={onGallery} aria-label="Community gallery">
+          <span className="inline-flex items-center gap-1"><Images size={16} weight="fill" aria-hidden /> Gallery</span>
+        </button>
         <figure className="flex items-center gap-2">
           <figcaption className="text-right text-xs leading-tight text-[var(--ink-dim)]">
             Match

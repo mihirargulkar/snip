@@ -133,6 +133,13 @@ export function pointInPolygon([x, y]: Pt, poly: Pt[]): boolean {
   return inside;
 }
 
+/** Signed shoelace area; near zero means a scribble that encloses nothing. */
+export function polygonArea(pts: Pt[]): number {
+  let a = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j]![0] + pts[i]![0]) * (pts[j]![1] - pts[i]![1]);
+  return a / 2;
+}
+
 export function insidePaper(p: Pt, k: FoldK): boolean {
   return pointInPolygon(p, paperOutline(k));
 }

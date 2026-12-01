@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { context, reddit } from '@devvit/web/server';
-import { validateFlake } from '../../shared/geometry';
+import { removedMask, validateFlake } from '../../shared/geometry';
 import { scoreMatch } from '../../shared/score';
 import { applyUnfold, isDayOpen, lockIn, rankFor } from '../../shared/rules';
 import { shareText } from '../../shared/share';
@@ -17,6 +17,8 @@ import {
   getSubmittedId,
   getUser,
   markSeen,
+  claimOnce,
+  releaseOnce,
   savePlay,
   setSubmittedId,
   type DayRecord,
@@ -106,11 +108,10 @@ api.post('/unfold', async (c) => {
   const before = await getPlay(pd.n, userId);
   const score = scoreMatch(pd.day.target, flake);
   const play = applyUnfold(before, flake, score);
-  if (play !== before) {
-    await savePlay(pd.n, userId, play);
-    await markSeen(userId);
-    await finishIfDone(pd.n, before, play, userId);
-  }
+  if (play === before) return c.json({ play, score: null }); // capped or finished: nothing counted
+  await savePlay(pd.n, userId, play);
+  await markSeen(userId);
+  await finishIfDone(pd.n, before, play, userId);
   return c.json({ play, score });
 });
 
@@ -139,11 +140,13 @@ api.post('/share', async (c) => {
   if (!play?.finished) return fail(c, 400, 'Finish today first.');
   const bestFlake = play.flakes[play.unfolds.indexOf(play.best)];
   const text = shareText(pd.n, play.best, bestFlake?.cuts.length ?? 0, play.unfolds.length);
+  if (!(await claimOnce(pd.n, userId, 'share'))) return fail(c, 400, 'You already shared today.');
   try {
     await reddit.submitComment({ id: context.postId, text, runAs: 'USER' });
     return c.json({ ok: true, text });
   } catch (e) {
     console.warn(`share as user failed: ${e}`);
+    await releaseOnce(pd.n, userId, 'share');
     return c.json({ ok: false, text }, 403);
   }
 });
@@ -182,6 +185,8 @@ api.post('/gallery/submit', async (c) => {
   if (await getSubmittedId(pd.n, userId)) return fail(c, 400, 'You already shared a cut-out today.');
   const flake = validateFlake(field(await c.req.json().catch(() => null), 'flake'));
   if (!flake || flake.cuts.length === 0) return fail(c, 400, 'Make at least one cut first.');
+  if (!removedMask(flake, 64).some((v) => v === 1)) return fail(c, 400, 'Those cuts miss the paper. Cut into it!');
+  if (!(await claimOnce(pd.n, userId, 'submit'))) return fail(c, 400, 'You already shared a cut-out today.');
   const entry = await addFlake(pd.n, userId, username, flake);
   await setSubmittedId(pd.n, userId, entry.id);
   return c.json({ entry });

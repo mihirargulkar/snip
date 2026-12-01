@@ -10,9 +10,9 @@ import { Mascot } from '../components/Mascot';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { useCountUp } from '../hooks';
 
-type Props = { state: StateResponse; play: Play; onMakeOwn: () => void };
+type Props = { state: StateResponse; play: Play; onMakeOwn: () => void; onGallery: () => void };
 
-export const ResultScreen = ({ state, play, onMakeOwn }: Props) => {
+export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   const { day, me, hist, players } = state;
   const best = play.flakes[play.unfolds.indexOf(play.best)];
   const [shared, setShared] = useState(false);
@@ -96,9 +96,14 @@ export const ResultScreen = ({ state, play, onMakeOwn }: Props) => {
         <button className="btn btn-primary" onClick={share} disabled={shared}>
           {shared ? 'Shared ✓' : 'Share result'}
         </button>
-        <button className="btn btn-ghost" onClick={onMakeOwn}>
-          Make your own cut-out →
-        </button>
+        <div className="flex gap-2">
+          <button className="btn btn-ghost flex-1" onClick={onGallery}>
+            Gallery
+          </button>
+          <button className="btn btn-ghost flex-1" onClick={onMakeOwn}>
+            Make your own →
+          </button>
+        </div>
       </div>
       <p className="mt-3 text-xs text-[var(--ink-dim)]">
         {players} snipped today ·{' '}
