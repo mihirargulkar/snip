@@ -6,6 +6,7 @@ import type { StateResponse } from '../../shared/types';
 import { postGallerySubmit } from '../api';
 import { FlakeView } from '../components/FlakeView';
 import { Paper } from '../components/Paper';
+import { useCutTool } from '../hooks';
 
 type Props = { state: StateResponse; onGallery: () => void; onBack: () => void; onSubmitted: (id: string) => void };
 
@@ -16,15 +17,14 @@ const round = (cuts: Pt[][]): Pt[][] => cuts.map((c) => c.map(([x, y]): Pt => [+
 export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) => {
   const { me, day } = state;
   const [k, setK] = useState<FoldK>(1);
-  const [cuts, setCuts] = useState<Pt[][]>([]);
-  const [preview, setPreview] = useState(0); // >0 = showing the unfolded preview (key for re-animation)
+  const tool = useCutTool([], MAX_CUTS);
+  const cuts = tool.cuts;
   const [busy, setBusy] = useState(false);
   const submitted = !!me?.submittedFlakeId;
 
   const pickFold = (f: FoldK) => {
     setK(f);
-    setCuts([]);
-    setPreview(0);
+    tool.reset();
   };
 
   const submit = async () => {
@@ -47,7 +47,8 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
     showToast('Cut-out JSON copied');
   };
 
-  const flake: Flake = { k, cuts };
+  const live: Flake = { k, cuts: tool.draft.length >= 3 ? [...cuts, tool.draft] : cuts };
+  const drafting = tool.draft.length > 0;
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
@@ -79,35 +80,37 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
         ))}
       </div>
 
-      <main className="relative my-3 flex min-h-0 flex-1 items-center justify-center">
-        {preview ? (
-          <FlakeView key={preview} flake={flake} animateUnfold className="aspect-square h-full max-h-[320px]" label="Your cut-out, unfolded" />
-        ) : (
-          <Paper k={k} cuts={cuts} onCut={(c) => (cuts.length < MAX_CUTS ? setCuts([...cuts, c]) : showToast(`${MAX_CUTS} cuts max`))} disabled={false} hint={false} />
-        )}
+      <main className="relative my-2 flex min-h-0 flex-1 items-stretch gap-3">
+        <div className="min-w-0 flex-1">
+          <Paper k={k} cuts={cuts} draft={tool.draft} onCorner={tool.onCorner} disabled={false} snipKey={tool.snipKey} />
+        </div>
+        <figure className="flex w-[104px] flex-none flex-col items-center justify-center rounded-2xl bg-[var(--bg-2)] py-2" aria-live="polite">
+          <FlakeView flake={live} className="h-[88px] w-[88px]" label="Your cut-out, unfolded" />
+          <figcaption className="mt-1 text-center text-xs font-semibold text-[var(--ink-dim)]">Unfolded</figcaption>
+        </figure>
       </main>
 
       <p className="mb-2 flex items-center justify-center gap-1 text-sm font-semibold tabular-nums">
         <Scissors size={16} weight="fill" aria-hidden /> {cuts.length}/{MAX_CUTS} cuts
+        <span className="font-normal text-[var(--ink-dim)]">
+          {' '}· {drafting ? 'tap the first dot to snip' : 'tap corners to cut'}
+        </span>
       </p>
       <nav className="flex gap-2">
-        {preview ? (
-          <button className="btn btn-ghost flex-1" onClick={() => setPreview(0)}>
-            Refold
+        <button className="btn btn-ghost" disabled={!cuts.length && !drafting} onClick={tool.undo} aria-label="Undo">
+          <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
+        </button>
+        {drafting ? (
+          <button className="btn btn-primary flex-1" disabled={tool.draft.length < 3} onClick={tool.snip}>
+            <span className="inline-flex items-center gap-1">
+              <Scissors size={16} weight="fill" aria-hidden /> Snip
+            </span>
           </button>
         ) : (
-          <>
-            <button className="btn btn-ghost" disabled={!cuts.length} onClick={() => setCuts(cuts.slice(0, -1))} aria-label="Undo last cut">
-              <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
-            </button>
-            <button className="btn btn-ghost flex-1" disabled={!cuts.length} onClick={() => setPreview(Date.now())}>
-              Unfold
-            </button>
-          </>
+          <button className="btn btn-primary flex-1" disabled={busy || !cuts.length || submitted || !day.open} onClick={submit}>
+            {submitted ? 'Shared ✓' : day.open ? 'Share to gallery' : 'Gallery closed'}
+          </button>
         )}
-        <button className="btn btn-primary flex-1" disabled={busy || !cuts.length || submitted || !day.open} onClick={submit}>
-          {submitted ? 'Shared ✓' : day.open ? 'Share' : 'Closed'}
-        </button>
       </nav>
       {me?.isMod && (
         <button className="mt-2 text-xs text-[var(--ink-dim)] underline" disabled={!cuts.length} onClick={copyJson}>

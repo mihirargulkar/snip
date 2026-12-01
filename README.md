@@ -9,7 +9,7 @@ The community makes the puzzles too. After you play, make your own cut-out. Mode
 ## How to play
 
 1. **Look at today's target** in the top corner.
-2. **Draw on the folded paper.** Drag a closed shape; whatever paper is inside it gets snipped away. A cut that crosses a dashed fold line makes a hole that mirrors across the fold. You get up to 3 cuts, and Undo is free.
+2. **Snip the folded paper.** Tap corners to outline a piece (every edge is a straight line), then tap the first dot or press **Snip** to cut it out. The **Yours, unfolded** preview next to the target updates live as you tap, so you always see how it will open. A cut that crosses a dashed fold line makes a hole that mirrors across the fold. You get up to 3 cuts, and Undo is free.
 3. **Unfold.** The paper opens up and is laid over the target:
    - **Orange** marks paper you cut that should have stayed.
    - **Blue outline** marks paper you still need to cut.
