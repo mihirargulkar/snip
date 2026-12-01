@@ -109,9 +109,9 @@ export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, snipKe
       <g transform="scale(1,-1)">
         <polygon points={pointsOf(wedge)} fill="var(--paper)" mask={`url(#m${id})`} className="paper-shadow" />
         {/* fold lines: everything you cut mirrors across these */}
-        <g stroke="var(--miss)" strokeWidth={unit * 0.006} strokeDasharray={`${unit * 0.02} ${unit * 0.016}`} opacity="0.85">
+        <g stroke="var(--miss)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="6 5" opacity="0.85">
           {edges.map(([p, q], i) => (
-            <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />
+            <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} vectorEffect="non-scaling-stroke" />
           ))}
         </g>
         {/* the cut in progress: the tinted part is what falls away */}
@@ -125,7 +125,7 @@ export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, snipKe
           />
         )}
         {draft.length >= 1 && (
-          <polyline points={pointsOf(draft)} fill="none" stroke="var(--accent)" strokeWidth={unit * 0.008} strokeLinejoin="round" pointerEvents="none" />
+          <polyline points={pointsOf(draft)} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" pointerEvents="none" />
         )}
         {last && hover && (
           <line
@@ -134,8 +134,10 @@ export const Paper = ({ k, cuts, draft, onCorner, onMoveCorner, disabled, snipKe
             x2={nearFirst && first ? first[0] : hover[0]}
             y2={nearFirst && first ? first[1] : hover[1]}
             stroke="var(--accent)"
-            strokeWidth={unit * 0.006}
-            strokeDasharray={`${unit * 0.016} ${unit * 0.012}`}
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+            strokeDasharray="5 4"
+            strokeLinecap="round"
             pointerEvents="none"
           />
         )}

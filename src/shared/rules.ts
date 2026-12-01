@@ -8,6 +8,7 @@ export function applyUnfold(play: Play | null, flake: Flake, score: number): Pla
   if (p.finished || p.unfolds.length >= MAX_UNFOLDS) return p;
   const unfolds = [...p.unfolds, score];
   return {
+    ...p,
     unfolds,
     best: Math.max(...unfolds),
     finished: unfolds.length >= MAX_UNFOLDS,
@@ -64,4 +65,31 @@ export function curatedIndexFor(weekdayPt: number, n: number): number {
 
 export function isDayOpen(day: number, currentDay: number): boolean {
   return day === currentDay;
+}
+
+/** Solve time in whole seconds, from first opening the puzzle to finishing it. */
+export function solveSeconds(play: Play): number | null {
+  if (play.startedAt === undefined || play.finishedAt === undefined) return null;
+  return Math.max(0, Math.round((play.finishedAt - play.startedAt) / 1000));
+}
+
+/** Upper edges (seconds) of the solve-time buckets; one more bucket holds everything slower. */
+export const TIME_BUCKETS = [30, 60, 90, 120, 180, 300, 600];
+
+export function timeBucket(seconds: number): number {
+  const i = TIME_BUCKETS.findIndex((edge) => seconds < edge);
+  return i === -1 ? TIME_BUCKETS.length : i;
+}
+
+/** round(100 × finishers in slower buckets / all finishers). */
+export function percentFaster(times: number[], seconds: number): number {
+  const total = times.reduce((s, v) => s + v, 0);
+  if (total === 0) return 0;
+  const slower = times.slice(timeBucket(seconds) + 1).reduce((s, v) => s + v, 0);
+  return Math.round((100 * slower) / total);
+}
+
+export function formatTime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

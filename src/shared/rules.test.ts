@@ -12,6 +12,10 @@ import {
   percentBeaten,
   pickPromoted,
   rankFor,
+  formatTime,
+  percentFaster,
+  solveSeconds,
+  timeBucket,
 } from './rules.ts';
 
 const f: Flake = { k: 6, cuts: [[[0, 0], [0.5, 0], [0.5, 0.2]]] };
@@ -93,4 +97,31 @@ test('every curated puzzle validates and has 1–2 cuts that remove paper', asyn
       assert.ok(removed > 40, `curated #${i} cut ${j} removes almost nothing (${removed}px)`);
     });
   });
+});
+
+test('solveSeconds measures from start to finish', () => {
+  const base = { unfolds: [80], best: 80, finished: true, flakes: [f] };
+  assert.equal(solveSeconds({ ...base, startedAt: 1_000, finishedAt: 84_400 }), 83);
+  assert.equal(solveSeconds({ ...base, finishedAt: 84_400 }), null);
+  assert.equal(solveSeconds({ ...base, startedAt: 1_000 }), null);
+});
+
+test('applyUnfold keeps the start time', () => {
+  const p = applyUnfold({ unfolds: [], best: 0, finished: false, flakes: [], startedAt: 5 }, f, 40);
+  assert.equal(p.startedAt, 5);
+});
+
+test('timeBucket and percentFaster', () => {
+  assert.equal(timeBucket(10), 0);
+  assert.equal(timeBucket(45), 1);
+  assert.equal(timeBucket(4000), 7);
+  // 10 finishers: 2 under 30s, 3 at 30–60s, 5 at 1–1.5 min. 45s is faster than the 5 slower ones.
+  assert.equal(percentFaster([2, 3, 5, 0, 0, 0, 0, 0], 45), 50);
+  assert.equal(percentFaster(Array(8).fill(0), 45), 0);
+});
+
+test('formatTime writes m:ss', () => {
+  assert.equal(formatTime(83), '1:23');
+  assert.equal(formatTime(5), '0:05');
+  assert.equal(formatTime(600), '10:00');
 });

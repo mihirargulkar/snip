@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { context, reddit } from '@devvit/web/server';
 import { removedMask, validateFlake } from '../../shared/geometry';
 import { scoreMatch } from '../../shared/score';
-import { applyUnfold, isDayOpen, lockIn, rankFor } from '../../shared/rules';
+import { applyUnfold, isDayOpen, lockIn, rankFor, solveSeconds } from '../../shared/rules';
 import { shareText } from '../../shared/share';
 import { addFlake, listGallery, setStatus, vote, type GallerySort } from '../core/gallery';
 import type { ErrorResponse, Me, Play, StateResponse } from '../../shared/types';
@@ -15,6 +15,7 @@ import {
   getPlay,
   getPlayers,
   getSubmittedId,
+  getTimes,
   getUser,
   markSeen,
   claimOnce,
@@ -52,7 +53,7 @@ api.get('/state', async (c) => {
   const { n, day } = pd;
   const currentDay = await getCurrentDay();
   const current = await getDay(currentDay);
-  const [players, hist] = await Promise.all([getPlayers(n), getHist(n)]);
+  const [players, hist, times] = await Promise.all([getPlayers(n), getHist(n), getTimes(n)]);
 
   let me: Me | null = null;
   const username = context.userId ? await reddit.getCurrentUsername() : undefined;
@@ -86,15 +87,33 @@ api.get('/state', async (c) => {
     me,
     players,
     hist,
+    times,
     subredditName: context.subredditName,
   });
 });
 
+/** Stamps the server finish time on a play that just finished (so solve time can't be faked). */
+const stampFinish = (before: Play | null, after: Play): Play =>
+  after.finished && !before?.finished ? { ...after, finishedAt: Date.now() } : after;
+
 async function finishIfDone(n: number, before: Play | null, after: Play, userId: string): Promise<void> {
   if (before?.finished || !after.finished) return;
   const username = (await reddit.getCurrentUsername()) ?? '';
-  await finishPlay(n, userId, username, after.best, context.subredditName);
+  await finishPlay(n, userId, username, after.best, solveSeconds(after), context.subredditName);
 }
+
+/** Starts the solve clock the first time a player opens today's puzzle. Idempotent. */
+api.post('/start', async (c) => {
+  const userId = context.userId;
+  if (!userId) return fail(c, 401, 'Log in to play.');
+  const pd = await postDay();
+  if (!pd) return fail(c, 404, 'This post is not a Snip day.');
+  const before = await getPlay(pd.n, userId);
+  if (before?.startedAt !== undefined || before?.finished) return c.json({ play: before, now: Date.now() });
+  const play: Play = { ...(before ?? { unfolds: [], best: 0, finished: false, flakes: [] }), startedAt: Date.now() };
+  await savePlay(pd.n, userId, play);
+  return c.json({ play, now: Date.now() });
+});
 
 api.post('/unfold', async (c) => {
   const userId = context.userId;
@@ -107,8 +126,9 @@ api.post('/unfold', async (c) => {
 
   const before = await getPlay(pd.n, userId);
   const score = scoreMatch(pd.day.target, flake);
-  const play = applyUnfold(before, flake, score);
-  if (play === before) return c.json({ play, score: null }); // capped or finished: nothing counted
+  const applied = applyUnfold(before, flake, score);
+  if (applied === before) return c.json({ play: applied, score: null }); // capped or finished: nothing counted
+  const play = stampFinish(before, applied);
   await savePlay(pd.n, userId, play);
   await markSeen(userId);
   await finishIfDone(pd.n, before, play, userId);
@@ -122,7 +142,8 @@ api.post('/lock', async (c) => {
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
   const before = await getPlay(pd.n, userId);
   if (!before) return fail(c, 400, 'Unfold at least once first.');
-  const play = lockIn(before);
+  const locked = lockIn(before);
+  const play = locked === before ? before : stampFinish(before, locked);
   if (play !== before) {
     await savePlay(pd.n, userId, play);
     await finishIfDone(pd.n, before, play, userId);
@@ -139,7 +160,7 @@ api.post('/share', async (c) => {
   const play = await getPlay(pd.n, userId);
   if (!play?.finished) return fail(c, 400, 'Finish today first.');
   const bestFlake = play.flakes[play.unfolds.indexOf(play.best)];
-  const text = shareText(pd.n, play.best, bestFlake?.cuts.length ?? 0, play.unfolds.length);
+  const text = shareText(pd.n, play.best, bestFlake?.cuts.length ?? 0, play.unfolds.length, solveSeconds(play));
   if (!(await claimOnce(pd.n, userId, 'share'))) return fail(c, 400, 'You already shared today.');
   try {
     await reddit.submitComment({ id: context.postId, text, runAs: 'USER' });

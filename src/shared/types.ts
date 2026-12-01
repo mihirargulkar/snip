@@ -2,7 +2,15 @@ import type { Flake } from './geometry.ts';
 
 export type Rank = 'Scrap' | 'Snipper' | 'Folder' | 'Paper Master';
 /** flakes = the player's cut state at each unfold */
-export type Play = { unfolds: number[]; best: number; finished: boolean; flakes: Flake[] };
+export type Play = {
+  unfolds: number[];
+  best: number;
+  finished: boolean;
+  flakes: Flake[];
+  /** Server clock (ms) when the player first opened today's puzzle, and when they finished. */
+  startedAt?: number;
+  finishedAt?: number;
+};
 export type DayInfo = {
   n: number;
   target: Flake;
@@ -20,7 +28,15 @@ export type Me = {
   play: Play | null;
   submittedFlakeId: string | null;
 };
-export type StateResponse = { day: DayInfo; me: Me | null; players: number; hist: number[]; subredditName: string };
+export type StateResponse = {
+  day: DayInfo;
+  me: Me | null;
+  players: number;
+  /** Finishers per score bucket (10) and per solve-time bucket (TIME_BUCKETS + 1). */
+  hist: number[];
+  times: number[];
+  subredditName: string;
+};
 export type FlakeStatus = 'pending' | 'approved' | 'removed';
 export type GalleryEntry = {
   id: string;

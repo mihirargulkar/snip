@@ -1,6 +1,6 @@
 import { reddit, redis } from '@devvit/web/server';
 import { validateFlake, type Flake } from '../../shared/geometry';
-import { bucketIndex, nextStreak, rankFor } from '../../shared/rules';
+import { TIME_BUCKETS, bucketIndex, nextStreak, rankFor, timeBucket } from '../../shared/rules';
 import type { Play } from '../../shared/types';
 
 const key = {
@@ -9,6 +9,7 @@ const key = {
   current: 'day:current',
   play: (n: number, userId: string) => `play:${n}:${userId}`,
   hist: (n: number) => `hist:${n}`,
+  times: (n: number) => `times:${n}`,
   players: (n: number) => `players:${n}`,
   user: (userId: string) => `user:${userId}`,
   submitted: (n: number, userId: string) => `submitted:${n}:${userId}`,
@@ -66,6 +67,11 @@ export async function getHist(n: number): Promise<number[]> {
   return Array.from({ length: 10 }, (_, i) => Number(h[String(i)] ?? 0));
 }
 
+export async function getTimes(n: number): Promise<number[]> {
+  const h = await redis.hGetAll(key.times(n));
+  return Array.from({ length: TIME_BUCKETS.length + 1 }, (_, i) => Number(h[String(i)] ?? 0));
+}
+
 export async function getPlayers(n: number): Promise<number> {
   return Number((await redis.get(key.players(n))) ?? 0);
 }
@@ -95,10 +101,12 @@ export async function finishPlay(
   userId: string,
   username: string,
   best: number,
+  seconds: number | null,
   subredditName: string
 ): Promise<void> {
   if (!(await claimOnce(n, userId, 'finish'))) return; // concurrent finishes count once
   await redis.hIncrBy(key.hist(n), String(bucketIndex(best)), 1);
+  if (seconds !== null) await redis.hIncrBy(key.times(n), String(timeBucket(seconds)), 1);
   await redis.incrBy(key.players(n), 1);
   const u = await getUser(userId);
   const next = nextStreak(u.lastDay, u.streak, n, await getCurrentDay());

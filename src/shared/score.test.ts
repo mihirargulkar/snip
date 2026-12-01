@@ -1,22 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { removedMask, type Flake, type Pt } from './geometry.ts';
-import {
-  DIFF_EXTRA,
-  DIFF_HIT,
-  DIFF_MISSED,
-  DIFF_OUTSIDE,
-  RASTER,
-  diffMask,
-  iou,
-  scoreMatch,
-} from './score.ts';
+import { RASTER, iou, scoreMatch } from './score.ts';
 
 const deg = (d: number, r: number): Pt => [r * Math.cos((d * Math.PI) / 180), r * Math.sin((d * Math.PI) / 180)];
 const sum = (a: Uint8Array) => a.reduce((s, v) => s + v, 0);
 const center: Pt[] = [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]];
 const vertexNotch: Pt[] = [[0.6, -0.1], [1.2, -0.1], [1.2, 0.3]];
-const edgeNotch: Pt[] = [[0.6, 0.25], [0.8, 0.25], [0.8, 0.4], [0.6, 0.4]];
 
 test('identical flakes score 100', () => {
   const f: Flake = { k: 6, cuts: [vertexNotch] };
@@ -47,17 +37,6 @@ test('0.85 IoU displays 100', () => {
   const v = iou(a, b);
   assert.ok(v > 0.85 && v < 0.95, `iou ${v}`);
   assert.equal(scoreMatch(a, b), 100);
-});
-
-test('diffMask codes', () => {
-  const target: Flake = { k: 6, cuts: [center, edgeNotch] };
-  const player: Flake = { k: 6, cuts: [center, vertexNotch] };
-  const d = diffMask(target, player, RASTER);
-  const at = (i: number, j: number) => d[j * RASTER + i];
-  assert.equal(at(80, 80), DIFF_HIT);
-  assert.equal(at(148, 79), DIFF_EXTRA);
-  assert.equal(at(136, 54), DIFF_MISSED);
-  assert.equal(at(0, 0), DIFF_OUTSIDE);
 });
 
 test('scoreMatch is fast enough for a request', () => {

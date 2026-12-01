@@ -10,16 +10,15 @@ The community makes the puzzles too. After you play, make your own cut-out. Mode
 
 1. **Look at today's target** in the top corner.
 2. **Snip the folded paper.** Tap corners to outline a piece (every edge is a straight line), then tap the first dot or press **Snip** to cut it out. Press and drag any corner, before or after snipping, to adjust it. You don't see the unfolded result until you unfold: guessing how the fold mirrors your cut is the puzzle. A cut that crosses a dashed fold line makes a hole that mirrors across the fold. You get up to 3 cuts, and Undo is free.
-3. **Unfold.** The paper opens up and is laid over the target:
-   - **Orange** marks paper you cut that should have stayed.
-   - **Blue outline** marks paper you still need to cut.
-   - Your score is how closely the area you cut away matches the target's.
+3. **Unfold.** The paper opens up and you see your cut-out and your score: how closely the area you cut away matches the target's.
 4. **Refold and adjust.** Use the colors from each unfold to fix your cuts. You get 3 unfolds per day, and your best one counts. Lock it in early if you're happy with it.
 
-Then you get your result card: your score, the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
+A **timer** runs from the moment you open the puzzle until you finish; the server times it, so it can't be faked.
+
+Then you get your result card: your cut-out compared with the target (orange = cut, should stay; blue hatching = should be cut), your solve time and how many players you were faster than, your score and the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
 
 ```
-❄️ Snip #12 · 94% · ✂️✂️✂️ · 👁👁
+✂️ Snip #12 · 94% · ⏱ 1:23 · ✂️✂️ · 👁👁
 ```
 
 ### Folds

@@ -13,6 +13,41 @@ const attrOf = (c: Copy) => `translate(${c.tx} 0) rotate(${c.rot}) scale(${c.sx}
 const cssOf = (c: Copy) => `translate(${c.tx}px, 0px) rotate(${c.rot}deg) scale(${c.sx}, ${c.sy})`;
 const FOLDED = 'translate(0px, 0px) rotate(0deg) scale(1, 1)';
 
+/** Grow the wedge ~1% about its center so neighboring copies overlap a hair (no fold hairlines). */
+function clipPoints(flake: Flake): string {
+  const w = wedgePolygon(flake.k);
+  const cx = w.reduce((s, p) => s + p[0], 0) / w.length;
+  const cy = w.reduce((s, p) => s + p[1], 0) / w.length;
+  return pointsOf(w.map(([x, y]) => [cx + (x - cx) * 1.012, cy + (y - cy) * 1.012]));
+}
+
+/**
+ * Every cut of `flake`, clipped to the folded wedge (paper only exists there) and copied around the
+ * fold's symmetry: exactly the region the unfolded paper loses. Use inside a mask or as a filled shape.
+ */
+export const CutCopies = ({ flake, uid, fill }: { flake: Flake; uid: string; fill: string }) => (
+  <>
+    <clipPath id={`cc${uid}`} clipPathUnits="userSpaceOnUse">
+      <polygon points={clipPoints(flake)} />
+    </clipPath>
+    {copiesOf(flake.k).map((cp, i) => (
+      <g key={i} transform={attrOf(cp)} clipPath={`url(#cc${uid})`}>
+        {flake.cuts.map((c, j) => (
+          <polygon key={j} points={pointsOf(c)} fill={fill} fillRule="evenodd" />
+        ))}
+      </g>
+    ))}
+  </>
+);
+
+/** A mask that is white on the unfolded paper and black where it was cut away. */
+export const PaperMask = ({ flake, id }: { flake: Flake; id: string }) => (
+  <mask id={id} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
+    <polygon points={pointsOf(paperOutline(flake.k))} fill="white" />
+    <CutCopies flake={flake} uid={id} fill="black" />
+  </mask>
+);
+
 /** The unfolded cut-out: the cut wedge placed once per copy of the fold's symmetry. */
 export const FlakeView = ({ flake, animateUnfold = false, className, label }: Props) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -35,32 +70,13 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
   }, [animateUnfold, flake.k]);
 
   const copies = copiesOf(flake.k);
-  const wedgePts = wedgePolygon(flake.k);
-  const wedge = pointsOf(wedgePts);
-  // ponytail: the clip grows ~1% about the wedge's center so neighboring copies overlap a hair;
-  // clipping exactly at the fold left anti-aliased slivers along every fold line and the paper edge
-  const cx = wedgePts.reduce((s, p) => s + p[0], 0) / wedgePts.length;
-  const cy = wedgePts.reduce((s, p) => s + p[1], 0) / wedgePts.length;
-  const clip = pointsOf(wedgePts.map(([x, y]) => [cx + (x - cx) * 1.012, cy + (y - cy) * 1.012]));
+  const wedge = pointsOf(wedgePolygon(flake.k));
 
   if (phase === 'done') {
     return (
       <svg viewBox="-1 -1 2 2" className={className} role="img" aria-label={label ?? 'Paper cut-out'}>
         <defs>
-          {/* paper only exists inside the folded wedge, so each cut is clipped to it before copying */}
-          <clipPath id={`c${id}`} clipPathUnits="userSpaceOnUse">
-            <polygon points={clip} />
-          </clipPath>
-          <mask id={`s${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
-            <rect x="-2" y="-2" width="4" height="4" fill="white" />
-            {copies.map((cp, i) => (
-              <g key={i} transform={attrOf(cp)} clipPath={`url(#c${id})`}>
-                {flake.cuts.map((c, j) => (
-                  <polygon key={j} points={pointsOf(c)} fill="black" fillRule="evenodd" />
-                ))}
-              </g>
-            ))}
-          </mask>
+          <PaperMask flake={flake} id={`s${id}`} />
         </defs>
         <g transform="scale(1,-1)" className="paper-shadow">
           <polygon points={pointsOf(paperOutline(flake.k))} fill="var(--paper)" mask={`url(#s${id})`} />

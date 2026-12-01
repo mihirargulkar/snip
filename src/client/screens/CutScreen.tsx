@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowCounterClockwise, Eye, Images, Scissors } from '@phosphor-icons/react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
 import { MAX_CUTS, foldName, type Flake } from '../../shared/geometry';
 import { MAX_UNFOLDS } from '../../shared/rules';
 import type { Play, StateResponse } from '../../shared/types';
-import { postLock, postUnfold } from '../api';
-import { DiffCanvas } from '../components/DiffCanvas';
+import { postLock, postStart, postUnfold } from '../api';
 import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
+import { SolveTimer } from '../components/SolveTimer';
 import { useCutTool } from '../hooks';
 
 type Props = { state: StateResponse; onFinished: (play: Play) => void; onGallery: () => void };
@@ -20,6 +20,18 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const [play, setPlay] = useState<Play | null>(me?.play ?? null);
   const [unfolded, setUnfolded] = useState<{ flake: Flake; score: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [offset, setOffset] = useState(0); // server clock − device clock
+
+  // Start the solve clock (server-side, once) the first time today's puzzle is opened.
+  useEffect(() => {
+    if (!me || me.play?.finished) return;
+    postStart()
+      .then((res) => {
+        setOffset(res.now - Date.now());
+        if (res.play) setPlay(res.play);
+      })
+      .catch(() => undefined);
+  }, [me]);
 
   const used = play?.unfolds.length ?? 0;
   const left = MAX_UNFOLDS - used;
@@ -60,7 +72,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       ? 'Keep tapping corners around the piece to cut out'
       : 'Tap the first dot (or Snip) to cut it out'
     : used > 0 && tool.cuts.length > 0
-      ? 'Use the colors from your last unfold: drag corners, add or undo cuts'
+      ? 'Adjust your cuts: drag corners, add or undo cuts'
       : tool.cuts.length === 0
         ? 'Tap corners to outline a piece to cut out'
         : 'Drag any corner to adjust, then Unfold to see how close you got';
@@ -76,6 +88,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             {day.makerName ? ` · by u/${day.makerName}` : ''}
           </p>
         </div>
+        <SolveTimer startedAt={play?.startedAt} offset={offset} finishedAt={play?.finishedAt} />
         <button className="btn btn-ghost !px-3 text-xs" onClick={onGallery} aria-label="Community gallery">
           <span className="inline-flex items-center gap-1">
             <Images size={16} weight="fill" aria-hidden /> Gallery
@@ -97,7 +110,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         {unfolded ? (
           <div className="relative aspect-square h-full max-h-[340px] max-w-full">
             <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded cut-out" />
-            <DiffCanvas target={day.target} player={unfolded.flake} />
             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 animate-[fadein_300ms_ease_900ms_both] rounded-full bg-[var(--bg-2)] px-4 py-1.5 text-sm font-bold shadow-lg">
               {unfolded.score === 100 ? 'Perfect snip' : `${unfolded.score}% match`}
             </div>
@@ -115,18 +127,9 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         )}
       </main>
 
-      {unfolded ? (
-        <p className="mb-2 flex justify-center gap-4 text-xs text-[var(--ink-dim)]">
-          <span>
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[var(--accent)] align-middle" /> cut, should stay
-          </span>
-          <span>
-            <span className="inline-block h-2.5 w-2.5 rounded-sm border-2 border-[var(--miss)] align-middle" /> should be cut
-          </span>
-        </p>
-      ) : (
-        <p className="mb-2 text-center text-sm text-[var(--ink-dim)]">{helper}</p>
-      )}
+      <p className="mb-2 text-center text-sm text-[var(--ink-dim)]">
+        {unfolded ? (play?.finished ? 'See how it compares in your results' : 'Refold to adjust, or lock it in') : helper}
+      </p>
 
       <p className="mb-2 flex items-center justify-center gap-3 text-sm font-semibold tabular-nums">
         <span className="inline-flex items-center gap-1">
