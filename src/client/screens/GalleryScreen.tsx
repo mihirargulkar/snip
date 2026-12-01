@@ -1,12 +1,68 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CaretUp, Check, Plus } from '@phosphor-icons/react';
+import { ArrowLeft, CaretUp, Check, Plus, Trophy, X } from '@phosphor-icons/react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
-import type { GalleryEntry, StateResponse } from '../../shared/types';
+import type { GalleryEntry, Me, StateResponse } from '../../shared/types';
 import { getGallery, postModerate, postVote } from '../api';
+import { Count } from '../components/Count';
 import { FlakeView } from '../components/FlakeView';
+import { Mascot } from '../components/Mascot';
 
 type Sort = 'top' | 'new' | 'pending';
 type Props = { state: StateResponse; onBack: () => void; onMakeOwn: () => void };
+const LABEL: Record<Sort, string> = { top: 'Top', new: 'New', pending: 'Pending' };
+
+type TileProps = { e: GalleryEntry; me: Me | null };
+
+const VoteButton = ({ e, me, open, busy, onVote, wide }: TileProps & { open: boolean; busy: boolean; onVote: (e: GalleryEntry) => void; wide?: boolean }) => {
+  const mine = e.userName === me?.username;
+  return (
+    <button
+      className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-3 text-sm font-bold tabular-nums transition-colors ${
+        e.votedByMe ? 'bg-[var(--accent)] text-[#0e1a2b]' : 'bg-[var(--bg-3)] text-[var(--ink)]'
+      } ${wide ? 'min-w-24' : ''}`}
+      aria-pressed={e.votedByMe}
+      aria-label={`Upvote cut-out by u/${e.userName}, ${e.votes} votes`}
+      disabled={mine || e.votedByMe || !open || busy}
+      onClick={() => onVote(e)}
+    >
+      <CaretUp size={14} weight="fill" aria-hidden />
+      <Count value={e.votes} duration={450} />
+    </button>
+  );
+};
+
+const ModTools = ({ e, me, onModerate }: TileProps & { onModerate: (e: GalleryEntry, s: 'approved' | 'removed') => void }) =>
+  me?.isMod ? (
+    <div className="absolute right-2 top-2 flex gap-1">
+      <button
+        className="grid h-8 w-8 place-items-center rounded-full bg-[var(--bg)]/80 text-[var(--ink)] disabled:opacity-40"
+        aria-label={`Approve cut-out by u/${e.userName}`}
+        disabled={e.status === 'approved'}
+        onClick={() => onModerate(e, 'approved')}
+      >
+        <Check size={14} weight="bold" aria-hidden />
+      </button>
+      <button
+        className="grid h-8 w-8 place-items-center rounded-full bg-[var(--bg)]/80 text-[var(--ink)] disabled:opacity-40"
+        aria-label={`Remove cut-out by u/${e.userName}`}
+        disabled={e.status === 'removed'}
+        onClick={() => onModerate(e, 'removed')}
+      >
+        <X size={14} weight="bold" aria-hidden />
+      </button>
+    </div>
+  ) : null;
+
+const StatusChip = ({ e, me }: TileProps) =>
+  me?.isMod && e.status !== 'pending' ? (
+    <span
+      className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+        e.status === 'approved' ? 'bg-[var(--accent)] text-[#0e1a2b]' : 'bg-[var(--bg)] text-[var(--ink-dim)]'
+      }`}
+    >
+      {e.status === 'approved' ? 'Approved' : 'Removed'}
+    </span>
+  ) : null;
 
 export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
   const { me, day } = state;
@@ -46,73 +102,99 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
     }
   };
 
+  const make = () => (me ? onMakeOwn() : showLoginPrompt());
   const tabs: Sort[] = me?.isMod ? ['top', 'new', 'pending'] : ['top', 'new'];
+  // the front-runner gets the hero card on the Top view
+  const leader = sort === 'top' && entries?.[0] && entries[0].votes > 0 ? entries[0] : null;
+  const rest = leader ? entries?.slice(1) : entries;
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
-      <header className="flex items-center justify-between">
-        <button className="btn btn-ghost !px-3 text-sm" onClick={onBack} aria-label="Back">
+      <header className="flex items-center gap-3">
+        <button className="btn btn-ghost !px-3" onClick={onBack} aria-label="Back">
           <ArrowLeft size={16} weight="bold" aria-hidden />
         </button>
-        <h1 className="text-lg font-extrabold">Gallery · #{day.n}</h1>
-        <button className="btn btn-ghost !px-3 text-sm" onClick={() => (me ? onMakeOwn() : showLoginPrompt())}>
-          <span className="inline-flex items-center gap-1"><Plus size={16} weight="bold" aria-hidden /> Make</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-extrabold leading-tight">Gallery</h1>
+          <p className="text-xs text-[var(--ink-dim)]">Snip #{day.n} · made by players</p>
+        </div>
+        <button className="btn btn-primary !px-4 text-sm" onClick={make} disabled={!day.open}>
+          <span className="inline-flex items-center gap-1">
+            <Plus size={16} weight="bold" aria-hidden /> Make
+          </span>
         </button>
       </header>
-      {!day.open && <p className="mt-2 rounded-xl bg-[var(--bg-2)] px-3 py-2 text-center text-xs">This gallery has closed.</p>}
 
-      <div className="mt-3 flex justify-center gap-2" role="tablist">
+      {!day.open && <p className="mt-3 rounded-xl bg-[var(--bg-2)] px-3 py-2 text-center text-xs">This gallery has closed.</p>}
+
+      {/* one segmented control */}
+      <div className="mt-3 flex rounded-full bg-[var(--bg-2)] p-1" role="tablist">
         {tabs.map((t) => (
-          <button key={t} role="tab" aria-selected={sort === t} className={`btn !min-h-9 !px-4 text-xs ${sort === t ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setSort(t)}>
-            {t === 'top' ? 'Top' : t === 'new' ? 'New' : 'Pending'}
+          <button
+            key={t}
+            role="tab"
+            aria-selected={sort === t}
+            className={`min-h-9 flex-1 rounded-full text-sm font-bold transition-colors ${
+              sort === t ? 'bg-[var(--bg-3)] text-[var(--ink)] shadow-sm' : 'text-[var(--ink-dim)]'
+            }`}
+            onClick={() => setSort(t)}
+          >
+            {LABEL[t]}
           </button>
         ))}
       </div>
 
-      <main className="mt-3 min-h-0 flex-1 overflow-y-auto">
+      <main className="mt-3 min-h-0 flex-1 overflow-y-auto pb-2">
         {entries === null ? (
           <p className="mt-10 text-center text-sm text-[var(--ink-dim)]">Loading…</p>
         ) : entries.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-[var(--ink-dim)]">No cut-outs yet. Be the first to make one!</p>
+          <div className="mt-12 flex flex-col items-center gap-3 text-center">
+            <Mascot className="h-14 w-14" />
+            <p className="font-bold">{sort === 'pending' ? 'Nothing waiting for review' : 'No cut-outs yet'}</p>
+            {sort !== 'pending' && day.open && (
+              <>
+                <p className="max-w-[240px] text-sm text-[var(--ink-dim)]">Make one and it could be tomorrow’s puzzle, with your name on it.</p>
+                <button className="btn btn-primary" onClick={make}>
+                  Make the first one
+                </button>
+              </>
+            )}
+          </div>
         ) : (
-          <ul className="grid grid-cols-3 gap-3">
-            {entries.map((e) => {
-              const mine = e.userName === me?.username;
-              return (
-                <li key={e.id} className={`flex flex-col items-center rounded-2xl bg-[var(--bg-2)] p-2 ${e.status === 'removed' ? 'opacity-40' : ''}`}>
+          <>
+            {leader && (
+              <article
+                className={`relative mb-3 flex items-center gap-4 rounded-3xl bg-[var(--bg-2)] p-4 ${leader.status === 'removed' ? 'opacity-40' : ''}`}
+              >
+                <FlakeView flake={leader.flake} className="h-28 w-28 flex-none" label={`Leading cut-out by u/${leader.userName}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)]">
+                    <Trophy size={14} weight="fill" aria-hidden /> Front-runner
+                  </p>
+                  <p className="mt-0.5 truncate font-bold">u/{leader.userName}</p>
+                  <p className="mt-1 text-xs leading-snug text-[var(--ink-dim)]">The top approved cut-out becomes tomorrow’s Snip.</p>
+                  <div className="mt-2">
+                    <VoteButton e={leader} me={me} open={day.open} busy={pending === leader.id} onVote={vote} wide />
+                  </div>
+                </div>
+                <StatusChip e={leader} me={me} />
+                <ModTools e={leader} me={me} onModerate={moderate} />
+              </article>
+            )}
+            <ul className="grid grid-cols-2 gap-3">
+              {rest?.map((e) => (
+                <li key={e.id} className={`relative flex flex-col rounded-3xl bg-[var(--bg-2)] p-3 ${e.status === 'removed' ? 'opacity-40' : ''}`}>
                   <FlakeView flake={e.flake} className="aspect-square w-full" label={`Cut-out by u/${e.userName}`} />
-                  <p className="mt-1 w-full truncate text-center text-[11px] text-[var(--ink-dim)]">u/{e.userName}</p>
-                  <button
-                    className={`mt-1 min-h-9 w-full rounded-full text-xs font-bold ${e.votedByMe ? 'bg-[var(--accent)] text-[#0e1a2b]' : 'bg-[var(--bg)]'}`}
-                    aria-pressed={e.votedByMe}
-                    aria-label={`Upvote cut-out by u/${e.userName}, ${e.votes} votes`}
-                    disabled={mine || e.votedByMe || !day.open || pending === e.id}
-                    onClick={() => vote(e)}
-                  >
-                    <span className="inline-flex items-center justify-center gap-0.5">
-                      <CaretUp size={14} weight="fill" aria-hidden /> {e.votes}
-                    </span>
-                  </button>
-                  {me?.isMod && (
-                    <div className="mt-1 flex w-full gap-1 text-[10px]">
-                      <button className="min-h-8 flex-1 rounded-full bg-[var(--bg)]" disabled={e.status === 'approved'} onClick={() => moderate(e, 'approved')}>
-                        {e.status === 'approved' ? (
-                          <span className="inline-flex items-center justify-center gap-0.5">
-                            <Check size={12} weight="bold" aria-hidden /> Approved
-                          </span>
-                        ) : (
-                          'Approve'
-                        )}
-                      </button>
-                      <button className="min-h-8 flex-1 rounded-full bg-[var(--bg)]" disabled={e.status === 'removed'} onClick={() => moderate(e, 'removed')}>
-                        Remove
-                      </button>
-                    </div>
-                  )}
+                  <div className="mt-2 flex items-center gap-2">
+                    <p className="min-w-0 flex-1 truncate text-xs text-[var(--ink-dim)]">u/{e.userName}</p>
+                    <VoteButton e={e} me={me} open={day.open} busy={pending === e.id} onVote={vote} />
+                  </div>
+                  <StatusChip e={e} me={me} />
+                  <ModTools e={e} me={me} onModerate={moderate} />
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </>
         )}
       </main>
     </div>
