@@ -20,7 +20,7 @@ export type Me = {
   play: Play | null;
   submittedFlakeId: string | null;
 };
-export type StateResponse = { day: DayInfo; me: Me | null; players: number; hist: number[] };
+export type StateResponse = { day: DayInfo; me: Me | null; players: number; hist: number[]; subredditName: string };
 export type FlakeStatus = 'pending' | 'approved' | 'removed';
 export type GalleryEntry = {
   id: string;

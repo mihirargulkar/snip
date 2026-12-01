@@ -5,8 +5,9 @@ import { createRoot } from 'react-dom/client';
 import type { StateResponse } from '../shared/types';
 import { getState } from './api';
 import { CutScreen } from './screens/CutScreen';
+import { ResultScreen } from './screens/ResultScreen';
 
-type Screen = 'cut' | 'result';
+type Screen = 'cut' | 'result' | 'free' | 'gallery';
 
 export const App = () => {
   const [state, setState] = useState<StateResponse | null>(null);
@@ -27,7 +28,10 @@ export const App = () => {
 
   if (error) return <Centered>{error}</Centered>;
   if (!state) return <Centered>Unfolding…</Centered>;
-  if (screen === 'result') return <Centered>Finished — results coming in Task 6.</Centered>;
+  const play = state.me?.play;
+  if (screen === 'result' && play?.finished)
+    return <ResultScreen state={state} play={play} onMakeOwn={() => setScreen('free')} />;
+  if (screen === 'free' || screen === 'gallery') return <Centered>Free-cut and gallery arrive in Task 7.</Centered>;
   return <CutScreen state={state} onFinished={() => void load()} />;
 };
 

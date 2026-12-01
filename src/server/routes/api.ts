@@ -3,6 +3,7 @@ import { context, reddit } from '@devvit/web/server';
 import { validateFlake } from '../../shared/geometry';
 import { scoreMatch } from '../../shared/score';
 import { applyUnfold, isDayOpen, lockIn, rankFor } from '../../shared/rules';
+import { shareText } from '../../shared/share';
 import type { ErrorResponse, Me, Play, StateResponse } from '../../shared/types';
 import {
   finishPlay,
@@ -81,6 +82,7 @@ api.get('/state', async (c) => {
     me,
     players,
     hist,
+    subredditName: context.subredditName,
   });
 });
 
@@ -123,4 +125,34 @@ api.post('/lock', async (c) => {
     await finishIfDone(pd.n, before, play, userId);
   }
   return c.json({ play });
+});
+
+/** Posts the player's spoiler-free result as a comment from their account. Text is built server-side. */
+api.post('/share', async (c) => {
+  const userId = context.userId;
+  if (!userId || !context.postId) return fail(c, 401, 'Log in to share.');
+  const pd = await postDay();
+  if (!pd) return fail(c, 404, 'This post is not a Snip day.');
+  const play = await getPlay(pd.n, userId);
+  if (!play?.finished) return fail(c, 400, 'Finish today first.');
+  const bestFlake = play.flakes[play.unfolds.indexOf(play.best)];
+  const text = shareText(pd.n, play.best, bestFlake?.cuts.length ?? 0, play.unfolds.length);
+  try {
+    await reddit.submitComment({ id: context.postId, text, runAs: 'USER' });
+    return c.json({ ok: true, text });
+  } catch (e) {
+    console.warn(`share as user failed: ${e}`);
+    return c.json({ ok: false, text }, 403);
+  }
+});
+
+api.post('/join', async (c) => {
+  if (!context.userId) return fail(c, 401, 'Log in to join.');
+  try {
+    await reddit.subscribeToCurrentSubreddit();
+    return c.json({ ok: true });
+  } catch (e) {
+    console.warn(`subscribe failed: ${e}`);
+    return fail(c, 403, 'Could not join right now.');
+  }
 });
