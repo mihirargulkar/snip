@@ -52,7 +52,7 @@ Every daily puzzle is 1–2 cuts. They ramp gently through the week: one-cut obj
 
 - **Devvit Web**: React 19 + Tailwind client, Hono server, Redis storage, a daily scheduler task at 08:00 UTC.
 - **`src/shared/geometry.ts`**: the folding model. Each fold is a symmetry: a mirror (half), mirrors repeating along a strip (accordion), or 2*k* mirrored wedges around the center (quarter, eighth, snowflake). Cuts are polygons drawn on the folded piece. A spot on the unfolded paper is cut away if, folded back onto that piece, it falls inside a cut.
-- **`src/shared/score.ts`**: scoring rasterizes both cut-outs at 160×160 and compares the cut-away regions (intersection over union). Your score is the area you got wrong (missed paper plus extra cuts) relative to the figure that matters, the object for a silhouette or the holes for a snowflake, with mistakes under 8% forgiven. **The server scores every unfold itself** using the same code, so scores can't be faked.
+- **`src/shared/score.ts`**: scoring rasterizes both cut-outs at 160×160 and compares the cut-away regions. Your score is the area you got wrong (missed paper plus extra cuts) relative to the figure that matters, the object for a silhouette or the holes for a snowflake, with mistakes under 8% forgiven. **The server scores every unfold itself** using the same code, so scores can't be faked.
 - **`src/shared/rules.ts`**: streaks, ranks, promotion and curated scheduling, all pure functions with unit tests.
 - Rendering is plain SVG. The folded piece shows its cuts as mask holes. Unfolding animates the copies opening, then settles into one seamless sheet. Each cut is clipped to the folded piece first, the way real paper behaves.
 
