@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ArrowLeft, CaretUp, Check, Plus } from '@phosphor-icons/react';
 import { showToast } from '@devvit/web/client';
 import type { GalleryEntry, StateResponse } from '../../shared/types';
 import { getGallery, postModerate, postVote } from '../api';
@@ -47,19 +48,19 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
       <header className="flex items-center justify-between">
         <button className="btn btn-ghost !px-3 text-sm" onClick={onBack} aria-label="Back">
-          ←
+          <ArrowLeft size={16} weight="bold" aria-hidden />
         </button>
         <h1 className="text-lg font-extrabold">Gallery · #{day.n}</h1>
         <button className="btn btn-ghost !px-3 text-sm" onClick={onMakeOwn}>
-          + Make
+          <span className="inline-flex items-center gap-1"><Plus size={16} weight="bold" aria-hidden /> Make</span>
         </button>
       </header>
       {!day.open && <p className="mt-2 rounded-xl bg-[var(--bg-2)] px-3 py-2 text-center text-xs">This gallery has closed.</p>}
 
       <div className="mt-3 flex justify-center gap-2" role="tablist">
         {tabs.map((t) => (
-          <button key={t} role="tab" aria-selected={sort === t} className={`btn !min-h-9 !px-4 text-xs capitalize ${sort === t ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setSort(t)}>
-            {t}
+          <button key={t} role="tab" aria-selected={sort === t} className={`btn !min-h-9 !px-4 text-xs ${sort === t ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setSort(t)}>
+            {t === 'top' ? 'Top' : t === 'new' ? 'New' : 'Pending'}
           </button>
         ))}
       </div>
@@ -84,12 +85,20 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
                     disabled={mine || e.votedByMe || !day.open}
                     onClick={() => vote(e)}
                   >
-                    ▲ {e.votes}
+                    <span className="inline-flex items-center justify-center gap-0.5">
+                      <CaretUp size={14} weight="fill" aria-hidden /> {e.votes}
+                    </span>
                   </button>
                   {me?.isMod && (
                     <div className="mt-1 flex w-full gap-1 text-[10px]">
                       <button className="min-h-8 flex-1 rounded-full bg-[var(--bg)]" disabled={e.status === 'approved'} onClick={() => moderate(e, 'approved')}>
-                        {e.status === 'approved' ? '✓ ok' : 'Approve'}
+                        {e.status === 'approved' ? (
+                          <span className="inline-flex items-center justify-center gap-0.5">
+                            <Check size={12} weight="bold" aria-hidden /> Approved
+                          </span>
+                        ) : (
+                          'Approve'
+                        )}
                       </button>
                       <button className="min-h-8 flex-1 rounded-full bg-[var(--bg)]" disabled={e.status === 'removed'} onClick={() => moderate(e, 'removed')}>
                         Remove

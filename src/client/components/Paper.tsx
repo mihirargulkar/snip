@@ -20,6 +20,7 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [trail, setTrail] = useState<Pt[] | null>(null);
   const [showHint, setShowHint] = useState(hint);
+  const [burst, setBurst] = useState<{ at: Pt; key: number } | null>(null);
 
   const wedge = wedgePolygon(k);
   const xs = wedge.map((p) => p[0]), ys = wedge.map((p) => p[1]);
@@ -65,7 +66,10 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
     const cut = simplify(t, 0.008);
     const w = Math.max(...cut.map((p) => p[0])) - Math.min(...cut.map((p) => p[0]));
     const h = Math.max(...cut.map((p) => p[1])) - Math.min(...cut.map((p) => p[1]));
-    if (cut.length >= 3 && Math.max(w, h) >= MIN_EXTENT) onCut(cut);
+    if (cut.length >= 3 && Math.max(w, h) >= MIN_EXTENT) {
+      onCut(cut);
+      setBurst({ at: t[t.length - 1]!, key: Date.now() });
+    }
   };
 
   const [o, a, b] = [wedge[0]!, wedge[1]!, wedge[wedge.length - 1]!];
@@ -111,6 +115,15 @@ export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
         ))}
         {trail && trail.length > 1 && (
           <polygon points={pointsOf(trail)} fill="var(--accent)" fillOpacity="0.18" stroke="var(--accent)" strokeWidth="0.012" strokeLinejoin="round" />
+        )}
+        {burst && (
+          <g key={burst.key} className="snip-burst" pointerEvents="none" stroke="var(--accent)" strokeWidth="0.012" strokeLinecap="round">
+            {Array.from({ length: 8 }, (_, i) => {
+              const a = (i * Math.PI) / 4;
+              const [x, y] = burst.at;
+              return <line key={i} x1={x + Math.cos(a) * 0.03} y1={y + Math.sin(a) * 0.03} x2={x + Math.cos(a) * 0.07} y2={y + Math.sin(a) * 0.07} />;
+            })}
+          </g>
         )}
         {showHint && (
           <g pointerEvents="none">

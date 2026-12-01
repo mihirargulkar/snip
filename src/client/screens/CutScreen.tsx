@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowCounterClockwise, Eye, Scissors } from '@phosphor-icons/react';
 import { showToast } from '@devvit/web/client';
 import { MAX_CUTS, foldName, type Flake, type Pt } from '../../shared/geometry';
 import { MAX_UNFOLDS } from '../../shared/rules';
@@ -6,6 +7,7 @@ import type { Play, StateResponse } from '../../shared/types';
 import { postLock, postUnfold } from '../api';
 import { DiffCanvas } from '../components/DiffCanvas';
 import { FlakeView } from '../components/FlakeView';
+import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
 
 type Props = { state: StateResponse; onFinished: (play: Play) => void };
@@ -55,6 +57,7 @@ export const CutScreen = ({ state, onFinished }: Props) => {
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
+      <OldPostBanner day={day} />
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-extrabold leading-tight">Snip #{day.n}</h1>
@@ -64,7 +67,7 @@ export const CutScreen = ({ state, onFinished }: Props) => {
           </p>
         </div>
         <figure className="flex items-center gap-2">
-          <figcaption className="text-right text-[11px] uppercase tracking-wider text-[var(--ink-dim)]">
+          <figcaption className="text-right text-xs leading-tight text-[var(--ink-dim)]">
             Match
             <br />
             this
@@ -79,7 +82,7 @@ export const CutScreen = ({ state, onFinished }: Props) => {
             <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded snowflake" />
             <DiffCanvas target={day.target} player={unfolded.flake} />
             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 animate-[fadein_300ms_ease_900ms_both] rounded-full bg-[var(--bg-2)] px-4 py-1.5 text-sm font-bold shadow-lg">
-              {unfolded.score === 100 ? 'Perfect snip ✨' : `${unfolded.score}% match`}
+              {unfolded.score === 100 ? 'Perfect snip' : `${unfolded.score}% match`}
             </div>
           </div>
         ) : (
@@ -99,9 +102,10 @@ export const CutScreen = ({ state, onFinished }: Props) => {
         </p>
       )}
 
-      <p className="mb-2 text-center text-sm font-semibold tabular-nums" aria-live="polite">
-        ✂️ {cuts.length}/{MAX_CUTS} cuts · 👁 {left} unfold{left === 1 ? '' : 's'} left
-        {play && play.unfolds.length > 0 ? ` · best ${play.best}%` : ''}
+      <p className="mb-2 flex items-center justify-center gap-3 text-sm font-semibold tabular-nums" aria-live="polite">
+        <span className="inline-flex items-center gap-1"><Scissors size={16} weight="fill" aria-hidden /> {cuts.length}/{MAX_CUTS} cuts</span>
+        <span className="inline-flex items-center gap-1"><Eye size={16} weight="fill" aria-hidden /> {left} unfold{left === 1 ? '' : 's'} left</span>
+        {play && play.unfolds.length > 0 && <span>best {play.best}%</span>}
       </p>
 
       <nav className="flex justify-center gap-2">
@@ -123,7 +127,7 @@ export const CutScreen = ({ state, onFinished }: Props) => {
         ) : (
           <>
             <button className="btn btn-ghost" disabled={cuts.length === 0 || busy} onClick={() => setCuts(cuts.slice(0, -1))} aria-label="Undo last cut">
-              ↶ Undo
+              <span className="inline-flex items-center gap-1"><ArrowCounterClockwise size={16} weight="bold" aria-hidden /> Undo</span>
             </button>
             <button className="btn btn-primary flex-1" disabled={busy || cuts.length === 0} onClick={unfold}>
               {busy ? 'Unfolding…' : 'Unfold'}

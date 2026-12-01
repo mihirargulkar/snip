@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowCounterClockwise, ArrowLeft, Scissors } from '@phosphor-icons/react';
 import { showToast } from '@devvit/web/client';
 import { MAX_CUTS, foldName, type Flake, type FoldK, type Pt } from '../../shared/geometry';
 import type { StateResponse } from '../../shared/types';
@@ -30,7 +31,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
     setBusy(true);
     try {
       const { entry } = await postGallerySubmit({ k, cuts: round(cuts) });
-      showToast('Shared to the gallery ❄');
+      showToast('Shared to the gallery');
       onSubmitted(entry.id);
       onGallery();
     } catch (e) {
@@ -51,7 +52,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
       <header className="flex items-center justify-between">
         <button className="btn btn-ghost !px-3 text-sm" onClick={onBack} aria-label="Back to results">
-          ←
+          <ArrowLeft size={16} weight="bold" aria-hidden />
         </button>
         <h1 className="text-lg font-extrabold">Make a flake</h1>
         <button className="btn btn-ghost !px-3 text-sm" onClick={onGallery}>
@@ -84,7 +85,9 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
         )}
       </main>
 
-      <p className="mb-2 text-center text-sm font-semibold tabular-nums">✂️ {cuts.length}/{MAX_CUTS} cuts</p>
+      <p className="mb-2 flex items-center justify-center gap-1 text-sm font-semibold tabular-nums">
+        <Scissors size={16} weight="fill" aria-hidden /> {cuts.length}/{MAX_CUTS} cuts
+      </p>
       <nav className="flex gap-2">
         {preview ? (
           <button className="btn btn-ghost flex-1" onClick={() => setPreview(0)}>
@@ -93,7 +96,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
         ) : (
           <>
             <button className="btn btn-ghost" disabled={!cuts.length} onClick={() => setCuts(cuts.slice(0, -1))} aria-label="Undo last cut">
-              ↶
+              <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
             </button>
             <button className="btn btn-ghost flex-1" disabled={!cuts.length} onClick={() => setPreview(Date.now())}>
               Unfold
