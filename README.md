@@ -1,27 +1,69 @@
-## Devvit React Starter
+# Snip
 
-A starter to build web applications on Reddit's developer platform
+**Fold the paper. Make your cuts. Unfold to match today's cut-out.**
 
-- [Devvit](https://developers.reddit.com/): A way to build and deploy immersive games on Reddit
-- [Vite](https://vite.dev/): For compiling the webView
-- [React](https://react.dev/): For UI
-- [Hono](https://hono.dev/): For backend logic
-- [Tailwind](https://tailwindcss.com/): For styles
-- [TypeScript](https://www.typescriptlang.org/): For type safety
+Snip is a daily paper-cutting puzzle for Reddit, built on Devvit Web. Everyone gets the same cut-out each day: a heart, a rocket, a row of paper dolls, a snowflake. You see it unfolded, but you cut it while it's folded, so the puzzle is working out *where on the folded paper* each cut has to go. Then you unfold it and see how close you got.
 
-## Getting Started
+The community makes the puzzles too. After you play, make your own cut-out. Moderators approve the good ones, and the top-voted approved cut-out becomes **tomorrow's** puzzle, credited to its maker.
 
-> Make sure you have Node 22 downloaded on your machine before running!
+## How to play
 
-1. Run `npm create devvit@latest --template=react`
-2. Go through the installation wizard. You will need to create a Reddit account and connect it to Reddit developers
-3. Copy the command on the success page into your terminal
+1. **Look at today's target** in the top corner.
+2. **Draw on the folded paper.** Drag a closed shape; whatever paper is inside it gets snipped away. A cut that crosses a dashed fold line makes a hole that mirrors across the fold. You get up to 3 cuts, and Undo is free.
+3. **Unfold.** The paper opens up and is laid over the target:
+   - **Orange** marks paper you cut that should have stayed.
+   - **Blue outline** marks paper you still need to cut.
+   - Your score is how closely the area you cut away matches the target's.
+4. **Refold and adjust.** You get 3 unfolds per day, and your best one counts. Lock it in early if you're happy with it.
 
-## Commands
+Then you get your result card: your score, the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
 
-- `npm run dev`: Starts a development server where you can develop your application live on Reddit.
-- `npm run build`: Builds your client and server projects
-- `npm run deploy`: Uploads a new version of your app
-- `npm run launch`: Publishes your app for review
-- `npm run login`: Logs your CLI into Reddit
-- `npm run type-check`: Type checks, lints, and prettifies your app
+```
+❄️ Snip #12 · 94% · ✂️✂️✂️ · 👁👁
+```
+
+### Folds
+
+| Fold | What it makes | Copies when unfolded |
+|---|---|---|
+| Half | Symmetric objects: hearts, trees, rockets, faces, houses | 2 |
+| Accordion | Chains: paper dolls holding hands, garlands | 6 |
+| Quarter | Lace and four-way patterns | 4 |
+| Eighth | Flowers, compass roses | 8 |
+| Snowflake | Six-pointed stars and snowflakes | 12 |
+
+Puzzles ramp through the week: easy half-fold objects early, then chains and flowers, then faces, houses and snowflakes on the weekend.
+
+## The community gallery
+
+- From the result card, **Make your own cut-out**: pick any fold, use up to 3 cuts, and share one per day to that day's gallery.
+- Players upvote cut-outs. You can't vote on your own, and each person gets one vote per cut-out.
+- **Moderators approve or remove** cut-outs from inside the gallery, using the Approve/Remove buttons and a Pending tab.
+- At midnight Pacific, the **highest-voted approved cut-out** becomes the next day's puzzle. Every community puzzle is solvable by construction, because its maker's own cuts are the answer. The new post gets a stickied credit comment, and the maker gets the "Snip of the Day ✂" flair.
+- If nothing was approved, Snip uses a hand-made puzzle for that weekday, so posting never waits on a moderator.
+
+## For moderators
+
+- **Install** the app in your subreddit. The first daily post is created automatically.
+- **Menu → "Post today's Snip now"** creates the next daily post immediately, for testing or recovery.
+- **App setting "Promote community flakes"** (on by default). Turn it off to use only the curated puzzles.
+- Old posts stay playable forever. Their galleries close when the next day starts, and they link to today's Snip.
+
+## How it's built
+
+- **Devvit Web**: React 19 + Tailwind client, Hono server, Redis storage, a daily scheduler task at 08:00 UTC.
+- **`src/shared/geometry.ts`**: the folding model. Each fold is a symmetry: a mirror (half), mirrors repeating along a strip (accordion), or 2*k* mirrored wedges around the center (quarter, eighth, snowflake). Cuts are polygons drawn on the folded piece. A spot on the unfolded paper is cut away if, folded back onto that piece, it falls inside a cut.
+- **`src/shared/score.ts`**: scoring rasterizes both cut-outs at 160×160 and compares the cut-away regions (intersection over union). An overlap of 85% or more counts as 100%, so a wobbly finger isn't punished. **The server scores every unfold itself** using the same code, so scores can't be faked.
+- **`src/shared/rules.ts`**: streaks, ranks, promotion and curated scheduling, all pure functions with unit tests.
+- Rendering is plain SVG. The folded piece shows its cuts as mask holes. Unfolding animates the copies opening, then settles into one seamless sheet. Each cut is clipped to the folded piece first, the way real paper behaves.
+
+### Run it
+
+```bash
+npm install
+npm run dev          # devvit playtest in your test subreddit
+npm run test:unit    # geometry, scoring and rules tests
+npm run test:types && npm run lint
+```
+
+Requires Node 24 and `npx devvit login`.
