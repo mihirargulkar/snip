@@ -47,8 +47,8 @@
     "subreddit": {
       "promoteCommunity": {
         "type": "boolean",
-        "label": "Promote community flakes",
-        "helpText": "Approved gallery flakes become the next day's puzzle. Off = curated puzzles only.",
+        "label": "Promote community cut-outs",
+        "helpText": "Approved gallery cut-outs become the next day's puzzle. Off = curated puzzles only.",
         "defaultValue": true
       }
     }

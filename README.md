@@ -46,7 +46,7 @@ Puzzles ramp through the week: easy half-fold objects early, then chains and flo
 
 - **Install** the app in your subreddit. The first daily post is created automatically.
 - **Menu → "Post today's Snip now"** creates the next daily post immediately, for testing or recovery.
-- **App setting "Promote community flakes"** (on by default). Turn it off to use only the curated puzzles.
+- **App setting "Promote community cut-outs"** (on by default). Turn it off to use only the curated puzzles.
 - Old posts stay playable forever. Their galleries close when the next day starts, and they link to today's Snip.
 
 ## How it's built
