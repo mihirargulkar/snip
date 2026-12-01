@@ -1,5 +1,126 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { context, reddit } from '@devvit/web/server';
+import { validateFlake } from '../../shared/geometry';
+import { scoreMatch } from '../../shared/score';
+import { applyUnfold, isDayOpen, lockIn, rankFor } from '../../shared/rules';
+import type { ErrorResponse, Me, Play, StateResponse } from '../../shared/types';
+import {
+  finishPlay,
+  getCurrentDay,
+  getDay,
+  getDayOfPost,
+  getHist,
+  getPlay,
+  getPlayers,
+  getSubmittedId,
+  getUser,
+  markSeen,
+  savePlay,
+  type DayRecord,
+} from '../core/store';
 
 export const api = new Hono();
 
-api.get('/ping', (c) => c.json({ ok: true }));
+const fail = (c: Context, status: 400 | 401 | 403 | 404, error: string) => c.json<ErrorResponse>({ error }, status);
+
+/** The day this post is bound to (never "today": old posts stay playable). */
+async function postDay(): Promise<{ n: number; day: DayRecord } | null> {
+  if (!context.postId) return null;
+  const n = await getDayOfPost(context.postId);
+  if (n === null) return null;
+  const day = await getDay(n);
+  return day ? { n, day } : null;
+}
+
+export async function isMod(username: string): Promise<boolean> {
+  try {
+    const mods = await reddit.getModerators({ subredditName: context.subredditName, username }).all();
+    return mods.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+api.get('/state', async (c) => {
+  const pd = await postDay();
+  if (!pd) return fail(c, 404, 'This post is not a Snip day.');
+  const { n, day } = pd;
+  const currentDay = await getCurrentDay();
+  const current = await getDay(currentDay);
+  const [players, hist] = await Promise.all([getPlayers(n), getHist(n)]);
+
+  let me: Me | null = null;
+  const username = context.userId ? await reddit.getCurrentUsername() : undefined;
+  if (context.userId && username) {
+    const [user, play, submittedFlakeId, mod] = await Promise.all([
+      getUser(context.userId),
+      getPlay(n, context.userId),
+      getSubmittedId(n, context.userId),
+      isMod(username),
+    ]);
+    me = {
+      username,
+      isMod: mod,
+      streak: user.streak,
+      rank: rankFor(user.streak),
+      firstTime: !user.seen,
+      play,
+      submittedFlakeId,
+    };
+  }
+
+  return c.json<StateResponse>({
+    day: {
+      n,
+      target: day.target,
+      makerName: day.makerName,
+      currentDay,
+      currentPostId: current?.postId ?? null,
+      open: isDayOpen(n, currentDay),
+    },
+    me,
+    players,
+    hist,
+  });
+});
+
+async function finishIfDone(n: number, before: Play | null, after: Play, userId: string): Promise<void> {
+  if (before?.finished || !after.finished) return;
+  const username = (await reddit.getCurrentUsername()) ?? '';
+  await finishPlay(n, userId, username, after.best, context.subredditName);
+}
+
+api.post('/unfold', async (c) => {
+  const userId = context.userId;
+  if (!userId) return fail(c, 401, 'Log in to play.');
+  const pd = await postDay();
+  if (!pd) return fail(c, 404, 'This post is not a Snip day.');
+  const body: unknown = await c.req.json().catch(() => null);
+  const flake = validateFlake(typeof body === 'object' && body !== null && 'flake' in body ? body.flake : null);
+  if (!flake || flake.k !== pd.day.target.k) return fail(c, 400, 'That cut could not be read.');
+
+  const before = await getPlay(pd.n, userId);
+  const score = scoreMatch(pd.day.target, flake);
+  const play = applyUnfold(before, flake, score);
+  if (play !== before) {
+    await savePlay(pd.n, userId, play);
+    await markSeen(userId);
+    await finishIfDone(pd.n, before, play, userId);
+  }
+  return c.json({ play, score });
+});
+
+api.post('/lock', async (c) => {
+  const userId = context.userId;
+  if (!userId) return fail(c, 401, 'Log in to play.');
+  const pd = await postDay();
+  if (!pd) return fail(c, 404, 'This post is not a Snip day.');
+  const before = await getPlay(pd.n, userId);
+  if (!before) return fail(c, 400, 'Unfold at least once first.');
+  const play = lockIn(before);
+  if (play !== before) {
+    await savePlay(pd.n, userId, play);
+    await finishIfDone(pd.n, before, play, userId);
+  }
+  return c.json({ play });
+});

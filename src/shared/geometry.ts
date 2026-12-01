@@ -15,6 +15,12 @@ const HEXAGON: Pt[] = Array.from({ length: 6 }, (_, i): Pt => [
   Math.sin((i * Math.PI) / 3),
 ]);
 
+const FOLD_NAMES: Record<FoldK, string> = { 1: 'Half fold', 2: 'Quarter fold', 4: 'Eighth fold', 6: 'Snowflake fold' };
+
+export function foldName(k: FoldK): string {
+  return FOLD_NAMES[k];
+}
+
 export function paperOutline(k: FoldK): Pt[] {
   return k === 6 ? HEXAGON : SQUARE;
 }
