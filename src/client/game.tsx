@@ -1,12 +1,38 @@
 import './index.css';
 
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { StateResponse } from '../shared/types';
+import { getState } from './api';
+import { CutScreen } from './screens/CutScreen';
 
-export const App = () => (
-  <div className="flex h-full items-center justify-center bg-[#0E1A2B] text-[#E9EEF5]">
-    <h1 className="text-3xl font-bold">Snip</h1>
-  </div>
+type Screen = 'cut' | 'result';
+
+export const App = () => {
+  const [state, setState] = useState<StateResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [screen, setScreen] = useState<Screen>('cut');
+
+  const load = () =>
+    getState()
+      .then((s) => {
+        setState(s);
+        setScreen(s.me?.play?.finished ? 'result' : 'cut');
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load Snip'));
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  if (error) return <Centered>{error}</Centered>;
+  if (!state) return <Centered>Unfolding…</Centered>;
+  if (screen === 'result') return <Centered>Finished — results coming in Task 6.</Centered>;
+  return <CutScreen state={state} onFinished={() => void load()} />;
+};
+
+const Centered = ({ children }: { children: ReactNode }) => (
+  <div className="flex h-full items-center justify-center p-6 text-center text-[var(--ink-dim)]">{children}</div>
 );
 
 createRoot(document.getElementById('root')!).render(

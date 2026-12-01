@@ -1,0 +1,141 @@
+import { useState } from 'react';
+import { showToast } from '@devvit/web/client';
+import { MAX_CUTS, foldName, type Flake, type Pt } from '../../shared/geometry';
+import { MAX_UNFOLDS } from '../../shared/rules';
+import type { Play, StateResponse } from '../../shared/types';
+import { postLock, postUnfold } from '../api';
+import { DiffCanvas } from '../components/DiffCanvas';
+import { FlakeView } from '../components/FlakeView';
+import { Paper } from '../components/Paper';
+
+type Props = { state: StateResponse; onFinished: (play: Play) => void };
+
+export const CutScreen = ({ state, onFinished }: Props) => {
+  const { day, me } = state;
+  const k = day.target.k;
+  const [cuts, setCuts] = useState<Pt[][]>(me?.play?.flakes.at(-1)?.cuts ?? []);
+  const [play, setPlay] = useState<Play | null>(me?.play ?? null);
+  const [unfolded, setUnfolded] = useState<{ flake: Flake; score: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const used = play?.unfolds.length ?? 0;
+  const left = MAX_UNFOLDS - used;
+
+  const addCut = (c: Pt[]) => {
+    if (cuts.length >= MAX_CUTS) return showToast(`${MAX_CUTS} cuts max: undo one first`);
+    setCuts([...cuts, c]);
+  };
+
+  const unfold = async () => {
+    if (!me) return showToast('Log in to play');
+    if (cuts.length === 0) return showToast('Make a cut first');
+    const flake: Flake = { k, cuts };
+    setBusy(true);
+    try {
+      const res = await postUnfold(flake);
+      setPlay(res.play);
+      setUnfolded({ flake, score: res.score });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const lock = async () => {
+    setBusy(true);
+    try {
+      onFinished((await postLock()).play);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-extrabold leading-tight">Snip #{day.n}</h1>
+          <p className="text-xs text-[var(--ink-dim)]">
+            {foldName(k)}
+            {day.makerName ? ` · flake by u/${day.makerName}` : ''}
+          </p>
+        </div>
+        <figure className="flex items-center gap-2">
+          <figcaption className="text-right text-[11px] uppercase tracking-wider text-[var(--ink-dim)]">
+            Match
+            <br />
+            this
+          </figcaption>
+          <FlakeView flake={day.target} className="h-[72px] w-[72px]" label="Today's target snowflake" />
+        </figure>
+      </header>
+
+      <main className="relative my-3 flex min-h-0 flex-1 items-center justify-center">
+        {unfolded ? (
+          <div className="relative aspect-square h-full max-h-[340px] max-w-full">
+            <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded snowflake" />
+            <DiffCanvas target={day.target} player={unfolded.flake} />
+            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 animate-[fadein_300ms_ease_900ms_both] rounded-full bg-[var(--bg-2)] px-4 py-1.5 text-sm font-bold shadow-lg">
+              {unfolded.score === 100 ? 'Perfect snip ✨' : `${unfolded.score}% match`}
+            </div>
+          </div>
+        ) : (
+          <>
+            <Paper k={k} cuts={cuts} onCut={addCut} disabled={busy || !!play?.finished} hint={!!me?.firstTime && used === 0} />
+            {me?.firstTime && used === 0 && cuts.length === 0 && (
+              <p className="pointer-events-none absolute bottom-0 text-sm text-[var(--ink-dim)]">Draw on the paper to cut it</p>
+            )}
+          </>
+        )}
+      </main>
+
+      {unfolded && (
+        <p className="mb-2 flex justify-center gap-4 text-xs text-[var(--ink-dim)]">
+          <span><span className="inline-block h-2.5 w-2.5 rounded-sm bg-[var(--accent)] align-middle" /> cut, should stay</span>
+          <span><span className="inline-block h-2.5 w-2.5 rounded-sm border-2 border-[var(--miss)] align-middle" /> should be cut</span>
+        </p>
+      )}
+
+      <p className="mb-2 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+        ✂️ {cuts.length}/{MAX_CUTS} cuts · 👁 {left} unfold{left === 1 ? '' : 's'} left
+        {play && play.unfolds.length > 0 ? ` · best ${play.best}%` : ''}
+      </p>
+
+      <nav className="flex justify-center gap-2">
+        {unfolded ? (
+          play?.finished ? (
+            <button className="btn btn-primary flex-1" onClick={() => play && onFinished(play)}>
+              See results
+            </button>
+          ) : (
+            <>
+              <button className="btn btn-ghost flex-1" onClick={() => setUnfolded(null)}>
+                Refold
+              </button>
+              <button className="btn btn-primary flex-1" disabled={busy} onClick={lock}>
+                Lock it in
+              </button>
+            </>
+          )
+        ) : (
+          <>
+            <button className="btn btn-ghost" disabled={cuts.length === 0 || busy} onClick={() => setCuts(cuts.slice(0, -1))} aria-label="Undo last cut">
+              ↶ Undo
+            </button>
+            <button className="btn btn-primary flex-1" disabled={busy || cuts.length === 0} onClick={unfold}>
+              {busy ? 'Unfolding…' : 'Unfold'}
+            </button>
+            {used > 0 && (
+              <button className="btn btn-ghost" disabled={busy} onClick={lock}>
+                Lock in
+              </button>
+            )}
+          </>
+        )}
+      </nav>
+    </div>
+  );
+};

@@ -1,0 +1,135 @@
+import { useId, useRef, useState, type PointerEvent } from 'react';
+import { COORD_LIMIT, simplify, wedgePolygon, type FoldK, type Pt } from '../../shared/geometry';
+
+type Props = {
+  k: FoldK;
+  cuts: Pt[][];
+  onCut: (cut: Pt[]) => void;
+  disabled: boolean;
+  hint: boolean;
+};
+
+const PAD = 0.16;
+const MIN_EXTENT = 0.03; // a tap or tiny scribble is not a cut
+const pointsOf = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
+const clamp = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
+
+/** The folded wedge. Drag a closed shape over it: whatever paper is inside gets snipped. */
+export const Paper = ({ k, cuts, onCut, disabled, hint }: Props) => {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [trail, setTrail] = useState<Pt[] | null>(null);
+  const [showHint, setShowHint] = useState(hint);
+
+  const wedge = wedgePolygon(k);
+  const xs = wedge.map((p) => p[0]), ys = wedge.map((p) => p[1]);
+  const minX = Math.min(...xs) - PAD, maxX = Math.max(...xs) + PAD;
+  const minY = Math.min(...ys) - PAD, maxY = Math.max(...ys) + PAD;
+  // SVG y runs down; the inner group flips to math coords (y up)
+  const viewBox = `${minX} ${-maxY} ${maxX - minX} ${maxY - minY}`;
+
+  const toMath = (e: PointerEvent): Pt | null => {
+    const ctm = svgRef.current?.getScreenCTM();
+    if (!ctm) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    return [clamp(p.x), clamp(-p.y)];
+  };
+
+  // The live trail lives in a ref: pointer events can outrun React renders.
+  const trailRef = useRef<Pt[] | null>(null);
+
+  const down = (e: PointerEvent<SVGSVGElement>) => {
+    if (disabled) return;
+    setShowHint(false);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const p = toMath(e);
+    trailRef.current = p ? [p] : null;
+    setTrail(trailRef.current);
+  };
+
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    const t = trailRef.current;
+    const p = toMath(e);
+    if (!t || !p) return;
+    const last = t[t.length - 1]!;
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) <= 0.006) return;
+    trailRef.current = [...t, p];
+    setTrail(trailRef.current);
+  };
+
+  const up = () => {
+    const t = trailRef.current;
+    trailRef.current = null;
+    setTrail(null);
+    if (!t) return;
+    const cut = simplify(t, 0.008);
+    const w = Math.max(...cut.map((p) => p[0])) - Math.min(...cut.map((p) => p[0]));
+    const h = Math.max(...cut.map((p) => p[1])) - Math.min(...cut.map((p) => p[1]));
+    if (cut.length >= 3 && Math.max(w, h) >= MIN_EXTENT) onCut(cut);
+  };
+
+  const [o, a, b] = [wedge[0]!, wedge[1]!, wedge[wedge.length - 1]!];
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={viewBox}
+      className="h-full w-full touch-none select-none"
+      style={{ cursor: disabled ? 'not-allowed' : 'crosshair' }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => { trailRef.current = null; setTrail(null); }}
+      role="application"
+      aria-label="Folded paper. Drag a shape over it to cut."
+    >
+      <defs>
+        <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
+          <rect x="-2" y="-2" width="4" height="4" fill="white" />
+          {cuts.map((c, i) => (
+            <polygon key={i} points={pointsOf(c)} fill="black" fillRule="evenodd" />
+          ))}
+        </mask>
+      </defs>
+      <g transform="scale(1,-1)">
+        <polygon points={pointsOf(wedge)} fill="var(--paper)" mask={`url(#m${id})`} className="paper-shadow" />
+        {/* fold edges: everything on the paper mirrors across these */}
+        <g stroke="var(--miss)" strokeWidth="0.008" strokeDasharray="0.03 0.025" opacity="0.8">
+          <line x1={o[0]} y1={o[1]} x2={a[0]} y2={a[1]} />
+          <line x1={o[0]} y1={o[1]} x2={b[0]} y2={b[1]} />
+        </g>
+        {cuts.map((c, i) => (
+          <polygon
+            key={i}
+            points={pointsOf(c)}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="0.008"
+            strokeDasharray="0.02 0.015"
+            opacity="0.7"
+          />
+        ))}
+        {trail && trail.length > 1 && (
+          <polygon points={pointsOf(trail)} fill="var(--accent)" fillOpacity="0.18" stroke="var(--accent)" strokeWidth="0.012" strokeLinejoin="round" />
+        )}
+        {showHint && (
+          <g pointerEvents="none">
+            <path
+              id={`h${id}`}
+              d={`M ${a[0] * 0.55} ${-0.12} L ${a[0] * 0.8} ${a[1] + 0.12} L ${a[0] * 0.95} ${-0.12}`}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="0.01"
+              strokeDasharray="0.03 0.02"
+            />
+            <circle r="0.035" fill="var(--accent)">
+              <animateMotion dur="1.8s" repeatCount="indefinite" rotate="auto">
+                <mpath href={`#h${id}`} />
+              </animateMotion>
+            </circle>
+          </g>
+        )}
+      </g>
+    </svg>
+  );
+};
