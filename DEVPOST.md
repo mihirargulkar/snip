@@ -1,0 +1,103 @@
+# Snip: Devpost submission
+
+Paste each section into the matching Devpost field. Images are in `assets/devpost/`.
+
+## Project name
+
+Snip
+
+## Elevator pitch (Devpost limit: 200 characters)
+
+Fold the paper, snip a shape, unfold to match today's cut-out. A daily paper-cutting puzzle for Reddit where the community's cut-outs become tomorrow's puzzle.
+
+## Thumbnail / gallery images (in this order)
+
+1. `0-hero.png`: hero (3:2)
+2. `1-tutorial-light.png`: the first-time walkthrough
+3. `2-draw-light.png`: outline drawn on folded graph paper, choosing the side to keep
+4. `3-unfold-light.png`: the unfold
+5. `4-results-light.png`: the result card: score, comparison, time, streak
+6. `5-gallery-light.png`: the community gallery
+7. `6-fold-card-light.png`: the snowflake fold explainer
+
+(Dark-mode versions of 1–6 are alongside, if you want one or two in the gallery.)
+
+---
+
+## About the project
+
+### Inspiration
+
+Everyone has folded a piece of paper, made a few snips, and unfolded it to see what came out. That small surprise, "oh, *that's* what that cut does," is a puzzle hiding in a childhood craft. Searching for a daily fold-and-cut matching game turned up nothing, on Reddit or anywhere else, so we built one.
+
+### What it does
+
+Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, sometimes paper dolls or a snowflake. You get the paper **folded**, so the puzzle is working out what to cut on the folded half to get that shape when it opens.
+
+- **Draw and keep.** Tap corners to outline a shape on folded graph paper. The fold edge is highlighted, and the grid lets you count squares. Tap the first dot to close it, then tap the side to keep. The other side is snipped away.
+- **Unfold.** The paper opens with a quick animation. No score yet: you judge it by eye, refold and adjust. You get 3 unfolds, and your best counts.
+- **Lock it in** to see your result: a big score with a verdict ("Clean cut", "So close"…), your cut-out laid over the target (orange where you cut too much, blue hatching where you missed), your solve time and how many players you were faster than, and your streak.
+- **Share** posts a spoiler-free result comment for you, for example `✂️ Snip #12 · 94% · ⏱ 1:23 · ✂️ · 👁`.
+- **Make your own.** After playing, cut your own design on any of 5 folds (half, accordion, quarter, eighth, snowflake) and share it to that day's gallery. Players upvote, moderators approve, and **the top-voted approved cut-out becomes tomorrow's puzzle**, credited to its maker, who gets a "Snip of the Day ✂" flair. Every community puzzle is solvable, because the maker's own cuts are the answer.
+- **New players** get a three-card walkthrough drawn with the real paper. The first time they meet a new fold, a one-card explainer shows how it unfolds.
+
+### How it's Reddit-y
+
+- One shared puzzle per day, posted automatically, with old posts staying playable.
+- Results are shared as **comments** from your own account, so the thread becomes the scoreboard.
+- **Streak ranks** (Scrap → Snipper → Folder → Paper Master) are set as **user flair**.
+- **Players make the content.** The community gallery feeds tomorrow's puzzle, and moderators decide what runs, from inside the gallery, with a Pending tab.
+- A "Join r/… for tomorrow's" link and a moderator menu action, "Post today's Snip now".
+
+### How we built it
+
+- **Devvit Web**: a React 19 + Tailwind client inside the post, a Hono server, Redis storage, and a daily scheduler task.
+- **Folding model** (`src/shared/geometry.ts`). Each fold is a symmetry group: a mirror, mirrors repeating along a strip, or 2k mirrored wedges around the center. A cut is a polygon on the folded wedge. A point of the unfolded sheet is cut if, folded back onto the wedge, it lands inside a cut.
+- **Draw-and-keep tool** (`src/shared/cut.ts`). "Keep inside" becomes a *keyhole* polygon: a frame around the paper with your outline as a hole, joined by a zero-width bridge. That way, keeping a shape and cutting a hole share one data format, and scoring, validation and the server didn't change. Corners drawn near a fold snap just past it, so shapes join cleanly across the fold.
+- **Fair scoring** (`src/shared/score.ts`). Both cut-outs are rasterized at 160×160. The player's cut-out is slid (up to a quarter of the paper) to its best alignment with the target, so the right shape a little off-center isn't punished. The score is the overlap of the shape that matters: the object for a silhouette, the holes for a snowflake. 95% overlap scores 100. The **server scores every unfold itself** and keeps the solve clock.
+- **Rendering** is all vector SVG: graph-paper patterns, mask-based cut-outs, and an unfold animation that fans the mirrored copies and then settles into one seamless sheet. The result comparison is drawn with SVG masks too, so it's crisp at any size. Light and dark themes follow the device.
+- **57 unit tests** cover the geometry, the cut tool, scoring and the game rules. We also ran a hands-on QA pass and an independent code review before submitting.
+
+### Challenges we ran into
+
+- **Making it simple.** The first version had you lasso the piece to throw away, freehand. Playtesters found it confusing and wobbly. It went through tap-the-corners straight edges to the final **draw the shape, then choose the side to keep**, which is how people actually think about cutting.
+- **Fair grading.** Early scoring punished a correct shape drawn slightly off-center, or slightly too big, with very low scores. Aligning first and then measuring overlap of the shape that matters made scores match what your eye says.
+- **Paper that looks like paper.** Mirrored copies anti-alias into hairline seams at small sizes. Fixing it meant snapping fold-side corners past the fold, and drawing the result comparison as vector masks instead of pixels.
+- **An animation race**: in a background tab, the unfold could freeze halfway, because a timer and an animation frame finished in the wrong order.
+
+### Accomplishments that we're proud of
+
+- A puzzle you can understand in one tap, with a real "aha" when the paper opens.
+- A community loop where players' designs become everyone's next puzzle, with moderators in control.
+- It feels physical: graph paper, a cutting mat, a labeled fold, cut-outs that unfold.
+
+### What we learned
+
+Watching people play beat every design document. Each simplification (straight edges, keep-a-side, hiding the score until you lock in, gentler grading) came from a single playtest reaction.
+
+### What's next
+
+- More folds in the daily rotation, and seasonal sets (snowflakes in winter, hearts in February).
+- A weekly "hardest cut" with a leaderboard.
+- Remixing: start from someone's gallery cut-out and make your own version.
+
+---
+
+## Built with
+
+devvit, reddit, react, typescript, tailwindcss, vite, hono, redis, svg, node.js
+
+## Try it out (links)
+
+- App: https://developers.reddit.com/apps/snip-daily-cutouts
+- Demo post: **[add your public demo post link]**
+- Code: **[add the public repo link, if you publish it]**
+
+## Optional video (under 1 minute): shot list
+
+1. (0–5s) The feed preview: today's target on the mat. Tap to play.
+2. (5–20s) Outline half a tree against the fold, tap the first dot, then **Keep inside**.
+3. (20–30s) **Unfold**: the paper fans open into a tree.
+4. (30–42s) **Lock it in**: the score rolls up, then the overlay and time.
+5. (42–55s) **Share** posts the comment. Then **Gallery → Make your own**: pick Snowflake, cut, share.
+6. (55–60s) End card: "Snip, a new cut-out every day on Reddit."

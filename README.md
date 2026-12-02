@@ -10,8 +10,8 @@ The community makes the puzzles too. After you play, make your own cut-out. Mode
 
 The first time you play, a three-card walkthrough shows each move on real paper (tap **?** to see it again). Your timer starts after it closes.
 
-1. **Look at today's target** in the top corner.
-2. **Draw and keep.** Tap corners to draw an outline on the folded graph paper (count squares to get the size right) (every edge is straight), close it by tapping the first dot, then tap the side to keep (or press **Keep inside** / **Keep outside**). The other side is cut away. Drag any corner to adjust. A cut along a dashed fold line mirrors across the fold. Up to 3 cuts; Undo is free.
+1. **Look at today's target** in the **Make this** card.
+2. **Draw and keep.** The paper is folded graph paper; the fold edge is highlighted and labeled **FOLD**. Tap corners to draw an outline (every edge is straight; count squares to get the size right), close it by tapping the first dot, then tap the side to keep, or press **Keep inside** / **Keep outside**. The other side is cut away. Drag any corner to adjust. Up to 3 cuts; Undo is free.
 3. **Unfold.** The paper opens up and you see your cut-out. No score yet: you judge it by eye against the target.
 4. **Refold and adjust.** You get 3 unfolds per day, and your best one counts. Lock it in to see your score and the comparison. Lock it in early if you're happy with it.
 
@@ -33,7 +33,7 @@ Then you get your result card: your cut-out compared with the target (orange = c
 | Eighth | Flowers, compass roses | 8 |
 | Snowflake | Six-pointed stars and snowflakes | 12 |
 
-Every daily puzzle is 1–2 cuts. They ramp gently through the week: one-cut objects early, then chains, flowers and stars, then two-cut faces, houses and snowflakes.
+Most days are one simple silhouette on the half fold (a tree, heart, house, crown, rocket…): outline half of it against the fold and keep the inside. A harder puzzle turns up now and then, toward the end of the week: a snowflake-fold star, a chain of paper dolls, a two-cut snowflake. The first time you meet a fold, a one-card explainer shows how it unfolds.
 
 ## The community gallery
 

@@ -293,14 +293,15 @@ export const Paper = ({
                 />
               )}
             </g>
+            {/* the closed outline stays solid so it's clear what you're choosing a side of */}
             <polygon
               points={pointsOf(closing)}
-              fill="none"
+              fill="var(--accent)"
+              fillOpacity="0.14"
               stroke="var(--accent)"
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
               strokeLinejoin="round"
-              className="pulse-ring"
             />
           </g>
         )}
