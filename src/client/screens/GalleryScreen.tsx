@@ -18,7 +18,7 @@ const VoteButton = ({ e, me, open, busy, onVote, wide }: TileProps & { open: boo
   return (
     <button
       className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-3 text-sm font-bold tabular-nums transition-colors ${
-        e.votedByMe ? 'bg-[var(--accent)] text-[#0e1a2b]' : 'bg-[var(--bg-3)] text-[var(--ink)]'
+        e.votedByMe ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-3)] text-[var(--ink)] shadow-[inset_0_0_0_1.5px_var(--line)]'
       } ${wide ? 'min-w-24' : ''}`}
       aria-pressed={e.votedByMe}
       aria-label={`Upvote cut-out by u/${e.userName}, ${e.votes} votes`}
@@ -57,7 +57,7 @@ const StatusChip = ({ e, me }: TileProps) =>
   me?.isMod && e.status !== 'pending' ? (
     <span
       className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-        e.status === 'approved' ? 'bg-[var(--accent)] text-[#0e1a2b]' : 'bg-[var(--bg)] text-[var(--ink-dim)]'
+        e.status === 'approved' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg)] text-[var(--ink-dim)]'
       }`}
     >
       {e.status === 'approved' ? 'Approved' : 'Removed'}
@@ -166,7 +166,7 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
               <article
                 className={`relative mb-3 flex items-center gap-4 rounded-3xl bg-[var(--bg-2)] p-4 ${leader.status === 'removed' ? 'opacity-40' : ''}`}
               >
-                <FlakeView flake={leader.flake} className="h-28 w-28 flex-none" label={`Leading cut-out by u/${leader.userName}`} />
+                <FlakeView flake={leader.flake} className="mat h-28 w-28 flex-none rounded-2xl p-2" label={`Leading cut-out by u/${leader.userName}`} />
                 <div className="min-w-0 flex-1">
                   <p className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)]">
                     <Trophy size={14} weight="fill" aria-hidden /> Front-runner
@@ -184,7 +184,7 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
             <ul className="grid grid-cols-2 gap-3">
               {rest?.map((e) => (
                 <li key={e.id} className={`relative flex flex-col rounded-3xl bg-[var(--bg-2)] p-3 ${e.status === 'removed' ? 'opacity-40' : ''}`}>
-                  <FlakeView flake={e.flake} className="aspect-square w-full" label={`Cut-out by u/${e.userName}`} />
+                  <FlakeView flake={e.flake} className="mat aspect-square w-full rounded-2xl p-2" label={`Cut-out by u/${e.userName}`} />
                   <div className="mt-2 flex items-center gap-2">
                     <p className="min-w-0 flex-1 truncate text-xs text-[var(--ink-dim)]">u/{e.userName}</p>
                     <VoteButton e={e} me={me} open={day.open} busy={pending === e.id} onVote={vote} />

@@ -97,16 +97,16 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       </header>
 
       {!unfolded && (
-        <figure className="mt-2 flex items-center justify-center gap-4 rounded-2xl bg-[var(--bg-2)] py-2">
-          <FlakeView flake={day.target} className="h-[96px] w-[96px]" label="Today's target cut-out" />
-          <figcaption className="max-w-[140px] text-sm leading-snug text-[var(--ink-dim)]">
+        <figure className="mt-2 flex items-center gap-4 rounded-2xl bg-[var(--bg-3)] p-2 pr-4 shadow-[inset_0_0_0_1px_var(--line)]">
+          <FlakeView flake={day.target} className="mat h-[88px] w-[88px] flex-none rounded-xl p-1.5" label="Today's target cut-out" />
+          <figcaption className="text-sm leading-snug text-[var(--ink-dim)]">
             <span className="block font-bold text-[var(--ink)]">Make this</span>
             Cut the folded paper so it unfolds into this shape.
           </figcaption>
         </figure>
       )}
 
-      <main className="relative my-2 flex min-h-0 flex-1 items-center justify-center">
+      <main className="mat relative my-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl p-3">
         {unfolded ? (
           <div className="relative aspect-square h-full max-h-[340px] max-w-full">
             <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded cut-out" />

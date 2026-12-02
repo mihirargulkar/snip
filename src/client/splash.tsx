@@ -30,7 +30,7 @@ export const Splash = () => {
       </div>
       {state ? (
         <>
-          <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+          <div className="mat relative flex min-h-0 w-full flex-1 items-center justify-center rounded-3xl p-3">
             <FlakeView
               flake={state.day.target}
               className={`aspect-square h-full max-h-56 ${typeof state.day.target.k === 'number' && state.day.target.k > 1 ? 'spin-slow' : ''}`}

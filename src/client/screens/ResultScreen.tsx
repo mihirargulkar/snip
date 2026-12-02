@@ -76,7 +76,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       </div>
 
       {/* hero: your cut-out on the mat; the target rides its corner as a satellite */}
-      <section className="relative mt-6 mr-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl bg-[var(--bg-2)] px-5 pb-10 pt-6">
+      <section className="relative mt-6 mr-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat">
         {best && (
           <Compare target={day.target} player={best} className={`aspect-square h-full max-h-[290px] min-h-0 ${perfect ? 'flutter' : ''}`} />
         )}
@@ -91,7 +91,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
             </span>
           </p>
         )}
-        <figure className="absolute -right-3 -top-5 flex w-[84px] flex-col items-center rounded-2xl bg-[var(--bg-3)] px-2 pb-1.5 pt-2 shadow-[0_8px_24px_rgb(0_0_0/0.28)]">
+        <figure className="absolute -right-3 -top-5 flex w-[84px] flex-col items-center rounded-2xl px-2 pb-1.5 pt-2 mat ring-4 ring-[var(--bg)] shadow-[0_8px_24px_rgb(0_0_0/0.22)]">
           <FlakeView flake={day.target} className="h-14 w-14" label="Today's target" />
           <figcaption className="mt-0.5 text-[11px] font-semibold text-[var(--ink-dim)]">Target</figcaption>
         </figure>
