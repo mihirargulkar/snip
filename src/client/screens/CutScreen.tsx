@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowCounterClockwise, Eye, Images, Scissors } from '@phosphor-icons/react';
+import {
+  ArrowCounterClockwise,
+  Eye,
+  Images,
+  Question,
+  Scissors,
+} from '@phosphor-icons/react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
 import { MAX_CUTS, foldName, type Flake } from '../../shared/geometry';
 import { MAX_UNFOLDS } from '../../shared/rules';
@@ -9,9 +15,14 @@ import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
 import { SolveTimer } from '../components/SolveTimer';
+import { Tutorial } from '../components/Tutorial';
 import { useCutTool } from '../hooks';
 
-type Props = { state: StateResponse; onFinished: (play: Play) => void; onGallery: () => void };
+type Props = {
+  state: StateResponse;
+  onFinished: (play: Play) => void;
+  onGallery: () => void;
+};
 
 export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const { day, me } = state;
@@ -21,17 +32,21 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const [unfolded, setUnfolded] = useState<{ flake: Flake } | null>(null); // score stays hidden until results
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0); // server clock − device clock
+  // first-time players see the walkthrough before their first unfold
+  const [tutorial, setTutorial] = useState(
+    !!me?.firstTime && !me.play?.unfolds.length
+  );
 
-  // Start the solve clock (server-side, once) the first time today's puzzle is opened.
+  // Start the solve clock (server-side, once) when the puzzle is opened, after any tutorial.
   useEffect(() => {
-    if (!me || me.play?.finished) return;
+    if (!me || me.play?.finished || tutorial) return;
     postStart()
       .then((res) => {
         setOffset(res.now - Date.now());
         if (res.play) setPlay(res.play);
       })
       .catch(() => undefined);
-  }, [me]);
+  }, [me, tutorial]);
 
   const used = play?.unfolds.length ?? 0;
   const left = MAX_UNFOLDS - used;
@@ -70,37 +85,61 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const helper = tool.closing
     ? 'Tap the side to keep. The other side gets cut away'
     : drafting
-    ? tool.draft.length < 3
-      ? 'Keep tapping corners to draw the outline'
-      : 'Tap the first dot (or Done) to close it'
-    : used > 0 && tool.cuts.length > 0
-      ? 'Adjust your cuts: drag corners, add or undo cuts'
-      : tool.cuts.length === 0
-        ? 'Tap corners to draw an outline on the paper'
-        : 'Drag any corner to adjust, then Unfold to see how close you got';
+      ? tool.draft.length < 3
+        ? 'Keep tapping corners to draw the outline'
+        : 'Tap the first dot (or Done) to close it'
+      : used > 0 && tool.cuts.length > 0
+        ? 'Adjust your cuts: drag corners, add or undo cuts'
+        : tool.cuts.length === 0
+          ? 'Tap corners to draw an outline on the paper'
+          : 'Drag any corner to adjust, then Unfold to see how close you got';
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
+      {tutorial && <Tutorial onDone={() => setTutorial(false)} />}
       <OldPostBanner day={day} />
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-extrabold leading-tight">Snip #{day.n}</h1>
+          <h1 className="text-lg font-extrabold leading-tight">
+            Snip #{day.n}
+          </h1>
           <p className="text-xs text-[var(--ink-dim)]">
             {foldName(k)}
             {day.makerName ? ` · by u/${day.makerName}` : ''}
           </p>
         </div>
-        <SolveTimer startedAt={play?.startedAt} offset={offset} finishedAt={play?.finishedAt} />
-        <button className="btn btn-ghost !px-3 text-xs" onClick={onGallery} aria-label="Community gallery">
-          <span className="inline-flex items-center gap-1">
-            <Images size={16} weight="fill" aria-hidden /> Gallery
-          </span>
-        </button>
+        <SolveTimer
+          startedAt={play?.startedAt}
+          offset={offset}
+          finishedAt={play?.finishedAt}
+        />
+        <div className="flex gap-2">
+          <button
+            className="btn btn-ghost !px-0"
+            onClick={() => setTutorial(true)}
+            aria-label="How to play"
+          >
+            <Question size={18} weight="bold" aria-hidden />
+          </button>
+          <button
+            className="btn btn-ghost !px-3 text-xs"
+            onClick={onGallery}
+            aria-label="Community gallery"
+          >
+            <span className="inline-flex items-center gap-1">
+              <Images size={16} weight="fill" aria-hidden /> Gallery
+            </span>
+          </button>
+        </div>
       </header>
 
       {!unfolded && (
         <figure className="mt-2 flex items-center gap-4 rounded-2xl bg-[var(--bg-3)] p-2 pr-4 shadow-[inset_0_0_0_1px_var(--line)]">
-          <FlakeView flake={day.target} className="mat h-[88px] w-[88px] flex-none rounded-xl p-1.5" label="Today's target cut-out" />
+          <FlakeView
+            flake={day.target}
+            className="mat h-[88px] w-[88px] flex-none rounded-xl p-1.5"
+            label="Today's target cut-out"
+          />
           <figcaption className="text-sm leading-snug text-[var(--ink-dim)]">
             <span className="block font-bold text-[var(--ink)]">Make this</span>
             Cut the folded paper so it unfolds into this shape.
@@ -111,7 +150,13 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       <main className="mat relative my-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl p-3">
         {unfolded ? (
           <div className="relative aspect-square h-full max-h-[340px] max-w-full">
-            <FlakeView key={used} flake={unfolded.flake} animateUnfold className="h-full w-full" label="Your unfolded cut-out" />
+            <FlakeView
+              key={used}
+              flake={unfolded.flake}
+              animateUnfold
+              className="h-full w-full"
+              label="Your unfolded cut-out"
+            />
           </div>
         ) : (
           <Paper
@@ -129,55 +174,89 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       </main>
 
       <p className="mb-2 text-center text-sm text-[var(--ink-dim)]">
-        {unfolded ? (play?.finished ? 'See how it compares in your results' : 'Refold to adjust, or lock it in') : helper}
+        {unfolded
+          ? play?.finished
+            ? 'See how it compares in your results'
+            : 'Refold to adjust, or lock it in'
+          : helper}
       </p>
 
       <p className="mb-2 flex items-center justify-center gap-3 text-sm font-semibold tabular-nums">
         <span className="inline-flex items-center gap-1">
-          <Scissors size={16} weight="fill" aria-hidden /> {tool.cuts.length}/{MAX_CUTS} cuts
+          <Scissors size={16} weight="fill" aria-hidden /> {tool.cuts.length}/
+          {MAX_CUTS} cuts
         </span>
         <span className="inline-flex items-center gap-1">
-          <Eye size={16} weight="fill" aria-hidden /> {left} unfold{left === 1 ? '' : 's'} left
+          <Eye size={16} weight="fill" aria-hidden /> {left} unfold
+          {left === 1 ? '' : 's'} left
         </span>
       </p>
 
       <nav className="flex justify-center gap-2">
         {unfolded ? (
           play?.finished ? (
-            <button className="btn btn-primary flex-1" onClick={() => play && onFinished(play)}>
+            <button
+              className="btn btn-primary flex-1"
+              onClick={() => play && onFinished(play)}
+            >
               See results
             </button>
           ) : (
             <>
-              <button className="btn btn-ghost flex-1" onClick={() => setUnfolded(null)}>
+              <button
+                className="btn btn-ghost flex-1"
+                onClick={() => setUnfolded(null)}
+              >
                 Refold
               </button>
-              <button className="btn btn-primary flex-1" disabled={busy} onClick={lock}>
+              <button
+                className="btn btn-primary flex-1"
+                disabled={busy}
+                onClick={lock}
+              >
                 Lock it in
               </button>
             </>
           )
         ) : tool.closing ? (
           <>
-            <button className="btn btn-ghost" onClick={tool.undo} aria-label="Reopen the outline">
+            <button
+              className="btn btn-ghost"
+              onClick={tool.undo}
+              aria-label="Reopen the outline"
+            >
               <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
             </button>
-            <button className="btn btn-ghost flex-1 whitespace-nowrap !px-3" onClick={() => tool.keep('in')}>
+            <button
+              className="btn btn-ghost flex-1 whitespace-nowrap !px-3"
+              onClick={() => tool.keep('in')}
+            >
               Keep inside
             </button>
-            <button className="btn btn-ghost flex-1 whitespace-nowrap !px-3" onClick={() => tool.keep('out')}>
+            <button
+              className="btn btn-ghost flex-1 whitespace-nowrap !px-3"
+              onClick={() => tool.keep('out')}
+            >
               Keep outside
             </button>
           </>
         ) : drafting ? (
           <>
-            <button className="btn btn-ghost" onClick={tool.undo} aria-label="Undo last corner">
+            <button
+              className="btn btn-ghost"
+              onClick={tool.undo}
+              aria-label="Undo last corner"
+            >
               <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
             </button>
             <button className="btn btn-ghost" onClick={tool.cancel}>
               Cancel
             </button>
-            <button className="btn btn-primary flex-1" disabled={tool.draft.length < 3} onClick={tool.snip}>
+            <button
+              className="btn btn-primary flex-1"
+              disabled={tool.draft.length < 3}
+              onClick={tool.snip}
+            >
               <span className="inline-flex items-center gap-1">
                 <Scissors size={16} weight="fill" aria-hidden /> Done
               </span>
@@ -185,12 +264,22 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
           </>
         ) : (
           <>
-            <button className="btn btn-ghost" disabled={tool.cuts.length === 0 || busy} onClick={tool.undo} aria-label="Undo last cut">
+            <button
+              className="btn btn-ghost"
+              disabled={tool.cuts.length === 0 || busy}
+              onClick={tool.undo}
+              aria-label="Undo last cut"
+            >
               <span className="inline-flex items-center gap-1">
-                <ArrowCounterClockwise size={16} weight="bold" aria-hidden /> Undo
+                <ArrowCounterClockwise size={16} weight="bold" aria-hidden />{' '}
+                Undo
               </span>
             </button>
-            <button className="btn btn-primary flex-1" disabled={busy || tool.cuts.length === 0} onClick={unfold}>
+            <button
+              className="btn btn-primary flex-1"
+              disabled={busy || tool.cuts.length === 0}
+              onClick={unfold}
+            >
               {busy ? 'Unfolding…' : 'Unfold'}
             </button>
             {used > 0 && (

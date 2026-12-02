@@ -8,6 +8,8 @@ The community makes the puzzles too. After you play, make your own cut-out. Mode
 
 ## How to play
 
+The first time you play, a three-card walkthrough shows each move on real paper (tap **?** to see it again). Your timer starts after it closes.
+
 1. **Look at today's target** in the top corner.
 2. **Draw and keep.** Tap corners to draw an outline on the folded graph paper (count squares to get the size right) (every edge is straight), close it by tapping the first dot, then tap the side to keep (or press **Keep inside** / **Keep outside**). The other side is cut away. Drag any corner to adjust. A cut along a dashed fold line mirrors across the fold. Up to 3 cuts; Undo is free.
 3. **Unfold.** The paper opens up and you see your cut-out. No score yet: you judge it by eye against the target.
