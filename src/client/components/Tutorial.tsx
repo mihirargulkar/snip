@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight } from '@phosphor-icons/react';
 import { CURATED } from '../../shared/curated';
-import { outlineToCut } from '../../shared/cut';
+import { pieces } from '../../shared/scissors';
 import {
   foldName,
+  pointInPolygon,
   type Flake,
   type FoldK,
   type Pt,
@@ -12,56 +13,55 @@ import { FlakeView } from './FlakeView';
 import { Paper } from './Paper';
 
 // Tutorial and fold cards draw with the real paper components, so what they show is what players use.
-const HALF: Pt[] = [
-  [0, -0.75],
-  [0.6, 0],
+// The example: half a diamond, cut from the fold out to a point and back to the fold (2 snips).
+const PATH: Pt[] = [
   [0, 0.75],
+  [0.625, 0],
+  [0, -0.75],
 ];
-const KEPT: Flake = {
-  k: 1,
-  cuts: [outlineToCut({ pts: HALF, keep: 'in' }, 1)],
-};
+const PIECES = pieces(PATH, 1)!;
+const INSIDE = pointInPolygon([0.2, 0], PIECES[0]) ? 0 : 1;
+const KEPT: Flake = { k: 1, cuts: [PIECES[INSIDE === 0 ? 1 : 0]] };
 const noop = () => undefined;
-const folded = (f: Flake, corners: Pt[][] = []) => (
-  <Paper
-    k={f.k}
-    cuts={f.cuts}
-    corners={corners}
-    closing={null}
-    draft={[]}
-    onCorner={noop}
-    onMoveCorner={noop}
-    disabled
-  />
+const folded = (f: Flake) => (
+  <Paper k={f.k} cuts={f.cuts} path={[]} split={null} onTap={noop} disabled />
 );
 
 type Card = { title: string; text: string; art: ReactNode };
 
 const TUTORIAL: Card[] = [
   {
-    title: 'Draw half the shape',
-    text: 'The paper is folded in half. Tap corners to outline the right half of the shape against the dashed fold, then tap the first dot to close it.',
+    title: 'Snip from an edge',
+    text: 'The paper is folded in half. Tap an edge or the fold to start the scissors, then tap grid points: each tap is one straight snip.',
     art: (
       <Paper
         k={1}
         cuts={[]}
-        corners={[]}
-        closing={null}
-        draft={HALF}
-        onCorner={noop}
-        onMoveCorner={noop}
+        path={PATH.slice(0, 2)}
+        split={null}
+        onTap={noop}
         disabled
       />
     ),
   },
   {
-    title: 'Keep a side',
-    text: 'Tap inside your outline to keep it (or outside to keep the rest). The other side gets snipped away.',
-    art: folded(KEPT, [HALF]),
+    title: 'Keep a piece',
+    text: 'When the scissors reach an edge, the paper splits in two. Tap the piece to keep; the other falls away.',
+    art: (
+      <Paper
+        k={1}
+        cuts={[]}
+        path={PATH}
+        split={PIECES}
+        keepHint={INSIDE}
+        onTap={noop}
+        disabled
+      />
+    ),
   },
   {
     title: 'Unfold and match',
-    text: 'Unfold to see the whole shape, mirrored across the fold. Match the target: 3 unfolds, your best counts. Lock it in to see your score.',
+    text: 'Unfold to see the whole shape, mirrored across the fold. Match the target in as few snips as you can: every puzzle has a par. 3 unfolds; your best counts.',
     art: (
       <FlakeView
         flake={KEPT}

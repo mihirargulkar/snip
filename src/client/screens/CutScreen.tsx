@@ -17,7 +17,8 @@ import { Paper } from '../components/Paper';
 import { SolveTimer } from '../components/SolveTimer';
 import { FoldHint, Tutorial } from '../components/Tutorial';
 import { foldSeen, markFoldSeen } from '../foldsSeen';
-import { useCutTool } from '../hooks';
+import { useScissors } from '../hooks';
+import { budgetOf, parOf } from '../../shared/scissors';
 
 type Props = {
   state: StateResponse;
@@ -28,7 +29,8 @@ type Props = {
 export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const { day, me } = state;
   const k = day.target.k;
-  const tool = useCutTool(k, MAX_CUTS);
+  const par = parOf(day.target);
+  const tool = useScissors(k, MAX_CUTS, budgetOf(day.target));
   const [play, setPlay] = useState<Play | null>(me?.play ?? null);
   const [unfolded, setUnfolded] = useState<{ flake: Flake } | null>(null); // score stays hidden until results
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
   const used = play?.unfolds.length ?? 0;
   const left = MAX_UNFOLDS - used;
-  const drafting = tool.draft.length > 0;
+  const drafting = tool.path.length > 0;
 
   const unfold = async () => {
     if (!me) return showLoginPrompt();
@@ -92,17 +94,15 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     }
   };
 
-  const helper = tool.closing
-    ? 'Tap the side to keep. The other side gets cut away'
-    : drafting
-      ? tool.draft.length < 3
-        ? 'Keep tapping corners to draw the outline'
-        : 'Tap the first dot (or Done) to close it'
-      : used > 0 && tool.cuts.length > 0
-        ? 'Adjust your cuts: drag corners, add or undo cuts'
+  const helper = tool.split
+    ? 'Tap the piece to keep. The other piece falls away'
+    : tool.path.length === 1
+      ? 'Tap a grid point to snip a straight line'
+      : drafting
+        ? 'Keep snipping. Reach an edge to finish the cut'
         : tool.cuts.length === 0
-          ? 'Tap corners to draw an outline on the paper'
-          : 'Drag any corner to adjust, then Unfold to see how close you got';
+          ? 'Tap an edge or the fold to start cutting'
+          : 'Unfold to see it, or start another cut from an edge';
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
@@ -189,11 +189,9 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
           <Paper
             k={k}
             cuts={tool.cuts}
-            corners={tool.corners}
-            closing={tool.closing}
-            draft={tool.draft}
-            onCorner={tool.onCorner}
-            onMoveCorner={tool.move}
+            path={tool.path}
+            split={tool.split}
+            onTap={tool.onTap}
             disabled={busy || !!play?.finished}
             snipKey={tool.snipKey}
           />
@@ -209,9 +207,13 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       </p>
 
       <p className="mb-2 flex items-center justify-center gap-3 text-sm font-semibold tabular-nums">
-        <span className="inline-flex items-center gap-1">
-          <Scissors size={16} weight="fill" aria-hidden /> {tool.cuts.length}/
-          {MAX_CUTS} cuts
+        <span
+          className="inline-flex items-center gap-1"
+          aria-label={`${tool.used} of ${tool.budget} snips used, par ${par}`}
+        >
+          <Scissors size={16} weight="fill" aria-hidden /> {tool.used}/
+          {tool.budget} snips
+          <span className="font-normal text-[var(--ink-dim)]">· par {par}</span>
         </span>
         <span className="inline-flex items-center gap-1">
           <Eye size={16} weight="fill" aria-hidden /> {left} unfold
@@ -245,48 +247,17 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
               </button>
             </>
           )
-        ) : tool.closing ? (
+        ) : tool.split || drafting ? (
           <>
             <button
               className="btn btn-ghost"
               onClick={tool.undo}
-              aria-label="Reopen the outline"
+              aria-label="Undo the last snip"
             >
               <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
             </button>
-            <button
-              className="btn btn-ghost flex-1 whitespace-nowrap !px-3"
-              onClick={() => tool.keep('in')}
-            >
-              Keep inside
-            </button>
-            <button
-              className="btn btn-ghost flex-1 whitespace-nowrap !px-3"
-              onClick={() => tool.keep('out')}
-            >
-              Keep outside
-            </button>
-          </>
-        ) : drafting ? (
-          <>
-            <button
-              className="btn btn-ghost"
-              onClick={tool.undo}
-              aria-label="Undo last corner"
-            >
-              <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
-            </button>
-            <button className="btn btn-ghost" onClick={tool.cancel}>
-              Cancel
-            </button>
-            <button
-              className="btn btn-primary flex-1"
-              disabled={tool.draft.length < 3}
-              onClick={tool.snip}
-            >
-              <span className="inline-flex items-center gap-1">
-                <Scissors size={16} weight="fill" aria-hidden /> Done
-              </span>
+            <button className="btn btn-ghost flex-1" onClick={tool.cancel}>
+              Cancel this cut
             </button>
           </>
         ) : (

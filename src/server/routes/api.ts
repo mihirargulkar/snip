@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { context, reddit } from '@devvit/web/server';
 import { keepsPaper, removedMask, validateFlake } from '../../shared/geometry';
 import { scoreMatch } from '../../shared/score';
+import { budgetOf, countSnips, parOf } from '../../shared/scissors';
 import {
   applyUnfold,
   isDayOpen,
@@ -174,6 +175,13 @@ api.post('/unfold', async (c) => {
     return fail(c, 400, 'That cut could not be read.');
 
   const before = await getPlay(pd.n, userId);
+  // the scissors stop at the budget; recount from the shape itself so the client can't claim fewer
+  if (countSnips(flake) > budgetOf(pd.day.target))
+    return fail(
+      c,
+      400,
+      `That cut uses more than ${budgetOf(pd.day.target)} snips.`
+    );
   const score = scoreMatch(pd.day.target, flake);
   // ponytail: playtest tuning aid (shape coords only); drop once grading settles
   console.log(
@@ -216,7 +224,8 @@ api.post('/share', async (c) => {
   const text = shareText(
     pd.n,
     play.best,
-    bestFlake?.cuts.length ?? 0,
+    bestFlake ? countSnips(bestFlake) : 0,
+    parOf(pd.day.target),
     play.unfolds.length,
     solveSeconds(play)
   );

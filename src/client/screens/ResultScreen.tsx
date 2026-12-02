@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Flame, Timer } from '@phosphor-icons/react';
+import { Flame, Scissors, Timer } from '@phosphor-icons/react';
 import { showToast } from '@devvit/web/client';
 import { foldName } from '../../shared/geometry';
-import { formatTime, percentBeaten, percentFaster, rankFor, solveSeconds, verdictFor } from '../../shared/rules';
+import {
+  formatTime,
+  parLabel,
+  percentBeaten,
+  percentFaster,
+  rankFor,
+  solveSeconds,
+  verdictFor,
+} from '../../shared/rules';
+import { countSnips, parOf } from '../../shared/scissors';
 import type { Play, StateResponse } from '../../shared/types';
 import { postJoin, postShare } from '../api';
 import { Compare } from '../components/Compare';
@@ -11,7 +20,12 @@ import { FlakeView } from '../components/FlakeView';
 import { Mascot } from '../components/Mascot';
 import { OldPostBanner } from '../components/OldPostBanner';
 
-type Props = { state: StateResponse; play: Play; onMakeOwn: () => void; onGallery: () => void };
+type Props = {
+  state: StateResponse;
+  play: Play;
+  onMakeOwn: () => void;
+  onGallery: () => void;
+};
 
 export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   const { day, me, hist, times, players } = state;
@@ -59,7 +73,10 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       <OldPostBanner day={day} />
 
       <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-dim)]">
-        <Mascot className={`h-7 w-7 ${perfect ? 'flutter' : ''}`} mood={perfect ? 'wow' : 'happy'} />
+        <Mascot
+          className={`h-7 w-7 ${perfect ? 'flutter' : ''}`}
+          mood={perfect ? 'wow' : 'happy'}
+        />
         Snip #{day.n} · {foldName(day.target.k)}
       </div>
 
@@ -67,33 +84,61 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       <div className="mt-3 text-center">
         <p className="relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums">
           <Count value={shown} duration={900} stagger={80} />
-          <span className="absolute left-full top-1 pl-1 text-3xl font-extrabold">%</span>
+          <span className="absolute left-full top-1 pl-1 text-3xl font-extrabold">
+            %
+          </span>
         </p>
         <p className="mt-2 text-sm">
           <span className="font-bold">{verdictFor(play.best)}</span>
-          <span className="text-[var(--ink-dim)]"> · better than {percentBeaten(hist, play.best)}% of players</span>
+          <span className="text-[var(--ink-dim)]">
+            {' '}
+            · better than {percentBeaten(hist, play.best)}% of players
+          </span>
         </p>
+        {best && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-2)] px-3 py-1 text-sm font-semibold tabular-nums">
+            <Scissors size={14} weight="fill" aria-hidden /> {countSnips(best)}{' '}
+            snips
+            <span className="font-normal text-[var(--ink-dim)]">
+              · {parLabel(countSnips(best), parOf(day.target))}
+            </span>
+          </p>
+        )}
       </div>
 
       {/* hero: your cut-out on the mat; the target rides its corner as a satellite */}
       <section className="relative mt-6 mr-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat">
         {best && (
-          <Compare target={day.target} player={best} className={`aspect-square h-full max-h-[290px] min-h-0 ${perfect ? 'flutter' : ''}`} />
+          <Compare
+            target={day.target}
+            player={best}
+            className={`aspect-square h-full max-h-[290px] min-h-0 ${perfect ? 'flutter' : ''}`}
+          />
         )}
-        <p className="absolute bottom-3 left-4 text-xs font-semibold text-[var(--ink-dim)]">You</p>
+        <p className="absolute bottom-3 left-4 text-xs font-semibold text-[var(--ink-dim)]">
+          You
+        </p>
         {!perfect && (
           <p className="absolute bottom-3 right-4 flex gap-3 text-[11px] text-[var(--ink-dim)]">
             <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[var(--accent)]" /> extra cut
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[var(--accent)]" />{' '}
+              extra cut
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[var(--miss)] bg-[repeating-linear-gradient(45deg,var(--miss)_0_1.5px,transparent_1.5px_4px)]" /> missed
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[var(--miss)] bg-[repeating-linear-gradient(45deg,var(--miss)_0_1.5px,transparent_1.5px_4px)]" />{' '}
+              missed
             </span>
           </p>
         )}
         <figure className="absolute -right-3 -top-5 flex w-[84px] flex-col items-center rounded-2xl px-2 pb-1.5 pt-2 mat ring-4 ring-[var(--bg)] shadow-[0_8px_24px_rgb(0_0_0/0.22)]">
-          <FlakeView flake={day.target} className="h-14 w-14" label="Today's target" />
-          <figcaption className="mt-0.5 text-[11px] font-semibold text-[var(--ink-dim)]">Target</figcaption>
+          <FlakeView
+            flake={day.target}
+            className="h-14 w-14"
+            label="Today's target"
+          />
+          <figcaption className="mt-0.5 text-[11px] font-semibold text-[var(--ink-dim)]">
+            Target
+          </figcaption>
         </figure>
       </section>
 
@@ -101,14 +146,30 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       <dl className="mt-4 flex items-center justify-center gap-4 text-sm">
         <div className="flex items-center gap-1.5">
           <dt className="sr-only">Time</dt>
-          <Timer size={16} weight="fill" className="text-[var(--ink-dim)]" aria-hidden />
-          <dd className="font-bold tabular-nums">{seconds === null ? '—' : formatTime(seconds)}</dd>
-          {seconds !== null && <dd className="text-[var(--ink-dim)]">faster than {percentFaster(times, seconds)}%</dd>}
+          <Timer
+            size={16}
+            weight="fill"
+            className="text-[var(--ink-dim)]"
+            aria-hidden
+          />
+          <dd className="font-bold tabular-nums">
+            {seconds === null ? '—' : formatTime(seconds)}
+          </dd>
+          {seconds !== null && (
+            <dd className="text-[var(--ink-dim)]">
+              faster than {percentFaster(times, seconds)}%
+            </dd>
+          )}
         </div>
         <span className="h-4 w-px bg-[var(--ink-dim)] opacity-40" aria-hidden />
         <div className="flex items-center gap-1.5">
           <dt className="sr-only">Streak</dt>
-          <Flame size={16} weight="fill" className="text-[var(--accent)]" aria-hidden />
+          <Flame
+            size={16}
+            weight="fill"
+            className="text-[var(--accent)]"
+            aria-hidden
+          />
           <dd className="font-bold tabular-nums">{streak}</dd>
           <dd className="text-[var(--ink-dim)]">{rankFor(streak)}</dd>
         </div>

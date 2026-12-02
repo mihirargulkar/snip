@@ -119,3 +119,11 @@ export function verdictFor(score: number): string {
   if (score >= 50) return 'Getting there';
   return 'Back to the fold';
 }
+
+/** Snips against par, golf-style: "−1 ⛳", "par ⛳", "+2". */
+export function parLabel(snips: number, par: number): string {
+  const d = snips - par;
+  if (d < 0) return `−${-d} ⛳`;
+  if (d === 0) return 'par ⛳';
+  return `+${d}`;
+}

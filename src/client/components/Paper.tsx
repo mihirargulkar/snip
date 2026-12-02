@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type PointerEvent } from 'react';
 import { GraphPaper } from './FlakeView';
-import { CLOSE_RADIUS, hitCorner, type CornerRef } from '../../shared/cut';
+import { snip } from '../../shared/scissors';
 import {
   COORD_LIMIT,
   foldEdges,
@@ -12,36 +12,67 @@ import {
 
 type Props = {
   k: FoldK;
+  /** Pieces already snipped away. */
   cuts: Pt[][];
-  /** Corners of the outlines behind each cut (dots you can drag). */
-  corners: Pt[][];
-  /** A closed outline waiting for the player to pick the side to keep. */
-  closing: Pt[] | null;
-  /** Corners tapped so far for the cut in progress. */
-  draft: Pt[];
-  onCorner: (p: Pt) => void;
-  /** Drag an existing corner (of the outline in progress or a snipped cut) to adjust it. */
-  onMoveCorner: (ref: CornerRef, p: Pt) => void;
+  /** The scissors' path for the cut in progress (first point on an edge). */
+  path: Pt[];
+  /** A finished cut's two pieces, waiting for the player to tap the one to keep. */
+  split: [Pt[], Pt[]] | null;
+  onTap: (p: Pt) => void;
   disabled: boolean;
-  /** Bump to play the snip sparkle at the last cut's first corner. */
+  /** Bump to play the snip sparkle where the last piece fell away. */
   snipKey?: number;
+  /** Show this piece of a split as kept even without a pointer over it (the tutorial). */
+  keepHint?: 0 | 1;
 };
 
 const PAD = 0.16;
 const pointsOf = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
 const clamp = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
 
-/** The folded paper. Tap corners to outline a piece; the tinted area falls away when you snip. */
+/** A small pair of scissors pointing along `deg`, drawn at the scissor tip. */
+const Scissors = ({ at, deg, size }: { at: Pt; deg: number; size: number }) => (
+  <g
+    transform={`translate(${at[0]} ${at[1]}) rotate(${deg}) scale(${size})`}
+    pointerEvents="none"
+  >
+    <g stroke="#121213" strokeWidth="0.09" strokeLinecap="round" fill="none">
+      <path d="M0 0 L-0.9 -0.32" />
+      <path d="M0 0 L-0.9 0.32" />
+    </g>
+    <circle
+      cx="-1.12"
+      cy="-0.4"
+      r="0.24"
+      fill="none"
+      stroke="var(--accent)"
+      strokeWidth="0.11"
+    />
+    <circle
+      cx="-1.12"
+      cy="0.4"
+      r="0.24"
+      fill="none"
+      stroke="var(--accent)"
+      strokeWidth="0.11"
+    />
+    <circle cx="-0.55" cy="0" r="0.07" fill="var(--accent)" />
+  </g>
+);
+
+/**
+ * The folded paper, cut with scissors: start on an edge, tap or drag to the next grid point for each
+ * straight snip, and the cut ends when the scissors reach an edge. Then tap the piece to keep.
+ */
 export const Paper = ({
   k,
   cuts,
-  corners,
-  closing,
-  draft,
-  onCorner,
-  onMoveCorner,
+  path,
+  split,
+  onTap,
   disabled,
   snipKey = 0,
+  keepHint,
 }: Props) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
@@ -57,7 +88,7 @@ export const Paper = ({
   // SVG y runs down; the inner group flips to math coords (y up)
   const viewBox = `${minX} ${-maxY} ${maxX - minX} ${maxY - minY}`;
   const unit = Math.max(maxX - minX, maxY - minY); // scale marks to the view
-  const dot = unit * 0.018;
+  const dot = unit * 0.016;
 
   const toMath = (e: PointerEvent): Pt | null => {
     const ctm = svgRef.current?.getScreenCTM();
@@ -66,64 +97,42 @@ export const Paper = ({
     return [clamp(p.x), clamp(-p.y)];
   };
 
-  // Press on an existing corner to drag it; a press that doesn't move is a tap.
-  const drag = useRef<{ ref: CornerRef; start: Pt; moved: boolean } | null>(
-    null
-  );
-
-  const down = (e: PointerEvent<SVGSVGElement>) => {
-    if (disabled) return;
-    const p = toMath(e);
-    const ref = p && !closing && hitCorner(corners, draft, p, unit * 0.045);
-    if (!p || !ref) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { ref, start: p, moved: false };
-  };
-
-  const move = (e: PointerEvent<SVGSVGElement>) => {
-    const p = toMath(e);
-    setHover(p);
-    const d = drag.current;
-    if (!d || !p) return;
-    if (
-      !d.moved &&
-      Math.hypot(p[0] - d.start[0], p[1] - d.start[1]) < unit * 0.012
-    )
-      return;
-    d.moved = true;
-    onMoveCorner(d.ref, p);
-  };
-
+  // a press and its release make one snip, so you can tap a point or drag the scissors to it
   const up = (e: PointerEvent<SVGSVGElement>) => {
     if (disabled) return;
     const p = toMath(e);
-    const d = drag.current;
-    drag.current = null;
-    if (!p) return;
-    if (d) {
-      // a tap on the outline's first dot closes it (at the dot: the ring is wider than the close
-      // radius, so passing the raw tap could add a stray corner instead); other corner taps do nothing
-      const first = draft[0];
-      if (!d.moved && d.ref.cut === null && d.ref.index === 0 && first)
-        onCorner(first);
-      return;
-    }
-    onCorner(p);
+    if (p) onTap(p);
   };
 
-  const first = draft[0];
-  const last = draft[draft.length - 1];
-  const canClose = draft.length >= 3;
-  const nearFirst = !!(
-    first &&
-    hover &&
-    canClose &&
-    Math.hypot(hover[0] - first[0], hover[1] - first[1]) <= CLOSE_RADIUS
-  );
+  // where the next tap would put the scissors (snapped), for the preview
+  const next = !split && hover && !disabled ? snip(path, hover, k) : null;
+  const target =
+    next && next.path !== path ? next.path[next.path.length - 1] : null;
+  const tip = path[path.length - 1];
+  const prev = path[path.length - 2];
+  const dirFrom =
+    target && tip ? [tip, target] : prev && tip ? [prev, tip] : null;
+  const tipDeg = dirFrom
+    ? (Math.atan2(
+        dirFrom[1]![1] - dirFrom[0]![1],
+        dirFrom[1]![0] - dirFrom[0]![0]
+      ) *
+        180) /
+      Math.PI
+    : 0;
+  const keeping =
+    (split && hover
+      ? pointInPolygon(hover, split[0])
+        ? 0
+        : pointInPolygon(hover, split[1])
+          ? 1
+          : null
+      : null) ?? (split ? (keepHint ?? null) : null);
+
   const edges = foldEdges(k);
   const cx = wedge.reduce((t, p) => t + p[0], 0) / wedge.length;
   const cy = wedge.reduce((t, p) => t + p[1], 0) / wedge.length;
-  const lastCut = corners[corners.length - 1];
+  const lastCut = cuts[cuts.length - 1];
 
   return (
     <svg
@@ -131,13 +140,11 @@ export const Paper = ({
       viewBox={viewBox}
       className="h-full w-full touch-none select-none"
       style={{ cursor: disabled ? 'not-allowed' : 'crosshair' }}
-      onPointerDown={down}
       onPointerUp={up}
-      onPointerMove={move}
+      onPointerMove={(e) => setHover(toMath(e))}
       onPointerLeave={() => setHover(null)}
-      onPointerCancel={() => (drag.current = null)}
       role="application"
-      aria-label="Folded paper. Tap corners to outline a piece to cut out, then tap the first corner to snip. Drag any corner to adjust it."
+      aria-label="Folded paper. Tap an edge to start the scissors, tap grid points to snip straight lines, and reach an edge to finish the cut. Then tap the piece to keep."
     >
       <defs>
         <GraphPaper id={`gp${id}`} />
@@ -162,9 +169,6 @@ export const Paper = ({
             />
           ))}
         </mask>
-        <clipPath id={`fc${id}`} clipPathUnits="userSpaceOnUse">
-          <polygon points={pointsOf(wedge)} />
-        </clipPath>
       </defs>
       {/* FOLD labels sit on the mat just outside each fold edge (unflipped, so the text reads) */}
       {edges.map(([p, q], i) => {
@@ -203,9 +207,8 @@ export const Paper = ({
           mask={`url(#m${id})`}
           className="paper-shadow"
         />
-        {/* the fold side: a soft band inside the paper, then the fold line itself.
-            Everything you cut mirrors across these; this is the side the paper opens along. */}
-        <g clipPath={`url(#fc${id})`} pointerEvents="none">
+        {/* the fold side: a soft band inside the paper, then the fold line itself */}
+        <g clipPath={`url(#w${id})`} pointerEvents="none">
           {edges.map(([p, q], i) => (
             <line
               key={i}
@@ -238,34 +241,49 @@ export const Paper = ({
             />
           ))}
         </g>
-        {/* the cut in progress: the tinted part is what falls away */}
-        {draft.length >= 2 && (
-          <polygon
-            points={pointsOf(hover && !nearFirst ? [...draft, hover] : draft)}
-            fill="var(--accent)"
-            fillOpacity="0.22"
-            stroke="none"
-            pointerEvents="none"
-          />
+
+        {/* a finished cut: the piece under your finger is the one you'd keep; the other dims */}
+        {split && (
+          <g clipPath={`url(#w${id})`} pointerEvents="none">
+            {split.map((piece, i) => (
+              <polygon
+                key={i}
+                points={pointsOf(piece)}
+                fill={keeping === null ? 'var(--accent)' : '#000'}
+                fillOpacity={
+                  keeping === null
+                    ? i === 0
+                      ? 0.1
+                      : 0.04
+                    : keeping === i
+                      ? 0
+                      : 0.42
+                }
+              />
+            ))}
+          </g>
         )}
-        {draft.length >= 1 && (
+
+        {/* the scissors' path so far */}
+        {path.length >= 2 && (
           <polyline
-            points={pointsOf(draft)}
+            points={pointsOf(path)}
             fill="none"
             stroke="var(--accent)"
-            strokeWidth="2"
+            strokeWidth="2.5"
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
             strokeLinecap="round"
             pointerEvents="none"
           />
         )}
-        {last && hover && (
+        {/* the next snip, previewed from the tip to the snapped grid point */}
+        {tip && target && (
           <line
-            x1={last[0]}
-            y1={last[1]}
-            x2={nearFirst && first ? first[0] : hover[0]}
-            y2={nearFirst && first ? first[1] : hover[1]}
+            x1={tip[0]}
+            y1={tip[1]}
+            x2={target[0]}
+            y2={target[1]}
             stroke="var(--accent)"
             strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"
@@ -274,75 +292,31 @@ export const Paper = ({
             pointerEvents="none"
           />
         )}
-        {/* a closed outline: preview which side falls away (dimmed) from where the pointer is */}
-        {closing && (
-          <g pointerEvents="none">
-            <g clipPath={`url(#w${id})`}>
-              {hover && pointInPolygon(hover, closing) ? (
-                <path
-                  d={`M ${minX} ${minY} H ${maxX} V ${maxY} H ${minX} Z M ${pointsOf(closing).replaceAll(' ', ' L ')} Z`}
-                  fill="#000"
-                  fillOpacity="0.38"
-                  fillRule="evenodd"
-                />
-              ) : (
-                <polygon
-                  points={pointsOf(closing)}
-                  fill="#000"
-                  fillOpacity={hover ? 0.38 : 0}
-                />
-              )}
-            </g>
-            {/* the closed outline stays solid so it's clear what you're choosing a side of */}
-            <polygon
-              points={pointsOf(closing)}
-              fill="var(--accent)"
-              fillOpacity="0.14"
-              stroke="var(--accent)"
-              strokeWidth="2.5"
-              vectorEffect="non-scaling-stroke"
-              strokeLinejoin="round"
-            />
-          </g>
+        {target && (
+          <circle
+            cx={target[0]}
+            cy={target[1]}
+            r={dot * 1.15}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={dot * 0.35}
+            pointerEvents="none"
+          />
         )}
-        {/* snipped cuts keep their corners: drag one to adjust the cut */}
-        {corners.map((c, ci) =>
-          c.map((p, i) => (
-            <circle
-              key={`${ci}-${i}`}
-              cx={p[0]}
-              cy={p[1]}
-              r={dot * 0.85}
-              fill="var(--paper)"
-              stroke="var(--accent)"
-              strokeWidth={dot * 0.45}
-              pointerEvents="none"
-            />
-          ))
-        )}
-        {draft.map((p, i) => (
+        {path.map((p, i) => (
           <circle
             key={i}
             cx={p[0]}
             cy={p[1]}
-            r={i === 0 ? dot * 1.4 : dot}
+            r={i === 0 ? dot * 1.1 : dot * 0.8}
             fill="var(--accent)"
-            stroke="#0e1a2b"
-            strokeWidth={dot * 0.35}
+            stroke="#121213"
+            strokeWidth={dot * 0.3}
             pointerEvents="none"
           />
         ))}
-        {first && canClose && (
-          <circle
-            cx={first[0]}
-            cy={first[1]}
-            r={dot * 2.6}
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth={dot * 0.4}
-            className="pulse-ring"
-            pointerEvents="none"
-          />
+        {tip && !split && (
+          <Scissors at={tip} deg={tipDeg} size={unit * 0.075} />
         )}
 
         {snipKey > 0 && lastCut?.[0] && (

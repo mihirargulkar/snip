@@ -18,7 +18,7 @@ import { FlakeView } from '../components/FlakeView';
 import { Paper } from '../components/Paper';
 import { FoldHint } from '../components/Tutorial';
 import { foldSeen, markFoldSeen } from '../foldsSeen';
-import { useCutTool } from '../hooks';
+import { useScissors } from '../hooks';
 
 type Props = {
   state: StateResponse;
@@ -27,6 +27,8 @@ type Props = {
   onSubmitted: (id: string) => void;
 };
 
+/** Make your own isn't a puzzle: a roomy snip budget. */
+const FREE_SNIPS = 24;
 const FOLDS: FoldK[] = [1, 'chain', 2, 4, 6];
 const CHIP: Record<string, string> = {
   1: 'Half',
@@ -46,7 +48,7 @@ export const FreeCutScreen = ({
 }: Props) => {
   const { me, day } = state;
   const [k, setK] = useState<FoldK>(1);
-  const tool = useCutTool(k, MAX_CUTS);
+  const tool = useScissors(k, MAX_CUTS, FREE_SNIPS);
   const cuts = tool.cuts;
   const [busy, setBusy] = useState(false);
   const submitted = !!me?.submittedFlakeId;
@@ -81,7 +83,7 @@ export const FreeCutScreen = ({
   };
 
   const live: Flake = { k, cuts };
-  const drafting = tool.draft.length > 0;
+  const drafting = tool.path.length > 0;
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
@@ -136,11 +138,9 @@ export const FreeCutScreen = ({
           <Paper
             k={k}
             cuts={cuts}
-            corners={tool.corners}
-            closing={tool.closing}
-            draft={tool.draft}
-            onCorner={tool.onCorner}
-            onMoveCorner={tool.move}
+            path={tool.path}
+            split={tool.split}
+            onTap={tool.onTap}
             disabled={false}
             snipKey={tool.snipKey}
           />
@@ -161,51 +161,29 @@ export const FreeCutScreen = ({
       </main>
 
       <p className="mb-2 flex items-center justify-center gap-1 text-sm font-semibold tabular-nums">
-        <Scissors size={16} weight="fill" aria-hidden /> {cuts.length}/
-        {MAX_CUTS} cuts
+        <Scissors size={16} weight="fill" aria-hidden /> {tool.used} snips
         <span className="font-normal text-[var(--ink-dim)]">
           {' '}
           ·{' '}
-          {tool.closing
-            ? 'tap the side to keep'
+          {tool.split
+            ? 'tap the piece to keep'
             : drafting
-              ? 'tap the first dot to close'
-              : 'tap corners to draw an outline'}
+              ? 'reach an edge to finish'
+              : 'tap an edge to start cutting'}
         </span>
       </p>
       <nav className="flex gap-2">
         <button
           className="btn btn-ghost"
-          disabled={!cuts.length && !drafting && !tool.closing}
+          disabled={!cuts.length && !drafting}
           onClick={tool.undo}
           aria-label="Undo"
         >
           <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
         </button>
-        {tool.closing ? (
-          <>
-            <button
-              className="btn btn-ghost flex-1 whitespace-nowrap !px-3"
-              onClick={() => tool.keep('in')}
-            >
-              Keep inside
-            </button>
-            <button
-              className="btn btn-ghost flex-1 whitespace-nowrap !px-3"
-              onClick={() => tool.keep('out')}
-            >
-              Keep outside
-            </button>
-          </>
-        ) : drafting ? (
-          <button
-            className="btn btn-primary flex-1"
-            disabled={tool.draft.length < 3}
-            onClick={tool.snip}
-          >
-            <span className="inline-flex items-center gap-1">
-              <Scissors size={16} weight="fill" aria-hidden /> Done
-            </span>
+        {tool.split || drafting ? (
+          <button className="btn btn-ghost flex-1" onClick={tool.cancel}>
+            Cancel this cut
           </button>
         ) : (
           <button

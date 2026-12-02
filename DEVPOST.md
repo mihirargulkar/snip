@@ -34,10 +34,11 @@ Everyone has folded a piece of paper, made a few snips, and unfolded it to see w
 
 Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, sometimes paper dolls or a snowflake. You get the paper **folded**, so the puzzle is working out what to cut on the folded half to get that shape when it opens.
 
-- **Draw and keep.** Tap corners to outline a shape on folded graph paper. The fold edge is highlighted, and the grid lets you count squares. Tap the first dot to close it, then tap the side to keep. The other side is snipped away.
+- **Cut with scissors.** Tap an edge or the fold to start, then tap grid points on the folded graph paper: each is one straight snip, Zip-style. Back up by tapping your previous point. When the scissors reach an edge the paper splits; tap the piece to keep and the other falls away. Cutting into a fold makes a hole when it unfolds.
+- **Snips are the challenge.** Every puzzle has a **par**, the snips its own cut-out takes. You get par + 3, and finishing at or under par earns ⛳ (the server recounts snips from your shape).
 - **Unfold.** The paper opens with a quick animation. No score yet: you judge it by eye, refold and adjust. You get 3 unfolds, and your best counts.
 - **Lock it in** to see your result: a big score with a verdict ("Clean cut", "So close"…), your cut-out laid over the target (orange where you cut too much, blue hatching where you missed), your solve time and how many players you were faster than, and your streak.
-- **Share** posts a spoiler-free result comment for you, for example `✂️ Snip #12 · 94% · ⏱ 1:23 · ✂️ · 👁`.
+- **Share** posts a spoiler-free result comment for you, for example `✂️ Snip #12 · 94% · ⏱ 1:23 · ✂ 7 snips · par ⛳ · 👁`.
 - **Make your own.** After playing, cut your own design on any of 5 folds (half, accordion, quarter, eighth, snowflake) and share it to that day's gallery. Players upvote, moderators approve, and **the top-voted approved cut-out becomes tomorrow's puzzle**, credited to its maker, who gets a "Snip of the Day ✂" flair. Every community puzzle is solvable, because the maker's own cuts are the answer.
 - **New players** get a three-card walkthrough drawn with the real paper. The first time they meet a new fold, a one-card explainer shows how it unfolds.
 
@@ -53,14 +54,14 @@ Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, sometimes
 
 - **Devvit Web**: a React 19 + Tailwind client inside the post, a Hono server, Redis storage, and a daily scheduler task.
 - **Folding model** (`src/shared/geometry.ts`). Each fold is a symmetry group: a mirror, mirrors repeating along a strip, or 2k mirrored wedges around the center. A cut is a polygon on the folded wedge. A point of the unfolded sheet is cut if, folded back onto the wedge, it lands inside a cut.
-- **Draw-and-keep tool** (`src/shared/cut.ts`). "Keep inside" becomes a *keyhole* polygon: a frame around the paper with your outline as a hole, joined by a zero-width bridge. That way, keeping a shape and cutting a hole share one data format, and scoring, validation and the server didn't change. Corners drawn near a fold snap just past it, so shapes join cleanly across the fold.
+- **Scissors** (`src/shared/scissors.ts`). A cut is a path of grid-snapped straight snips from one edge of the folded paper to another; the path splits the paper into two pieces by walking the paper's edge each way, and the piece you don't keep becomes the cut. A cut-out's snip count (par) is the number of its edges that run through the paper. Daily puzzles are authored with `src/shared/cut.ts`: "Keep inside" becomes a *keyhole* polygon: a frame around the paper with your outline as a hole, joined by a zero-width bridge. That way, keeping a shape and cutting a hole share one data format, and scoring, validation and the server didn't change. Corners drawn near a fold snap just past it, so shapes join cleanly across the fold.
 - **Fair scoring** (`src/shared/score.ts`). Both cut-outs are rasterized at 160×160. The player's cut-out is slid (up to a quarter of the paper) to its best alignment with the target, so the right shape a little off-center isn't punished. The score is the overlap of the shape that matters: the object for a silhouette, the holes for a snowflake. 95% overlap scores 100. The **server scores every unfold itself** and keeps the solve clock.
 - **Rendering** is all vector SVG: graph-paper patterns, mask-based cut-outs, and an unfold animation that fans the mirrored copies and then settles into one seamless sheet. The result comparison is drawn with SVG masks too, so it's crisp at any size. Light and dark themes follow the device.
 - **57 unit tests** cover the geometry, the cut tool, scoring and the game rules. We also ran a hands-on QA pass and an independent code review before submitting.
 
 ### Challenges we ran into
 
-- **Making it simple.** The first version had you lasso the piece to throw away, freehand. Playtesters found it confusing and wobbly. It went through tap-the-corners straight edges to the final **draw the shape, then choose the side to keep**, which is how people actually think about cutting.
+- **Making cutting feel like cutting.** We went from a freehand lasso, to tap-the-corners outlines, to draw-and-keep, and product testing still said it wasn't intuitive. The final tool behaves like real scissors: start at an edge, snip straight lines to grid points, finish at an edge, keep a piece. Counting those snips against par gave the puzzle its challenge.
 - **Fair grading.** Early scoring punished a correct shape drawn slightly off-center, or slightly too big, with very low scores. Aligning first and then measuring overlap of the shape that matters made scores match what your eye says.
 - **Paper that looks like paper.** Mirrored copies anti-alias into hairline seams at small sizes. Fixing it meant snapping fold-side corners past the fold, and drawing the result comparison as vector masks instead of pixels.
 - **An animation race**: in a background tab, the unfold could freeze halfway, because a timer and an animation frame finished in the wrong order.

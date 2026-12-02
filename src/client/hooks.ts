@@ -1,88 +1,90 @@
 import { useState } from 'react';
 import { showToast } from '@devvit/web/client';
-import { addCorner, closeDraft, moveCorner, outlineToCut, type CornerRef, type Outline } from '../shared/cut';
+import { countSnips, GRID, pieces, snip, unsnip } from '../shared/scissors';
 import { pointInPolygon, type FoldK, type Pt } from '../shared/geometry';
 
 /**
- * Cut-editing state shared by the daily and free-cut screens. You draw an outline (draft), close it
- * (closing), then pick the side to keep; each kept outline becomes one cut.
+ * Scissors state shared by the daily and free-cut screens. The scissors' path grows one straight
+ * snip per tap; reaching an edge splits the paper (split), and tapping a piece keeps it, so the
+ * other piece becomes a cut. `budget` caps the straight snips across all cuts.
  */
-// ponytail: outlines live only in memory; a reload starts the paper fresh (unfolds already used still count)
-export function useCutTool(k: FoldK, maxCuts: number) {
-  const [outlines, setOutlines] = useState<Outline[]>([]);
-  const [draft, setDraft] = useState<Pt[]>([]);
-  const [closing, setClosing] = useState<Pt[] | null>(null);
+// ponytail: cuts live only in memory; a reload starts the paper fresh (unfolds already used still count)
+export function useScissors(k: FoldK, maxCuts: number, budget: number) {
+  const [cuts, setCuts] = useState<Pt[][]>([]);
+  const [path, setPath] = useState<Pt[]>([]);
+  const [split, setSplit] = useState<[Pt[], Pt[]] | null>(null);
   const [snipKey, setSnipKey] = useState(0);
 
-  const keep = (side: Outline['keep']) => {
-    if (!closing) return;
-    setOutlines((os) => [...os, { pts: closing, keep: side }]);
-    setClosing(null);
-    setSnipKey(Date.now());
-  };
+  const done = cuts.reduce((n, c) => n + countSnips({ k, cuts: [c] }), 0);
+  const used = done + Math.max(0, path.length - 1);
 
-  const close = (c: Pt[]) => {
-    setClosing(c);
-    setDraft([]);
-  };
-
-  const onCorner = (p: Pt) => {
-    if (closing) return keep(pointInPolygon(p, closing) ? 'in' : 'out');
-    if (outlines.length >= maxCuts) {
+  const onTap = (p: Pt) => {
+    if (split) {
+      const keep = pointInPolygon(p, split[0])
+        ? 0
+        : pointInPolygon(p, split[1])
+          ? 1
+          : null;
+      if (keep === null) return;
+      setCuts([...cuts, split[keep === 0 ? 1 : 0]]); // the piece you don't keep falls away
+      setPath([]);
+      setSplit(null);
+      setSnipKey(Date.now());
+      return;
+    }
+    if (path.length === 0 && cuts.length >= maxCuts) {
       showToast(`${maxCuts} cuts max: undo one first`);
       return;
     }
-    const r = addCorner(draft, p);
-    if (r.closed) close(r.closed);
-    else setDraft(r.draft);
+    // back up: tapping the point before the tip un-snips the last stroke (like retracing in Zip)
+    const before = path[path.length - 2];
+    if (before && Math.hypot(p[0] - before[0], p[1] - before[1]) < GRID / 2) {
+      setPath(unsnip(path));
+      return;
+    }
+    if (path.length > 0 && used >= budget) {
+      showToast(`Out of snips (${budget}). Undo one to change your cut`);
+      return;
+    }
+    const r = snip(path, p, k);
+    if (r.path === path) return;
+    if (!r.done) return setPath(r.path);
+    const pair = pieces(r.path, k);
+    if (!pair) {
+      showToast('That cut doesn’t separate any paper. Snip into the paper');
+      return;
+    }
+    setPath(r.path);
+    setSplit(pair);
   };
 
-  const snip = () => {
-    const c = closeDraft(draft);
-    if (c) close(c);
-    else showToast('Tap at least 3 corners to draw an outline');
-  };
-
-  const move = (ref: CornerRef, p: Pt) => {
-    const next = moveCorner(
-      outlines.map((o) => o.pts),
-      draft,
-      ref,
-      p
-    );
-    setOutlines(outlines.map((o, i) => ({ ...o, pts: next.cuts[i] ?? o.pts })));
-    setDraft(next.draft);
-  };
-
-  /** Step back: reopen a closed outline, else drop the last corner, else the last cut. */
+  /** Step back: re-open a finished cut, else un-snip the last stroke, else undo the last cut. */
   const undo = () => {
-    if (closing) {
-      setDraft(closing);
-      setClosing(null);
-    } else if (draft.length) setDraft(draft.slice(0, -1));
-    else setOutlines(outlines.slice(0, -1));
+    if (split) {
+      setSplit(null);
+      setPath(unsnip(path));
+    } else if (path.length) setPath(unsnip(path));
+    else setCuts(cuts.slice(0, -1));
   };
 
   const reset = () => {
-    setOutlines([]);
-    setDraft([]);
-    setClosing(null);
+    setCuts([]);
+    setPath([]);
+    setSplit(null);
   };
 
   return {
-    cuts: outlines.map((o) => outlineToCut(o, k)),
-    corners: outlines.map((o) => o.pts),
-    draft,
-    closing,
+    cuts,
+    path,
+    split,
+    used,
+    budget,
     snipKey,
-    onCorner,
-    keep,
-    move,
-    snip,
+    onTap,
     undo,
     cancel: () => {
-      setDraft([]);
-      setClosing(null);
+      setPath([]);
+      setSplit(null);
     },
     reset,
   };

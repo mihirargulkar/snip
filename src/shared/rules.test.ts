@@ -18,6 +18,7 @@ import {
   solveSeconds,
   timeBucket,
   verdictFor,
+  parLabel,
 } from './rules.ts';
 
 const f: Flake = { k: 6, cuts: [[[0, 0], [0.5, 0], [0.5, 0.2]]] };
@@ -146,4 +147,10 @@ test('a solve faster than a human could manage records no time', () => {
   const base = { unfolds: [100], best: 100, finished: true, flakes: [f] };
   assert.equal(solveSeconds({ ...base, startedAt: 0, finishedAt: 2_000 }), null);
   assert.equal(solveSeconds({ ...base, startedAt: 0, finishedAt: 5_000 }), 5);
+});
+
+test('parLabel reads like golf', () => {
+  assert.equal(parLabel(6, 7), '−1 ⛳');
+  assert.equal(parLabel(7, 7), 'par ⛳');
+  assert.equal(parLabel(9, 7), '+2');
 });
