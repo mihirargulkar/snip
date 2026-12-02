@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { GraphPaper } from './FlakeView';
 import { snip } from '../../shared/scissors';
 import {
@@ -30,35 +30,72 @@ const PAD = 0.16;
 const pointsOf = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
 const clamp = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
 
-/** A small pair of scissors pointing along `deg`, drawn at the scissor tip. */
-const Scissors = ({ at, deg, size }: { at: Pt; deg: number; size: number }) => (
-  <g
-    transform={`translate(${at[0]} ${at[1]}) rotate(${deg}) scale(${size})`}
-    pointerEvents="none"
-  >
-    <g stroke="#121213" strokeWidth="0.09" strokeLinecap="round" fill="none">
-      <path d="M0 0 L-0.9 -0.32" />
-      <path d="M0 0 L-0.9 0.32" />
-    </g>
-    <circle
-      cx="-1.12"
-      cy="-0.4"
-      r="0.24"
-      fill="none"
-      stroke="var(--accent)"
-      strokeWidth="0.11"
+/** One blade and its finger ring, pivoting at the origin; the tip points along +x. */
+const Blade = ({ open, flip }: { open: number; flip?: boolean }) => (
+  <g transform={`${flip ? 'scale(1,-1) ' : ''}rotate(${open / 2})`}>
+    <path d="M -0.1 -0.015 L 1 0 L 0.97 0.065 L -0.06 0.115 Z" fill="#2a2b2e" />
+    <path
+      d="M -0.02 -0.02 L -0.4 -0.26"
+      stroke="#2a2b2e"
+      strokeWidth="0.1"
+      strokeLinecap="round"
     />
     <circle
-      cx="-1.12"
-      cy="0.4"
-      r="0.24"
-      fill="none"
+      cx="-0.6"
+      cy="-0.36"
+      r="0.21"
+      fill="var(--paper)"
+      fillOpacity="0.5"
       stroke="var(--accent)"
-      strokeWidth="0.11"
+      strokeWidth="0.1"
     />
-    <circle cx="-0.55" cy="0" r="0.07" fill="var(--accent)" />
   </g>
 );
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Scissors whose blades meet at `at`, facing `deg`, opened `open` degrees. Turning is eased and always
+ * takes the short way round.
+ */
+const Scissors = ({
+  at,
+  deg,
+  open,
+  size,
+}: {
+  at: Pt;
+  deg: number;
+  open: number;
+  size: number;
+}) => {
+  const [shown, setShown] = useState(deg);
+  let d = deg;
+  while (d - shown > 180) d -= 360;
+  while (d - shown < -180) d += 360;
+  if (d !== shown) setShown(d);
+  return (
+    <g transform={`translate(${at[0]} ${at[1]})`} pointerEvents="none">
+      <g
+        style={{
+          transform: `rotate(${shown}deg) scale(${size})`,
+          transition: reducedMotion() ? undefined : 'transform 160ms ease-out',
+        }}
+      >
+        <g transform="translate(-0.92 0)">
+          <Blade open={open} />
+          <Blade open={open} flip />
+          <circle r="0.07" fill="#f3f2ef" stroke="#2a2b2e" strokeWidth="0.03" />
+        </g>
+      </g>
+    </g>
+  );
+};
+
+/** How long the scissors take to travel one snip. */
+const GLIDE_MS = 300;
 
 /**
  * The folded paper, cut with scissors: start on an edge, tap or drag to the next grid point for each
@@ -77,6 +114,43 @@ export const Paper = ({
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<Pt | null>(null);
+
+  // each new snip: the scissors travel from the old tip to the new point, chomping, line drawing in
+  const [seen, setSeen] = useState(path.length);
+  const [glide, setGlide] = useState<{ from: Pt; to: Pt } | null>(null);
+  const [t, setT] = useState(1);
+  if (path.length !== seen) {
+    const grew =
+      path.length === seen + 1 && path.length >= 2 && !reducedMotion();
+    setSeen(path.length);
+    setGlide(
+      grew ? { from: path[path.length - 2]!, to: path[path.length - 1]! } : null
+    );
+    setT(grew ? 0 : 1);
+  }
+  useEffect(() => {
+    if (!glide) return;
+    let raf = 0,
+      t0 = 0;
+    const tick = (now: number) => {
+      t0 ||= now;
+      const k = Math.min(1, (now - t0) / GLIDE_MS);
+      setT(k);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [glide]);
+  const gliding = !!glide && t < 1;
+  const e = 1 - (1 - t) ** 3;
+  const tipNow: Pt | undefined =
+    gliding && glide
+      ? [
+          glide.from[0] + (glide.to[0] - glide.from[0]) * e,
+          glide.from[1] + (glide.to[1] - glide.from[1]) * e,
+        ]
+      : path[path.length - 1];
+  const drawn = gliding && tipNow ? [...path.slice(0, -1), tipNow] : path;
 
   const wedge = wedgePolygon(k);
   const xs = wedge.map((p) => p[0]),
@@ -111,7 +185,13 @@ export const Paper = ({
   const tip = path[path.length - 1];
   const prev = path[path.length - 2];
   const dirFrom =
-    target && tip ? [tip, target] : prev && tip ? [prev, tip] : null;
+    gliding && glide
+      ? [glide.from, glide.to]
+      : target && tip
+        ? [tip, target]
+        : prev && tip
+          ? [prev, tip]
+          : null;
   const tipDeg = dirFrom
     ? (Math.atan2(
         dirFrom[1]![1] - dirFrom[0]![1],
@@ -161,6 +241,24 @@ export const Paper = ({
         >
           <rect x="-2" y="-2" width="4" height="4" fill="white" />
           {cuts.map((c, i) => (
+            <polygon
+              key={i}
+              points={pointsOf(c)}
+              fill="black"
+              fillRule="evenodd"
+            />
+          ))}
+        </mask>
+        <mask
+          id={`mf${id}`}
+          maskUnits="userSpaceOnUse"
+          x="-2"
+          y="-2"
+          width="4"
+          height="4"
+        >
+          <rect x="-2" y="-2" width="4" height="4" fill="white" />
+          {cuts.slice(0, -1).map((c, i) => (
             <polygon
               key={i}
               points={pointsOf(c)}
@@ -243,7 +341,7 @@ export const Paper = ({
         </g>
 
         {/* a finished cut: the piece under your finger is the one you'd keep; the other dims */}
-        {split && (
+        {split && !gliding && (
           <g clipPath={`url(#w${id})`} pointerEvents="none">
             {split.map((piece, i) => (
               <polygon
@@ -267,7 +365,7 @@ export const Paper = ({
         {/* the scissors' path so far */}
         {path.length >= 2 && (
           <polyline
-            points={pointsOf(path)}
+            points={pointsOf(drawn)}
             fill="none"
             stroke="var(--accent)"
             strokeWidth="2.5"
@@ -303,7 +401,7 @@ export const Paper = ({
             pointerEvents="none"
           />
         )}
-        {path.map((p, i) => (
+        {(gliding ? path.slice(0, -1) : path).map((p, i) => (
           <circle
             key={i}
             cx={p[0]}
@@ -315,8 +413,26 @@ export const Paper = ({
             pointerEvents="none"
           />
         ))}
-        {tip && !split && (
-          <Scissors at={tip} deg={tipDeg} size={unit * 0.075} />
+        {tipNow && (!split || gliding) && (
+          // two quick chomps along a snip, resting slightly open between snips
+          <Scissors
+            at={tipNow}
+            deg={tipDeg}
+            open={gliding ? 26 * Math.abs(Math.sin(e * Math.PI * 2)) : 12}
+            size={unit * 0.075}
+          />
+        )}
+
+        {/* the piece you didn't keep falls away (masked by earlier cuts so it's only real paper) */}
+        {snipKey > 0 && lastCut && !reducedMotion() && (
+          <polygon
+            key={`fall${snipKey}`}
+            points={pointsOf(lastCut)}
+            fill={`url(#gp${id})`}
+            mask={`url(#mf${id})`}
+            className="piece-fall"
+            pointerEvents="none"
+          />
         )}
 
         {snipKey > 0 && lastCut?.[0] && (
