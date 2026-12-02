@@ -8,6 +8,8 @@
   --ink: #121213;
   --ink-dim: #6e6b66;
   --paper: #fffdf8;
+  --grid: rgb(29 122 90 / 0.16); /* graph-paper lines, tinted like the mat */
+  --grid-major: rgb(29 122 90 / 0.3);
   --mat: #1d7a5a;
   --mat-line: rgb(255 255 255 / 0.09);
   --accent: #ff6b35;

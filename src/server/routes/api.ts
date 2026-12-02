@@ -126,6 +126,8 @@ api.post('/unfold', async (c) => {
 
   const before = await getPlay(pd.n, userId);
   const score = scoreMatch(pd.day.target, flake);
+  // ponytail: playtest tuning aid (shape coords only); drop once grading settles
+  console.log(`unfold day=${pd.n} score=${score} flake=${JSON.stringify(flake).slice(0, 1500)}`);
   const applied = applyUnfold(before, flake, score);
   if (applied === before) return c.json({ play: applied, score: null }); // capped or finished: nothing counted
   const play = stampFinish(before, applied);

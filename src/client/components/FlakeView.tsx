@@ -40,6 +40,20 @@ export const CutCopies = ({ flake, uid, fill }: { flake: Flake; uid: string; fil
   </>
 );
 
+/** Graph paper: a fine grid (8 squares per paper half-width, a darker line every 4), in paper units. */
+export const GraphPaper = ({ id }: { id: string }) => (
+  <pattern id={id} patternUnits="userSpaceOnUse" width="0.5" height="0.5">
+    <rect width="0.5" height="0.5" fill="var(--paper)" />
+    <path
+      d="M0.125 0V0.5M0.25 0V0.5M0.375 0V0.5M0 0.125H0.5M0 0.25H0.5M0 0.375H0.5"
+      stroke="var(--grid)"
+      strokeWidth="0.005"
+      fill="none"
+    />
+    <path d="M0 0V0.5M0 0H0.5" stroke="var(--grid-major)" strokeWidth="0.008" fill="none" />
+  </pattern>
+);
+
 /** A mask that is white on the unfolded paper and black where it was cut away. */
 export const PaperMask = ({ flake, id, shift }: { flake: Flake; id: string; shift?: [number, number] }) => (
   <mask id={id} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
@@ -80,9 +94,10 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
       <svg viewBox="-1 -1 2 2" className={className} role="img" aria-label={label ?? 'Paper cut-out'}>
         <defs>
           <PaperMask flake={flake} id={`s${id}`} />
+          <GraphPaper id={`gp${id}`} />
         </defs>
         <g transform="scale(1,-1)" className="paper-shadow">
-          <polygon points={pointsOf(paperOutline(flake.k))} fill="var(--paper)" mask={`url(#s${id})`} />
+          <polygon points={pointsOf(paperOutline(flake.k))} fill={`url(#gp${id})`} mask={`url(#s${id})`} />
         </g>
       </svg>
     );
@@ -91,6 +106,7 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
   return (
     <svg viewBox="-1 -1 2 2" className={className} role="img" aria-label={label ?? 'Paper cut-out'}>
       <defs>
+        <GraphPaper id={`gp${id}`} />
         <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
           <rect x="-2" y="-2" width="4" height="4" fill="white" />
           {flake.cuts.map((c, i) => (
@@ -106,7 +122,7 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
           strokeLinejoin="round"
         />
       </defs>
-      <g transform="scale(1,-1)" fill="var(--paper)" className="paper-shadow">
+      <g transform="scale(1,-1)" fill={`url(#gp${id})`} className="paper-shadow">
         {copies.map((cp, i) => (
           <use
             key={i}

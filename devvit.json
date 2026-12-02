@@ -58,5 +58,8 @@
       "scope": "user"
     },
     "redis": true
+  },
+  "dev": {
+    "subreddit": "snip_daily_cutout_dev"
   }
 }

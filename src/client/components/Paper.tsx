@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type PointerEvent } from 'react';
+import { GraphPaper } from './FlakeView';
 import { CLOSE_RADIUS, hitCorner, type CornerRef } from '../../shared/cut';
 import {
   COORD_LIMIT,
@@ -134,6 +135,7 @@ export const Paper = ({
       aria-label="Folded paper. Tap corners to outline a piece to cut out, then tap the first corner to snip. Drag any corner to adjust it."
     >
       <defs>
+        <GraphPaper id={`gp${id}`} />
         <clipPath id={`w${id}`} clipPathUnits="userSpaceOnUse">
           <polygon points={pointsOf(wedge)} />
         </clipPath>
@@ -159,7 +161,7 @@ export const Paper = ({
       <g transform="scale(1,-1)">
         <polygon
           points={pointsOf(wedge)}
-          fill="var(--paper)"
+          fill={`url(#gp${id})`}
           mask={`url(#m${id})`}
           className="paper-shadow"
         />

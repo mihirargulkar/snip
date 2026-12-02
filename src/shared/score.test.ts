@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { removedMask, type Flake, type Pt } from './geometry.ts';
 import { RASTER, bestShift, scoreMatch } from './score.ts';
+import { CURATED } from './curated.ts';
+import { outlineToCut } from './cut.ts';
 
 const deg = (d: number, r: number): Pt => [r * Math.cos((d * Math.PI) / 180), r * Math.sin((d * Math.PI) / 180)];
 const sum = (a: Uint8Array) => a.reduce((s, v) => s + v, 0);
@@ -42,8 +44,8 @@ test('scoreMatch is fast enough for a request', () => {
   assert.ok(ms < 50, `${ms} ms`);
 });
 
-// Scoring lines the cut-outs up first, then counts area gotten wrong (missed + extra) relative to
-// the figure that matters, with a small allowance. A 1.0 × 0.4 rectangle cut on a half fold.
+// Scoring lines the cut-outs up first, then measures how much the shapes overlap (overlap ÷ combined
+// area of the figure that matters): 95% overlap is 100, 25% is 0. A 1.0 × 0.4 rectangle on a half fold.
 const band = (y0: number, y1: number): Pt[] => [[-0.5, y0], [0.5, y0], [0.5, y1], [-0.5, y1]];
 const RECT: Flake = { k: 1, cuts: [band(0.3, 0.7)] };
 const taller = (px: number) => scoreMatch(RECT, { k: 1, cuts: [band(0.3, 0.7 + px / 80)] });
@@ -53,12 +55,12 @@ test('a near-perfect cut (1px too big) still scores 100', () => {
 });
 
 test('a slightly-off cut loses a few points', () => {
-  const s = taller(4);
+  const s = taller(3);
   assert.ok(s >= 90 && s < 100, `score ${s}`);
 });
 
 test('a rough cut scores well below 100', () => {
-  const s = taller(16);
+  const s = taller(20);
   assert.ok(s >= 40 && s <= 70, `score ${s}`);
 });
 
@@ -75,5 +77,23 @@ test('a silhouette is judged against the object, not the whole background', () =
   const outside: Pt[] = [[-0.05, 1.2], [1.2, 1.2], [1.2, -1.2], [0.2, -1.2], [0.2, 0.9], [-0.05, 0.9]];
   const sloppy: Pt[] = [[-0.05, 1.2], [1.2, 1.2], [1.2, -1.2], [0.4, -1.2], [0.4, 0.9], [-0.05, 0.9]];
   const s = scoreMatch({ k: 1, cuts: [outside] }, { k: 1, cuts: [sloppy] });
-  assert.ok(s < 50, `score ${s}`);
+  assert.ok(s < 65, `score ${s}`);
+});
+
+test('a recognizable but oversized crown scores well, not zero', () => {
+  // from playtest: the right crown, drawn taller with slightly different spikes, scored 0
+  const crown: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.75], [0.72, -0.75], [0.72, 0.55], [0.5, 0.05], [0.28, 0.55], [0, 0.05]], keep: 'in' }, 1)] };
+  const s = scoreMatch(CURATED[7]!, crown);
+  assert.ok(s >= 70 && s <= 90, `score ${s}`);
+});
+
+test('a near-miss shape is good but not perfect', () => {
+  const box: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.8], [0.6, -0.8], [0.6, 0.6], [0, 0.6]], keep: 'in' }, 1)] };
+  const s = scoreMatch(CURATED[5]!, box); // a plain box for the house: no roof
+  assert.ok(s >= 80 && s < 100, `score ${s}`);
+});
+
+test('the wrong shape still scores low', () => {
+  const tiny: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.2], [0.2, 0], [0, 0.2]], keep: 'in' }, 1)] };
+  assert.ok(scoreMatch(CURATED[3]!, tiny) < 15);
 });

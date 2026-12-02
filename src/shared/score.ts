@@ -1,8 +1,9 @@
 import { insidePaper, removedMask, type Flake, type FoldK } from './geometry.ts';
 
 export const RASTER = 160;
-/** Mistakes up to this share of the figure's area are forgiven ("slightly lenient"). Tune in playtest. */
-export const LENIENCY = 0.08;
+/** Overlap (intersection ÷ union of the figure) that scores 100, and the overlap that scores 0. Tune in playtest. */
+export const PERFECT_OVERLAP = 0.95;
+export const ZERO_OVERLAP = 0.25;
 /** How far (raster px) a cut-out may be slid to line up with the target: 20px = a quarter of the paper. */
 export const MAX_SHIFT = 20;
 
@@ -41,10 +42,10 @@ function mismatch(a: Uint8Array, b: Uint8Array, paper: Uint8Array, dx: number, d
 
 /**
  * Slides the player's cut-out (up to MAX_SHIFT px each way) to where it best matches the target,
- * then scores the area still gotten wrong: paper you should have cut plus paper you cut that should
- * stay, relative to the figure that matters (the smaller of what the target cuts away and what it
- * keeps: the object for a silhouette, the holes for a snowflake). Errors within LENIENCY of the
- * figure score 100; an error as big as the figure scores 0. dx/dy are how far the player was slid.
+ * then scores how much the shapes overlap. The "figure" is what matters in the target: the smaller
+ * of what it cuts away and what it keeps (the object for a silhouette, the holes for a snowflake).
+ * Overlap = shared area ÷ combined area of both figures; scored linearly, ZERO_OVERLAP = 0 to PERFECT_OVERLAP = 100.
+ * dx/dy are how far the player was slid.
  */
 export function bestShift(target: Flake, player: Flake): { dx: number; dy: number; score: number } {
   const a = removedMask(target, RASTER);
@@ -67,9 +68,21 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
   for (let dy = c.dy - 2; dy <= c.dy + 2; dy++)
     for (let dx = c.dx - 2; dx <= c.dx + 2; dx++) if (Math.abs(dx) <= MAX_SHIFT && Math.abs(dy) <= MAX_SHIFT) tryShift(dx, dy);
 
-  let score: number;
-  if (figure === 0) score = best.wrong === 0 ? 100 : 0;
-  else score = Math.round(100 * Math.max(0, Math.min(1, 1 - (best.wrong / figure - LENIENCY) / (1 - LENIENCY))));
+  // the player's figure, same side as the target's (kept or cut), at the chosen slide
+  const figureIsCut = cut <= area - cut;
+  let mine = 0;
+  for (let j = 0; j < RASTER; j++) {
+    const sj = Math.min(RASTER - 1, Math.max(0, j - best.dy)) * RASTER;
+    for (let i = 0; i < RASTER; i++) {
+      if (!paper[j * RASTER + i]) continue;
+      const removed = b[sj + Math.min(RASTER - 1, Math.max(0, i - best.dx))]!;
+      mine += figureIsCut ? removed : 1 - removed;
+    }
+  }
+  const both = (figure + mine - best.wrong) / 2; // |A ∩ B|, since |A ⊕ B| = |A| + |B| − 2|A ∩ B|
+  const either = figure + mine - both;
+  const overlap = either === 0 ? 1 : both / either;
+  const score = Math.round(100 * Math.max(0, Math.min(1, (overlap - ZERO_OVERLAP) / (PERFECT_OVERLAP - ZERO_OVERLAP))));
   return { dx: best.dx, dy: best.dy, score };
 }
 
