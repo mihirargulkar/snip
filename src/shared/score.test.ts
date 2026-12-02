@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { removedMask, type Flake, type Pt } from './geometry.ts';
-import { RASTER, scoreMatch } from './score.ts';
+import { RASTER, bestShift, scoreMatch } from './score.ts';
 
 const deg = (d: number, r: number): Pt => [r * Math.cos((d * Math.PI) / 180), r * Math.sin((d * Math.PI) / 180)];
 const sum = (a: Uint8Array) => a.reduce((s, v) => s + v, 0);
@@ -42,23 +42,32 @@ test('scoreMatch is fast enough for a request', () => {
   assert.ok(ms < 50, `${ms} ms`);
 });
 
-// Scoring is by area gotten wrong (missed + extra), relative to the figure that matters, with a
-// small allowance. A 1.0 × 0.4 rectangle cut on a half fold; shifting it by n raster pixels.
-const rect = (dy: number): Pt[] => [[-0.5, 0.3 + dy], [0.5, 0.3 + dy], [0.5, 0.7 + dy], [-0.5, 0.7 + dy]];
-const shifted = (px: number) => scoreMatch({ k: 1, cuts: [rect(0)] }, { k: 1, cuts: [rect(px / 80)] });
+// Scoring lines the cut-outs up first, then counts area gotten wrong (missed + extra) relative to
+// the figure that matters, with a small allowance. A 1.0 × 0.4 rectangle cut on a half fold.
+const band = (y0: number, y1: number): Pt[] => [[-0.5, y0], [0.5, y0], [0.5, y1], [-0.5, y1]];
+const RECT: Flake = { k: 1, cuts: [band(0.3, 0.7)] };
+const taller = (px: number) => scoreMatch(RECT, { k: 1, cuts: [band(0.3, 0.7 + px / 80)] });
 
-test('a near-perfect cut (1px off) still scores 100', () => {
-  assert.equal(shifted(1), 100);
+test('a near-perfect cut (1px too big) still scores 100', () => {
+  assert.equal(taller(1), 100);
 });
 
 test('a slightly-off cut loses a few points', () => {
-  const s = shifted(2);
+  const s = taller(4);
   assert.ok(s >= 90 && s < 100, `score ${s}`);
 });
 
 test('a rough cut scores well below 100', () => {
-  const s = shifted(8);
+  const s = taller(16);
   assert.ok(s >= 40 && s <= 70, `score ${s}`);
+});
+
+test('the right shape in the wrong place is lined up before scoring', () => {
+  const moved = (dy: number): Flake => ({ k: 1, cuts: [band(0.3 + dy, 0.7 + dy)] });
+  assert.equal(scoreMatch(RECT, moved(-0.15)), 100, 'drawn 0.15 lower');
+  const { dy } = bestShift(RECT, moved(-0.15));
+  assert.ok(Math.abs(dy + 12) <= 1, `shift ${dy} rows`); // 0.15 units = 12 raster rows; player moved back up
+  assert.ok(scoreMatch(RECT, moved(-0.9)) < 30, 'too far off is not forgiven');
 });
 
 test('a silhouette is judged against the object, not the whole background', () => {

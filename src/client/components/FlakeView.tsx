@@ -41,10 +41,13 @@ export const CutCopies = ({ flake, uid, fill }: { flake: Flake; uid: string; fil
 );
 
 /** A mask that is white on the unfolded paper and black where it was cut away. */
-export const PaperMask = ({ flake, id }: { flake: Flake; id: string }) => (
+export const PaperMask = ({ flake, id, shift }: { flake: Flake; id: string; shift?: [number, number] }) => (
   <mask id={id} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
-    <polygon points={pointsOf(paperOutline(flake.k))} fill="white" />
-    <CutCopies flake={flake} uid={id} fill="black" />
+    {/* `shift` slides the whole sheet: its outline and its cuts move together */}
+    <g transform={shift ? `translate(${shift[0]} ${shift[1]})` : undefined}>
+      <polygon points={pointsOf(paperOutline(flake.k))} fill="white" />
+      <CutCopies flake={flake} uid={id} fill="black" />
+    </g>
   </mask>
 );
 
