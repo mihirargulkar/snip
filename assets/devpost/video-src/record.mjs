@@ -1,0 +1,95 @@
+import { chromium } from '/Users/mihirargulkar/Documents/PROJECTS/card-backtest/.agents/skills/stageshow/node_modules/playwright-core/index.mjs';
+import { writeFileSync } from 'node:fs';
+const V = process.argv[2];
+const browser = await chromium.launch({ channel: 'chrome' });
+// prime state first (no recording): fresh puzzle, folds already explained except snowflake, tutorial skipped
+const prep = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const pp = await prep.newPage();
+await pp.goto('http://localhost:5178/?p=3');
+await pp.evaluate(async () => { localStorage.setItem('snip:folds-seen', JSON.stringify(['1'])); await fetch('/api/reset'); });
+const storage = await prep.storageState(); await prep.close();
+
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'light', storageState: storage });
+const page = await ctx.newPage();
+// Chrome's own screencast: every painted frame, timestamped, at device pixels
+const cdp = await ctx.newCDPSession(page);
+const frames = [];
+cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
+  const i = frames.length;
+  frames.push(metadata.timestamp * 1000);
+  writeFileSync(`${V}/frames/${String(i).padStart(5, '0')}.jpg`, Buffer.from(data, 'base64'));
+  await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+});
+await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
+const t0 = Date.now();
+const beats = [];
+const beat = (name) => { beats.push({ name, t: (Date.now() - t0) / 1000 }); console.log(name, beats.at(-1).t); };
+await page.goto('http://localhost:5178/?p=3');
+await page.waitForTimeout(1000);
+await page.evaluate(() => {
+  // skip the walkthrough before the take starts (the video covers it in captions)
+  [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skip')?.click();
+  const f = document.createElement('div');
+  f.id = 'finger';
+  f.style.cssText = 'position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(18,18,19,.18);border:2.5px solid rgba(18,18,19,.55);z-index:9999;pointer-events:none;transition:transform .42s cubic-bezier(.3,.7,.2,1), opacity .2s;transform:translate(300px,900px);opacity:0';
+  document.body.appendChild(f);
+  const css = document.createElement('style');
+  css.textContent = '[aria-label^="Approve cut-out"],[aria-label^="Remove cut-out"]{display:none!important} button.underline.text-xs:last-child{display:none!important}';
+  document.head.appendChild(css);
+  for (const b of document.querySelectorAll('button')) if (b.textContent.includes('Copy cut-out JSON')) b.style.display = 'none';
+  const w = (ms) => new Promise((r) => setTimeout(r, ms));
+  const moveTo = async (x, y) => { f.style.opacity = '1'; f.style.transform = `translate(${x}px,${y}px)`; await w(460); };
+  const press = async () => { f.animate([{ scale: 1 }, { scale: 0.78 }, { scale: 1 }], { duration: 220 }); await w(120); };
+  const svg = () => [...document.querySelectorAll('svg[role=application]')].find((s) => s.getBoundingClientRect().width > 0);
+  window.tapPaper = async ([x, y]) => {
+    const c = new DOMPoint(x, -y).matrixTransform(svg().getScreenCTM());
+    await moveTo(c.x, c.y); await press();
+    for (const t of ['pointerdown', 'pointerup']) svg().dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: c.x, clientY: c.y, pointerId: 1 }));
+    await w(140);
+  };
+  window.tapButton = async (label) => {
+    const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim().startsWith(label) && x.getBoundingClientRect().width > 0) ?? [...document.querySelectorAll(`[aria-label="${label}"]`)].find((x) => x.getBoundingClientRect().width > 0);
+    if (!b) throw new Error('no button ' + label);
+    const r = b.getBoundingClientRect(); await moveTo(r.x + r.width / 2, r.y + r.height / 2); await press(); b.click(); await w(200);
+  };
+  window.hideFinger = () => { f.style.opacity = '0'; };
+});
+await page.waitForTimeout(1200);
+beat('target');
+await page.waitForTimeout(2000);
+beat('draw');
+const TREE = [[0,-0.92],[0.13,-0.92],[0.13,-0.62],[0.74,-0.62],[0.36,-0.2],[0.6,-0.2],[0.22,0.38],[0.42,0.38],[0,0.9]];
+for (const p of TREE) await page.evaluate((p) => window.tapPaper(p), p);
+await page.evaluate((p) => window.tapPaper(p), TREE[0]);
+await page.waitForTimeout(700);
+beat('keep');
+await page.evaluate(() => window.tapButton('Keep inside'));
+await page.waitForTimeout(1400);
+beat('unfold');
+await page.evaluate(() => window.tapButton('Unfold'));
+await page.evaluate(() => window.hideFinger());
+await page.waitForTimeout(2600);
+beat('lock');
+await page.evaluate(() => window.tapButton('Lock it in'));
+await page.evaluate(() => window.hideFinger());
+await page.waitForTimeout(4200);
+beat('make');
+await page.evaluate(() => window.tapButton('Make your own'));
+await page.waitForTimeout(900);
+await page.evaluate(() => window.tapButton('Snow'));
+await page.waitForTimeout(2600);
+await page.evaluate(() => window.tapButton('Got it'));
+await page.waitForTimeout(600);
+beat('gallery');
+await page.evaluate(() => window.tapButton('Gallery'));
+await page.evaluate(() => window.hideFinger());
+await page.waitForTimeout(2200);
+await page.evaluate(() => document.querySelector('main')?.scrollBy({ top: 420, behavior: 'smooth' }));
+await page.waitForTimeout(2600);
+beat('end');
+await cdp.send('Page.stopScreencast');
+await page.waitForTimeout(300);
+writeFileSync(`${V}/beats.json`, JSON.stringify({ t0, frames, beats }, null, 2));
+console.log('frames', frames.length);
+await ctx.close();
+await browser.close();

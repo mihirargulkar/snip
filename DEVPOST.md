@@ -93,7 +93,11 @@ devvit, reddit, react, typescript, tailwindcss, vite, hono, redis, svg, node.js
 - Demo post: **[add your public demo post link]**
 - Code: **[add the public repo link, if you publish it]**
 
-## Optional video (under 1 minute): shot list
+## Video (under 1 minute)
+
+`assets/devpost/snip-demo.mp4` (39 s, 1080p): real gameplay. Upload it to YouTube (unlisted is fine) and paste the link into Devpost's video field.
+
+Shot list it follows:
 
 1. (0–5s) The feed preview: today's target on the mat. Tap to play.
 2. (5–20s) Outline half a tree against the fold, tap the first dot, then **Keep inside**.
