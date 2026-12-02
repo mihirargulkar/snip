@@ -118,6 +118,8 @@ export const Paper = ({
     Math.hypot(hover[0] - first[0], hover[1] - first[1]) <= CLOSE_RADIUS
   );
   const edges = foldEdges(k);
+  const cx = wedge.reduce((t, p) => t + p[0], 0) / wedge.length;
+  const cy = wedge.reduce((t, p) => t + p[1], 0) / wedge.length;
   const lastCut = corners[corners.length - 1];
 
   return (
@@ -157,7 +159,40 @@ export const Paper = ({
             />
           ))}
         </mask>
+        <clipPath id={`fc${id}`} clipPathUnits="userSpaceOnUse">
+          <polygon points={pointsOf(wedge)} />
+        </clipPath>
       </defs>
+      {/* FOLD labels sit on the mat just outside each fold edge (unflipped, so the text reads) */}
+      {edges.map(([p, q], i) => {
+        const [mx, my] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+        const len = Math.hypot(dx, dy);
+        let [nx, ny] = [-dy / len, dx / len];
+        if ((cx - mx) * nx + (cy - my) * ny > 0) [nx, ny] = [-nx, -ny]; // point away from the paper
+        let deg = (Math.atan2(-dy, dx) * 180) / Math.PI;
+        if (deg >= 90) deg -= 180;
+        if (deg < -90) deg += 180;
+        const x = mx + nx * PAD * 0.5,
+          y = -(my + ny * PAD * 0.5);
+        return (
+          <text
+            key={i}
+            x={x}
+            y={y}
+            transform={`rotate(${deg} ${x} ${y})`}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={unit * 0.034}
+            fontWeight="800"
+            letterSpacing={unit * 0.006}
+            fill="rgb(255 255 255 / 0.8)"
+            pointerEvents="none"
+          >
+            FOLD
+          </text>
+        );
+      })}
       <g transform="scale(1,-1)">
         <polygon
           points={pointsOf(wedge)}
@@ -165,13 +200,29 @@ export const Paper = ({
           mask={`url(#m${id})`}
           className="paper-shadow"
         />
-        {/* fold lines: everything you cut mirrors across these */}
+        {/* the fold side: a soft band inside the paper, then the fold line itself.
+            Everything you cut mirrors across these; this is the side the paper opens along. */}
+        <g clipPath={`url(#fc${id})`} pointerEvents="none">
+          {edges.map(([p, q], i) => (
+            <line
+              key={i}
+              x1={p[0]}
+              y1={p[1]}
+              x2={q[0]}
+              y2={q[1]}
+              stroke="var(--miss)"
+              strokeWidth="22"
+              strokeOpacity="0.16"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </g>
         <g
           stroke="var(--miss)"
-          strokeWidth="1.5"
+          strokeWidth="2.5"
           vectorEffect="non-scaling-stroke"
-          strokeDasharray="6 5"
-          opacity="0.85"
+          strokeDasharray="8 5"
+          strokeLinecap="round"
         >
           {edges.map(([p, q], i) => (
             <line

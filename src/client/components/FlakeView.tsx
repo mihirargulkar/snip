@@ -76,7 +76,7 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
     // two frames so the folded start state paints before the transition begins
     let r2 = 0;
     const r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() => setPhase('opening'));
+      r2 = requestAnimationFrame(() => setPhase((p) => (p === 'folded' ? 'opening' : p))); // never undo a finished unfold (hidden tabs fire the timer first)
     });
     const t = setTimeout(() => setPhase('done'), 700 + 30 * copiesOf(flake.k).length);
     return () => {
