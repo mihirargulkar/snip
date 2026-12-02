@@ -15,7 +15,8 @@ import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
 import { SolveTimer } from '../components/SolveTimer';
-import { Tutorial } from '../components/Tutorial';
+import { FoldHint, Tutorial } from '../components/Tutorial';
+import { foldSeen, markFoldSeen } from '../foldsSeen';
 import { useCutTool } from '../hooks';
 
 type Props = {
@@ -36,17 +37,21 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const [tutorial, setTutorial] = useState(
     !!me?.firstTime && !me.play?.unfolds.length
   );
+  // a fold you haven't met yet gets its one-card explainer (after the tutorial, if both apply)
+  const [foldHint, setFoldHint] = useState(
+    k !== 1 && !me?.play?.finished && !foldSeen(k)
+  );
 
   // Start the solve clock (server-side, once) when the puzzle is opened, after any tutorial.
   useEffect(() => {
-    if (!me || me.play?.finished || tutorial) return;
+    if (!me || me.play?.finished || tutorial || foldHint) return;
     postStart()
       .then((res) => {
         setOffset(res.now - Date.now());
         if (res.play) setPlay(res.play);
       })
       .catch(() => undefined);
-  }, [me, tutorial]);
+  }, [me, tutorial, foldHint]);
 
   const used = play?.unfolds.length ?? 0;
   const left = MAX_UNFOLDS - used;
@@ -96,7 +101,24 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
-      {tutorial && <Tutorial onDone={() => setTutorial(false)} />}
+      {tutorial ? (
+        <Tutorial
+          onDone={() => {
+            setTutorial(false);
+            if (k !== 1) setFoldHint(true);
+          }}
+        />
+      ) : (
+        foldHint && (
+          <FoldHint
+            k={k}
+            onDone={() => {
+              markFoldSeen(k);
+              setFoldHint(false);
+            }}
+          />
+        )
+      )}
       <OldPostBanner day={day} />
       <header className="flex items-center justify-between">
         <div>
