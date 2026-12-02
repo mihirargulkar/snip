@@ -137,7 +137,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         />
         <div className="flex gap-2">
           <button
-            className="btn btn-ghost !px-0"
+            className="btn btn-ghost grid h-11 w-11 place-items-center !p-0"
             onClick={() => setTutorial(true)}
             aria-label="How to play"
           >
