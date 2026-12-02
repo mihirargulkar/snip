@@ -10,7 +10,12 @@ export const MAX_CUTS = 3;
 export const MAX_POINTS = 60;
 export const COORD_LIMIT = 1.5;
 
-const SQUARE: Pt[] = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+const SQUARE: Pt[] = [
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+];
 const HEXAGON: Pt[] = Array.from({ length: 6 }, (_, i): Pt => [
   Math.cos((i * Math.PI) / 3),
   Math.sin((i * Math.PI) / 3),
@@ -19,7 +24,12 @@ const HEXAGON: Pt[] = Array.from({ length: 6 }, (_, i): Pt => [
 // Accordion: a strip folded into 6 panels of width PANEL; the fundamental panel is [0, PANEL].
 const PANEL = 1 / 3;
 const STRIP_H = 0.6;
-const STRIP: Pt[] = [[1, -STRIP_H], [1, STRIP_H], [-1, STRIP_H], [-1, -STRIP_H]];
+const STRIP: Pt[] = [
+  [1, -STRIP_H],
+  [1, STRIP_H],
+  [-1, STRIP_H],
+  [-1, -STRIP_H],
+];
 
 const FOLD_NAMES: Record<FoldK, string> = {
   1: 'Half fold',
@@ -45,12 +55,14 @@ const angleOf = ([x, y]: Pt) => {
 
 // Where a ray from the origin at angle `a` leaves a convex, origin-centered polygon.
 function rayExit(a: number, poly: Pt[]): Pt {
-  const dx = Math.cos(a), dy = Math.sin(a);
+  const dx = Math.cos(a),
+    dy = Math.sin(a);
   let best = Infinity;
   for (let i = 0; i < poly.length; i++) {
     const [x1, y1] = poly[i]!;
     const [x2, y2] = poly[(i + 1) % poly.length]!;
-    const ex = x2 - x1, ey = y2 - y1;
+    const ex = x2 - x1,
+      ey = y2 - y1;
     const den = dx * ey - dy * ex;
     if (Math.abs(den) < 1e-12) continue;
     const t = (x1 * ey - y1 * ex) / den; // distance along the ray
@@ -62,8 +74,22 @@ function rayExit(a: number, poly: Pt[]): Pt {
 
 /** The folded piece you cut on, counter-clockwise, starting at the origin. */
 export function wedgePolygon(k: FoldK): Pt[] {
-  if (k === 1) return [[0, 0], [0, -1], [1, -1], [1, 1], [0, 1]];
-  if (k === 'chain') return [[0, 0], [0, -STRIP_H], [PANEL, -STRIP_H], [PANEL, STRIP_H], [0, STRIP_H]];
+  if (k === 1)
+    return [
+      [0, 0],
+      [0, -1],
+      [1, -1],
+      [1, 1],
+      [0, 1],
+    ];
+  if (k === 'chain')
+    return [
+      [0, 0],
+      [0, -STRIP_H],
+      [PANEL, -STRIP_H],
+      [PANEL, STRIP_H],
+      [0, STRIP_H],
+    ];
   const outline = paperOutline(k);
   const end = Math.PI / k;
   const corners = outline
@@ -74,17 +100,40 @@ export function wedgePolygon(k: FoldK): Pt[] {
 
 /** The fold lines bounding the wedge: cuts that cross them make holes that mirror across. */
 export function foldEdges(k: FoldK): [Pt, Pt][] {
-  if (k === 1) return [[[0, -1], [0, 1]]];
-  if (k === 'chain') return [[[0, -STRIP_H], [0, STRIP_H]], [[PANEL, -STRIP_H], [PANEL, STRIP_H]]];
+  if (k === 1)
+    return [
+      [
+        [0, -1],
+        [0, 1],
+      ],
+    ];
+  if (k === 'chain')
+    return [
+      [
+        [0, -STRIP_H],
+        [0, STRIP_H],
+      ],
+      [
+        [PANEL, -STRIP_H],
+        [PANEL, STRIP_H],
+      ],
+    ];
   const w = wedgePolygon(k);
-  return [[w[0]!, w[1]!], [w[0]!, w[w.length - 1]!]];
+  return [
+    [w[0]!, w[1]!],
+    [w[0]!, w[w.length - 1]!],
+  ];
 }
 
 /** One placed copy of the wedge in the unfolded paper: translate, then rotate, then scale. */
 export type Copy = { tx: number; rot: number; sx: number; sy: number };
 
 export function copiesOf(k: FoldK): Copy[] {
-  if (k === 1) return [{ tx: 0, rot: 0, sx: 1, sy: 1 }, { tx: 0, rot: 0, sx: -1, sy: 1 }];
+  if (k === 1)
+    return [
+      { tx: 0, rot: 0, sx: 1, sy: 1 },
+      { tx: 0, rot: 0, sx: -1, sy: 1 },
+    ];
   if (k === 'chain') {
     const t = 2 * PANEL;
     return [
@@ -103,9 +152,13 @@ export function copiesOf(k: FoldK): Copy[] {
 }
 
 export function applyCopy(c: Copy, [x, y]: Pt): Pt {
-  const sx = x * c.sx, sy = y * c.sy;
+  const sx = x * c.sx,
+    sy = y * c.sy;
   const a = (c.rot * Math.PI) / 180;
-  return [sx * Math.cos(a) - sy * Math.sin(a) + c.tx, sx * Math.sin(a) + sy * Math.cos(a)];
+  return [
+    sx * Math.cos(a) - sy * Math.sin(a) + c.tx,
+    sx * Math.sin(a) + sy * Math.cos(a),
+  ];
 }
 
 const foldChainX = (x: number) => {
@@ -128,7 +181,8 @@ export function pointInPolygon([x, y]: Pt, poly: Pt[]): boolean {
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i]!;
     const [xj, yj] = poly[j]!;
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
+      inside = !inside;
   }
   return inside;
 }
@@ -136,7 +190,8 @@ export function pointInPolygon([x, y]: Pt, poly: Pt[]): boolean {
 /** Signed shoelace area; near zero means a scribble that encloses nothing. */
 export function polygonArea(pts: Pt[]): number {
   let a = 0;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j]![0] + pts[i]![0]) * (pts[j]![1] - pts[i]![1]);
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++)
+    a += (pts[j]![0] + pts[i]![0]) * (pts[j]![1] - pts[i]![1]);
   return a / 2;
 }
 
@@ -144,12 +199,26 @@ export function insidePaper(p: Pt, k: FoldK): boolean {
   return pointInPolygon(p, paperOutline(k));
 }
 
-type FlatCut = { xs: Float64Array; ys: Float64Array; minX: number; maxX: number; minY: number; maxY: number };
+type FlatCut = {
+  xs: Float64Array;
+  ys: Float64Array;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
 
 function flatten(c: Pt[]): FlatCut {
   const xs = Float64Array.from(c, (p) => p[0]);
   const ys = Float64Array.from(c, (p) => p[1]);
-  return { xs, ys, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  return {
+    xs,
+    ys,
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  };
 }
 
 // Same even-odd test as pointInPolygon, allocation-free with a bbox reject (hot loop).
@@ -158,8 +227,13 @@ function inFlat(x: number, y: number, c: FlatCut): boolean {
   const { xs, ys } = c;
   let inside = false;
   for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) {
-    const yi = ys[i]!, yj = ys[j]!;
-    if (yi > y !== yj > y && x < ((xs[j]! - xs[i]!) * (y - yi)) / (yj - yi) + xs[i]!) inside = !inside;
+    const yi = ys[i]!,
+      yj = ys[j]!;
+    if (
+      yi > y !== yj > y &&
+      x < ((xs[j]! - xs[i]!) * (y - yi)) / (yj - yi) + xs[i]!
+    )
+      inside = !inside;
   }
   return inside;
 }
@@ -178,7 +252,12 @@ export function removedMask(f: Flake, size: number): Uint8Array {
     for (let i = 0; i < size; i++) {
       const x = -1 + (2 * i + 1) / size;
       // pixel centers always lie inside the square; the hexagon and strip need a check
-      if (k === 6 && (Math.abs(y) > HALF_SQRT3 || 2 * HALF_SQRT3 * Math.abs(x) + Math.abs(y) > 2 * HALF_SQRT3)) continue;
+      if (
+        k === 6 &&
+        (Math.abs(y) > HALF_SQRT3 ||
+          2 * HALF_SQRT3 * Math.abs(x) + Math.abs(y) > 2 * HALF_SQRT3)
+      )
+        continue;
       if (k === 'chain' && Math.abs(y) > STRIP_H) continue;
       let qx: number, qy: number;
       if (k === 1) {
@@ -208,16 +287,22 @@ export function removedMask(f: Flake, size: number): Uint8Array {
 }
 
 function segDist([px, py]: Pt, [ax, ay]: Pt, [bx, by]: Pt): number {
-  const dx = bx - ax, dy = by - ay;
+  const dx = bx - ax,
+    dy = by - ay;
   const len2 = dx * dx + dy * dy;
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+  const t =
+    len2 === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
 function rdp(pts: Pt[], tol: number): Pt[] {
   if (pts.length < 3) return pts;
-  const a = pts[0]!, b = pts[pts.length - 1]!;
-  let idx = 0, max = 0;
+  const a = pts[0]!,
+    b = pts[pts.length - 1]!;
+  let idx = 0,
+    max = 0;
   for (let i = 1; i < pts.length - 1; i++) {
     const d = segDist(pts[i]!, a, b);
     if (d > max) {
@@ -226,13 +311,19 @@ function rdp(pts: Pt[], tol: number): Pt[] {
     }
   }
   if (max <= tol) return [a, b];
-  return [...rdp(pts.slice(0, idx + 1), tol).slice(0, -1), ...rdp(pts.slice(idx), tol)];
+  return [
+    ...rdp(pts.slice(0, idx + 1), tol).slice(0, -1),
+    ...rdp(pts.slice(idx), tol),
+  ];
 }
 
 export function simplify(points: Pt[], tolerance: number): Pt[] {
   const s = rdp(points, tolerance);
   if (s.length <= MAX_POINTS) return s;
-  return Array.from({ length: MAX_POINTS }, (_, i) => s[Math.round((i * (s.length - 1)) / (MAX_POINTS - 1))]!);
+  return Array.from(
+    { length: MAX_POINTS },
+    (_, i) => s[Math.round((i * (s.length - 1)) / (MAX_POINTS - 1))]!
+  );
 }
 
 const isCoord = (v: unknown): v is number =>
@@ -263,4 +354,18 @@ export function validateFlake(x: unknown): Flake | null {
     clean.push(pts.filter((p): p is Pt => p !== null));
   }
   return { k, cuts: clean };
+}
+
+/** A gallery cut-out must leave some paper, or it could become an unsolvable blank puzzle. */
+export function keepsPaper(flake: Flake): boolean {
+  const n = 64;
+  const removed = removedMask(flake, n);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++)
+      if (
+        !removed[j * n + i] &&
+        insidePaper([-1 + (2 * i + 1) / n, 1 - (2 * j + 1) / n], flake.k)
+      )
+        return true;
+  return false;
 }

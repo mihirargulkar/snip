@@ -5,6 +5,7 @@ import {
   copiesOf,
   foldPoint,
   insidePaper,
+  keepsPaper,
   pointInPolygon,
   polygonArea,
   removedMask,
@@ -114,4 +115,9 @@ test('validateFlake accepts the accordion fold', () => {
 test('polygonArea is zero for a back-and-forth scribble', () => {
   assert.equal(Math.abs(polygonArea([[0, 0], [1, 0], [1, 1], [0, 1]])), 1);
   assert.ok(Math.abs(polygonArea([[0, 0], [0.5, 0.01], [0, 0.02], [0.5, 0.03]])) < 0.01);
+});
+
+test('keepsPaper: a cut-out must leave some paper', () => {
+  assert.equal(keepsPaper({ k: 1, cuts: [[[0.2, 0.2], [0.5, 0.2], [0.5, 0.5]]] }), true);
+  assert.equal(keepsPaper({ k: 1, cuts: [[[-1.4, -1.4], [1.4, -1.4], [1.4, 1.4], [-1.4, 1.4]]] }), false);
 });

@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CaretUp, Check, Plus, Trophy, X } from '@phosphor-icons/react';
+import {
+  ArrowLeft,
+  CaretUp,
+  Check,
+  Plus,
+  Trophy,
+  X,
+} from '@phosphor-icons/react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
 import type { GalleryEntry, Me, StateResponse } from '../../shared/types';
 import { getGallery, postModerate, postVote } from '../api';
@@ -8,17 +15,39 @@ import { FlakeView } from '../components/FlakeView';
 import { Mascot } from '../components/Mascot';
 
 type Sort = 'top' | 'new' | 'pending';
-type Props = { state: StateResponse; onBack: () => void; onMakeOwn: () => void };
-const LABEL: Record<Sort, string> = { top: 'Top', new: 'New', pending: 'Pending' };
+type Props = {
+  state: StateResponse;
+  onBack: () => void;
+  onMakeOwn: () => void;
+};
+const LABEL: Record<Sort, string> = {
+  top: 'Top',
+  new: 'New',
+  pending: 'Pending',
+};
 
 type TileProps = { e: GalleryEntry; me: Me | null };
 
-const VoteButton = ({ e, me, open, busy, onVote, wide }: TileProps & { open: boolean; busy: boolean; onVote: (e: GalleryEntry) => void; wide?: boolean }) => {
+const VoteButton = ({
+  e,
+  me,
+  open,
+  busy,
+  onVote,
+  wide,
+}: TileProps & {
+  open: boolean;
+  busy: boolean;
+  onVote: (e: GalleryEntry) => void;
+  wide?: boolean;
+}) => {
   const mine = e.userName === me?.username;
   return (
     <button
       className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-3 text-sm font-bold tabular-nums transition-colors ${
-        e.votedByMe ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-3)] text-[var(--ink)] shadow-[inset_0_0_0_1.5px_var(--line)]'
+        e.votedByMe
+          ? 'bg-[var(--accent)] text-white'
+          : 'bg-[var(--bg-3)] text-[var(--ink)] shadow-[inset_0_0_0_1.5px_var(--line)]'
       } ${wide ? 'min-w-24' : ''}`}
       aria-pressed={e.votedByMe}
       aria-label={`Upvote cut-out by u/${e.userName}, ${e.votes} votes`}
@@ -31,7 +60,13 @@ const VoteButton = ({ e, me, open, busy, onVote, wide }: TileProps & { open: boo
   );
 };
 
-const ModTools = ({ e, me, onModerate }: TileProps & { onModerate: (e: GalleryEntry, s: 'approved' | 'removed') => void }) =>
+const ModTools = ({
+  e,
+  me,
+  onModerate,
+}: TileProps & {
+  onModerate: (e: GalleryEntry, s: 'approved' | 'removed') => void;
+}) =>
   me?.isMod ? (
     <div className="absolute right-2 top-2 flex gap-1">
       <button
@@ -57,7 +92,9 @@ const StatusChip = ({ e, me }: TileProps) =>
   me?.isMod && e.status !== 'pending' ? (
     <span
       className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-        e.status === 'approved' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg)] text-[var(--ink-dim)]'
+        e.status === 'approved'
+          ? 'bg-[var(--accent)] text-white'
+          : 'bg-[var(--bg)] text-[var(--ink-dim)]'
       }`}
     >
       {e.status === 'approved' ? 'Approved' : 'Removed'}
@@ -71,13 +108,26 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
   const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => {
+    let current = true; // a slow response for a tab you've left must not land on the new one
     getGallery(sort)
-      .then((r) => setEntries(r.entries))
-      .catch((e: unknown) => showToast(e instanceof Error ? e.message : 'Could not load the gallery'));
+      .then((r) => current && setEntries(r.entries))
+      .catch(
+        (e: unknown) =>
+          current &&
+          showToast(
+            e instanceof Error ? e.message : 'Could not load the gallery'
+          )
+      );
+    return () => {
+      current = false;
+    };
   }, [sort]);
 
   const patch = (id: string, change: Partial<GalleryEntry>) =>
-    setEntries((list) => list?.map((e) => (e.id === id ? { ...e, ...change } : e)) ?? null);
+    setEntries(
+      (list) =>
+        list?.map((e) => (e.id === id ? { ...e, ...change } : e)) ?? null
+    );
 
   const vote = async (e: GalleryEntry) => {
     if (!me) return showLoginPrompt();
@@ -96,7 +146,11 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
     try {
       const { entry } = await postModerate(e.id, status);
       patch(e.id, { status: entry.status });
-      showToast(status === 'approved' ? 'Approved: the top-voted approved cut-out runs tomorrow' : 'Removed');
+      showToast(
+        status === 'approved'
+          ? 'Approved: the top-voted approved cut-out runs tomorrow'
+          : 'Removed'
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not update');
     }
@@ -105,39 +159,65 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
   const make = () => (me ? onMakeOwn() : showLoginPrompt());
   const tabs: Sort[] = me?.isMod ? ['top', 'new', 'pending'] : ['top', 'new'];
   // the front-runner gets the hero card on the Top view
-  const leader = sort === 'top' && entries?.[0] && entries[0].votes > 0 ? entries[0] : null;
-  const rest = leader ? entries?.slice(1) : entries;
+  const leader =
+    sort === 'top'
+      ? (entries?.find((e) => e.status !== 'removed' && e.votes > 0) ?? null)
+      : null;
+  const rest = leader ? entries?.filter((e) => e !== leader) : entries;
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
       <header className="flex items-center gap-3">
-        <button className="btn btn-ghost !px-3" onClick={onBack} aria-label="Back">
+        <button
+          className="btn btn-ghost !px-3"
+          onClick={onBack}
+          aria-label="Back"
+        >
           <ArrowLeft size={16} weight="bold" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
           <h1 className="text-lg font-extrabold leading-tight">Gallery</h1>
-          <p className="text-xs text-[var(--ink-dim)]">Snip #{day.n} · made by players</p>
+          <p className="text-xs text-[var(--ink-dim)]">
+            Snip #{day.n} · made by players
+          </p>
         </div>
-        <button className="btn btn-primary !px-4 text-sm" onClick={make} disabled={!day.open}>
+        <button
+          className="btn btn-primary !px-4 text-sm"
+          onClick={make}
+          disabled={!day.open}
+        >
           <span className="inline-flex items-center gap-1">
             <Plus size={16} weight="bold" aria-hidden /> Make
           </span>
         </button>
       </header>
 
-      {!day.open && <p className="mt-3 rounded-xl bg-[var(--bg-2)] px-3 py-2 text-center text-xs">This gallery has closed.</p>}
+      {!day.open && (
+        <p className="mt-3 rounded-xl bg-[var(--bg-2)] px-3 py-2 text-center text-xs">
+          This gallery has closed.
+        </p>
+      )}
 
       {/* one segmented control */}
-      <div className="mt-3 flex rounded-full bg-[var(--bg-2)] p-1" role="tablist">
+      <div
+        className="mt-3 flex rounded-full bg-[var(--bg-2)] p-1"
+        role="tablist"
+      >
         {tabs.map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={sort === t}
             className={`min-h-9 flex-1 rounded-full text-sm font-bold transition-colors ${
-              sort === t ? 'bg-[var(--bg-3)] text-[var(--ink)] shadow-sm' : 'text-[var(--ink-dim)]'
+              sort === t
+                ? 'bg-[var(--bg-3)] text-[var(--ink)] shadow-sm'
+                : 'text-[var(--ink-dim)]'
             }`}
-            onClick={() => setSort(t)}
+            onClick={() => {
+              if (t === sort) return;
+              setEntries(null); // show loading, not the old tab's list
+              setSort(t);
+            }}
           >
             {LABEL[t]}
           </button>
@@ -146,14 +226,23 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
 
       <main className="mt-3 min-h-0 flex-1 overflow-y-auto pb-2">
         {entries === null ? (
-          <p className="mt-10 text-center text-sm text-[var(--ink-dim)]">Loading…</p>
+          <p className="mt-10 text-center text-sm text-[var(--ink-dim)]">
+            Loading…
+          </p>
         ) : entries.length === 0 ? (
           <div className="mt-12 flex flex-col items-center gap-3 text-center">
             <Mascot className="h-14 w-14" />
-            <p className="font-bold">{sort === 'pending' ? 'Nothing waiting for review' : 'No cut-outs yet'}</p>
+            <p className="font-bold">
+              {sort === 'pending'
+                ? 'Nothing waiting for review'
+                : 'No cut-outs yet'}
+            </p>
             {sort !== 'pending' && day.open && (
               <>
-                <p className="max-w-[240px] text-sm text-[var(--ink-dim)]">Make one and it could be tomorrow’s puzzle, with your name on it.</p>
+                <p className="max-w-[240px] text-sm text-[var(--ink-dim)]">
+                  Make one and it could be tomorrow’s puzzle, with your name on
+                  it.
+                </p>
                 <button className="btn btn-primary" onClick={make}>
                   Make the first one
                 </button>
@@ -166,15 +255,32 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
               <article
                 className={`relative mb-3 flex items-center gap-4 rounded-3xl bg-[var(--bg-2)] p-4 ${leader.status === 'removed' ? 'opacity-40' : ''}`}
               >
-                <FlakeView flake={leader.flake} className="mat h-28 w-28 flex-none rounded-2xl p-2" label={`Leading cut-out by u/${leader.userName}`} />
+                <FlakeView
+                  flake={leader.flake}
+                  className="mat h-28 w-28 flex-none rounded-2xl p-2"
+                  label={`Leading cut-out by u/${leader.userName}`}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)]">
                     <Trophy size={14} weight="fill" aria-hidden /> Front-runner
                   </p>
-                  <p className="mt-0.5 truncate font-bold">u/{leader.userName}</p>
-                  <p className="mt-1 text-xs leading-snug text-[var(--ink-dim)]">The top approved cut-out becomes tomorrow’s Snip.</p>
+                  <p className="mt-0.5 truncate font-bold">
+                    u/{leader.userName}
+                  </p>
+                  <p className="mt-1 text-xs leading-snug text-[var(--ink-dim)]">
+                    {leader.status === 'approved'
+                      ? 'Approved and leading: set to be tomorrow’s Snip.'
+                      : 'Leading the vote. A mod’s approval makes it eligible to be tomorrow’s Snip.'}
+                  </p>
                   <div className="mt-2">
-                    <VoteButton e={leader} me={me} open={day.open} busy={pending === leader.id} onVote={vote} wide />
+                    <VoteButton
+                      e={leader}
+                      me={me}
+                      open={day.open}
+                      busy={pending === leader.id}
+                      onVote={vote}
+                      wide
+                    />
                   </div>
                 </div>
                 <StatusChip e={leader} me={me} />
@@ -183,11 +289,26 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
             )}
             <ul className="grid grid-cols-2 gap-3">
               {rest?.map((e) => (
-                <li key={e.id} className={`relative flex flex-col rounded-3xl bg-[var(--bg-2)] p-3 ${e.status === 'removed' ? 'opacity-40' : ''}`}>
-                  <FlakeView flake={e.flake} className="mat aspect-square w-full rounded-2xl p-2" label={`Cut-out by u/${e.userName}`} />
+                <li
+                  key={e.id}
+                  className={`relative flex flex-col rounded-3xl bg-[var(--bg-2)] p-3 ${e.status === 'removed' ? 'opacity-40' : ''}`}
+                >
+                  <FlakeView
+                    flake={e.flake}
+                    className="mat aspect-square w-full rounded-2xl p-2"
+                    label={`Cut-out by u/${e.userName}`}
+                  />
                   <div className="mt-2 flex items-center gap-2">
-                    <p className="min-w-0 flex-1 truncate text-xs text-[var(--ink-dim)]">u/{e.userName}</p>
-                    <VoteButton e={e} me={me} open={day.open} busy={pending === e.id} onVote={vote} />
+                    <p className="min-w-0 flex-1 truncate text-xs text-[var(--ink-dim)]">
+                      u/{e.userName}
+                    </p>
+                    <VoteButton
+                      e={e}
+                      me={me}
+                      open={day.open}
+                      busy={pending === e.id}
+                      onVote={vote}
+                    />
                   </div>
                   <StatusChip e={e} me={me} />
                   <ModTools e={e} me={me} onModerate={moderate} />

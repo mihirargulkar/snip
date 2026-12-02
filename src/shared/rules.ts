@@ -3,7 +3,11 @@ import type { GalleryEntry, Play, Rank } from './types.ts';
 
 export const MAX_UNFOLDS = 3;
 
-export function applyUnfold(play: Play | null, flake: Flake, score: number): Play {
+export function applyUnfold(
+  play: Play | null,
+  flake: Flake,
+  score: number
+): Play {
   const p = play ?? { unfolds: [], best: 0, finished: false, flakes: [] };
   if (p.finished || p.unfolds.length >= MAX_UNFOLDS) return p;
   const unfolds = [...p.unfolds, score];
@@ -53,7 +57,12 @@ export function pickPromoted(entries: GalleryEntry[]): GalleryEntry | null {
   let best: GalleryEntry | null = null;
   for (const e of entries) {
     if (e.status !== 'approved' || e.votes < 1) continue;
-    if (!best || e.votes > best.votes || (e.votes === best.votes && e.createdAt < best.createdAt)) best = e;
+    if (
+      !best ||
+      e.votes > best.votes ||
+      (e.votes === best.votes && e.createdAt < best.createdAt)
+    )
+      best = e;
   }
   return best;
 }
@@ -69,9 +78,15 @@ export function isDayOpen(day: number, currentDay: number): boolean {
 
 /** Solve time in whole seconds, from first opening the puzzle to finishing it. */
 export function solveSeconds(play: Play): number | null {
-  if (play.startedAt === undefined || play.finishedAt === undefined) return null;
-  return Math.max(0, Math.round((play.finishedAt - play.startedAt) / 1000));
+  if (play.startedAt === undefined || play.finishedAt === undefined)
+    return null;
+  const seconds = Math.round((play.finishedAt - play.startedAt) / 1000);
+  // faster than anyone can draw, unfold and lock in: a script, not a solve; record no time
+  return seconds < MIN_SOLVE_SECONDS ? null : seconds;
 }
+
+/** The quickest solve time that counts. */
+export const MIN_SOLVE_SECONDS = 5;
 
 /** Upper edges (seconds) of the solve-time buckets; one more bucket holds everything slower. */
 export const TIME_BUCKETS = [30, 60, 90, 120, 180, 300, 600];
@@ -85,7 +100,9 @@ export function timeBucket(seconds: number): number {
 export function percentFaster(times: number[], seconds: number): number {
   const total = times.reduce((s, v) => s + v, 0);
   if (total === 0) return 0;
-  const slower = times.slice(timeBucket(seconds) + 1).reduce((s, v) => s + v, 0);
+  const slower = times
+    .slice(timeBucket(seconds) + 1)
+    .reduce((s, v) => s + v, 0);
   return Math.round((100 * slower) / total);
 }
 

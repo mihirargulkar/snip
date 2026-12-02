@@ -101,8 +101,11 @@ export const Paper = ({
     drag.current = null;
     if (!p) return;
     if (d) {
-      // a tap on the outline's first dot closes it; other taps on corners do nothing
-      if (!d.moved && d.ref.cut === null && d.ref.index === 0) onCorner(p);
+      // a tap on the outline's first dot closes it (at the dot: the ring is wider than the close
+      // radius, so passing the raw tap could add a stray corner instead); other corner taps do nothing
+      const first = draft[0];
+      if (!d.moved && d.ref.cut === null && d.ref.index === 0 && first)
+        onCorner(first);
       return;
     }
     onCorner(p);

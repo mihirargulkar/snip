@@ -62,6 +62,11 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     const flake: Flake = { k, cuts: tool.cuts };
     setBusy(true);
     try {
+      // if opening the puzzle didn't start the clock (network blip), start it before the first unfold
+      if (!play?.startedAt) {
+        const s = await postStart().catch(() => null);
+        if (s) setOffset(s.now - Date.now());
+      }
       const res = await postUnfold(flake);
       if (res.score === null) {
         showToast('You already finished today');

@@ -15,7 +15,7 @@ The first time you play, a three-card walkthrough shows each move on real paper 
 3. **Unfold.** The paper opens up and you see your cut-out. No score yet: you judge it by eye against the target.
 4. **Refold and adjust.** You get 3 unfolds per day, and your best one counts. Lock it in to see your score and the comparison. Lock it in early if you're happy with it.
 
-A **timer** runs from the moment you open the puzzle until you finish; the server times it, so it can't be faked.
+A **timer** runs from the moment you open the puzzle until you finish. The server keeps the clock (start and finish are its own timestamps), and solves under 5 seconds record no time.
 
 Then you get your result card: your cut-out compared with the target (orange = cut, should stay; blue hatching = should be cut), your solve time and how many players you were faster than, your score and the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
 

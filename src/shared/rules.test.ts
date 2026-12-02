@@ -141,3 +141,9 @@ test('most daily puzzles are simple: half fold, one outline, few corners', () =>
   const simple = CURATED.slice(1).filter((f) => f.k === 1 && f.cuts.length === 1 && f.cuts[0]!.length <= 16);
   assert.ok(simple.length >= 11, `only ${simple.length} of 14 are simple`);
 });
+
+test('a solve faster than a human could manage records no time', () => {
+  const base = { unfolds: [100], best: 100, finished: true, flakes: [f] };
+  assert.equal(solveSeconds({ ...base, startedAt: 0, finishedAt: 2_000 }), null);
+  assert.equal(solveSeconds({ ...base, startedAt: 0, finishedAt: 5_000 }), 5);
+});

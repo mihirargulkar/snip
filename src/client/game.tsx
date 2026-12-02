@@ -22,7 +22,9 @@ export const App = () => {
         setState(s);
         setScreen(s.me?.play?.finished ? 'result' : 'cut');
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load Snip'));
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : 'Could not load Snip')
+      );
 
   useEffect(() => {
     void load();
@@ -32,23 +34,55 @@ export const App = () => {
   if (!state) return <Centered>Unfolding…</Centered>;
   const play = state.me?.play;
   if (screen === 'result' && play?.finished)
-    return <ResultScreen state={state} play={play} onMakeOwn={() => setScreen('free')} onGallery={() => setScreen('gallery')} />;
-  const back = () => setScreen(play?.finished ? 'result' : 'cut');
-  if (screen === 'free')
     return (
-      <FreeCutScreen
+      <ResultScreen
         state={state}
+        play={play}
+        onMakeOwn={() => setScreen('free')}
         onGallery={() => setScreen('gallery')}
-        onBack={back}
-        onSubmitted={(id) => setState({ ...state, me: state.me && { ...state.me, submittedFlakeId: id } })}
       />
     );
-  if (screen === 'gallery') return <GalleryScreen state={state} onBack={back} onMakeOwn={() => setScreen('free')} />;
-  return <CutScreen state={state} onFinished={() => void load()} onGallery={() => setScreen('gallery')} />;
+  const back = () => setScreen(play?.finished ? 'result' : 'cut');
+  return (
+    <>
+      {/* an unfinished puzzle stays mounted (hidden) during a detour, so cuts, unfolds and the clock survive */}
+      {!play?.finished && (
+        <div className={screen === 'cut' ? 'h-full' : 'hidden'}>
+          <CutScreen
+            state={state}
+            onFinished={() => void load()}
+            onGallery={() => setScreen('gallery')}
+          />
+        </div>
+      )}
+      {screen === 'free' && (
+        <FreeCutScreen
+          state={state}
+          onGallery={() => setScreen('gallery')}
+          onBack={back}
+          onSubmitted={(id) =>
+            setState({
+              ...state,
+              me: state.me && { ...state.me, submittedFlakeId: id },
+            })
+          }
+        />
+      )}
+      {screen === 'gallery' && (
+        <GalleryScreen
+          state={state}
+          onBack={back}
+          onMakeOwn={() => setScreen('free')}
+        />
+      )}
+    </>
+  );
 };
 
 const Centered = ({ children }: { children: ReactNode }) => (
-  <div className="flex h-full items-center justify-center p-6 text-center text-[var(--ink-dim)]">{children}</div>
+  <div className="flex h-full items-center justify-center p-6 text-center text-[var(--ink-dim)]">
+    {children}
+  </div>
 );
 
 createRoot(document.getElementById('root')!).render(

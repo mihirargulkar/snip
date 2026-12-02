@@ -1,11 +1,28 @@
 import { Hono, type Context } from 'hono';
 import { context, reddit } from '@devvit/web/server';
-import { removedMask, validateFlake } from '../../shared/geometry';
+import { keepsPaper, removedMask, validateFlake } from '../../shared/geometry';
 import { scoreMatch } from '../../shared/score';
-import { applyUnfold, isDayOpen, lockIn, rankFor, solveSeconds } from '../../shared/rules';
+import {
+  applyUnfold,
+  isDayOpen,
+  lockIn,
+  rankFor,
+  solveSeconds,
+} from '../../shared/rules';
 import { shareText } from '../../shared/share';
-import { addFlake, listGallery, setStatus, vote, type GallerySort } from '../core/gallery';
-import type { ErrorResponse, Me, Play, StateResponse } from '../../shared/types';
+import {
+  addFlake,
+  listGallery,
+  setStatus,
+  vote,
+  type GallerySort,
+} from '../core/gallery';
+import type {
+  ErrorResponse,
+  Me,
+  Play,
+  StateResponse,
+} from '../../shared/types';
 import {
   finishPlay,
   getCurrentDay,
@@ -27,7 +44,8 @@ import {
 
 export const api = new Hono();
 
-const fail = (c: Context, status: 400 | 401 | 403 | 404, error: string) => c.json<ErrorResponse>({ error }, status);
+const fail = (c: Context, status: 400 | 401 | 403 | 404, error: string) =>
+  c.json<ErrorResponse>({ error }, status);
 
 /** The day this post is bound to (never "today": old posts stay playable). */
 async function postDay(): Promise<{ n: number; day: DayRecord } | null> {
@@ -40,7 +58,9 @@ async function postDay(): Promise<{ n: number; day: DayRecord } | null> {
 
 export async function isMod(username: string): Promise<boolean> {
   try {
-    const mods = await reddit.getModerators({ subredditName: context.subredditName, username }).all();
+    const mods = await reddit
+      .getModerators({ subredditName: context.subredditName, username })
+      .all();
     return mods.length > 0;
   } catch {
     return false;
@@ -53,10 +73,16 @@ api.get('/state', async (c) => {
   const { n, day } = pd;
   const currentDay = await getCurrentDay();
   const current = await getDay(currentDay);
-  const [players, hist, times] = await Promise.all([getPlayers(n), getHist(n), getTimes(n)]);
+  const [players, hist, times] = await Promise.all([
+    getPlayers(n),
+    getHist(n),
+    getTimes(n),
+  ]);
 
   let me: Me | null = null;
-  const username = context.userId ? await reddit.getCurrentUsername() : undefined;
+  const username = context.userId
+    ? await reddit.getCurrentUsername()
+    : undefined;
   if (context.userId && username) {
     const [user, play, submittedFlakeId, mod] = await Promise.all([
       getUser(context.userId),
@@ -94,12 +120,26 @@ api.get('/state', async (c) => {
 
 /** Stamps the server finish time on a play that just finished (so solve time can't be faked). */
 const stampFinish = (before: Play | null, after: Play): Play =>
-  after.finished && !before?.finished ? { ...after, finishedAt: Date.now() } : after;
+  after.finished && !before?.finished
+    ? { ...after, finishedAt: Date.now() }
+    : after;
 
-async function finishIfDone(n: number, before: Play | null, after: Play, userId: string): Promise<void> {
+async function finishIfDone(
+  n: number,
+  before: Play | null,
+  after: Play,
+  userId: string
+): Promise<void> {
   if (before?.finished || !after.finished) return;
   const username = (await reddit.getCurrentUsername()) ?? '';
-  await finishPlay(n, userId, username, after.best, solveSeconds(after), context.subredditName);
+  await finishPlay(
+    n,
+    userId,
+    username,
+    after.best,
+    solveSeconds(after),
+    context.subredditName
+  );
 }
 
 /** Starts the solve clock the first time a player opens today's puzzle. Idempotent. */
@@ -109,8 +149,12 @@ api.post('/start', async (c) => {
   const pd = await postDay();
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
   const before = await getPlay(pd.n, userId);
-  if (before?.startedAt !== undefined || before?.finished) return c.json({ play: before, now: Date.now() });
-  const play: Play = { ...(before ?? { unfolds: [], best: 0, finished: false, flakes: [] }), startedAt: Date.now() };
+  if (before?.startedAt !== undefined || before?.finished)
+    return c.json({ play: before, now: Date.now() });
+  const play: Play = {
+    ...(before ?? { unfolds: [], best: 0, finished: false, flakes: [] }),
+    startedAt: Date.now(),
+  };
   await savePlay(pd.n, userId, play);
   return c.json({ play, now: Date.now() });
 });
@@ -121,13 +165,20 @@ api.post('/unfold', async (c) => {
   const pd = await postDay();
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
   const body: unknown = await c.req.json().catch(() => null);
-  const flake = validateFlake(typeof body === 'object' && body !== null && 'flake' in body ? body.flake : null);
-  if (!flake || flake.k !== pd.day.target.k) return fail(c, 400, 'That cut could not be read.');
+  const flake = validateFlake(
+    typeof body === 'object' && body !== null && 'flake' in body
+      ? body.flake
+      : null
+  );
+  if (!flake || flake.k !== pd.day.target.k)
+    return fail(c, 400, 'That cut could not be read.');
 
   const before = await getPlay(pd.n, userId);
   const score = scoreMatch(pd.day.target, flake);
   // ponytail: playtest tuning aid (shape coords only); drop once grading settles
-  console.log(`unfold day=${pd.n} score=${score} flake=${JSON.stringify(flake).slice(0, 1500)}`);
+  console.log(
+    `unfold day=${pd.n} score=${score} flake=${JSON.stringify(flake).slice(0, 1500)}`
+  );
   const applied = applyUnfold(before, flake, score);
   if (applied === before) return c.json({ play: applied, score: null }); // capped or finished: nothing counted
   const play = stampFinish(before, applied);
@@ -162,8 +213,15 @@ api.post('/share', async (c) => {
   const play = await getPlay(pd.n, userId);
   if (!play?.finished) return fail(c, 400, 'Finish today first.');
   const bestFlake = play.flakes[play.unfolds.indexOf(play.best)];
-  const text = shareText(pd.n, play.best, bestFlake?.cuts.length ?? 0, play.unfolds.length, solveSeconds(play));
-  if (!(await claimOnce(pd.n, userId, 'share'))) return fail(c, 400, 'You already shared today.');
+  const text = shareText(
+    pd.n,
+    play.best,
+    bestFlake?.cuts.length ?? 0,
+    play.unfolds.length,
+    solveSeconds(play)
+  );
+  if (!(await claimOnce(pd.n, userId, 'share')))
+    return fail(c, 400, 'You already shared today.');
   try {
     await reddit.submitComment({ id: context.postId, text, runAs: 'USER' });
     return c.json({ ok: true, text });
@@ -186,16 +244,22 @@ api.post('/join', async (c) => {
 });
 
 const field = (body: unknown, name: string): unknown =>
-  typeof body === 'object' && body !== null ? Reflect.get(body, name) : undefined;
+  typeof body === 'object' && body !== null
+    ? Reflect.get(body, name)
+    : undefined;
 
 api.get('/gallery', async (c) => {
   const pd = await postDay();
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
-  const username = context.userId ? await reddit.getCurrentUsername() : undefined;
+  const username = context.userId
+    ? await reddit.getCurrentUsername()
+    : undefined;
   const mod = username ? await isMod(username) : false;
   const q = c.req.query('sort');
   const sort: GallerySort = q === 'new' || (q === 'pending' && mod) ? q : 'top';
-  return c.json({ entries: await listGallery(pd.n, context.userId ?? null, sort, mod) });
+  return c.json({
+    entries: await listGallery(pd.n, context.userId ?? null, sort, mod),
+  });
 });
 
 api.post('/gallery/submit', async (c) => {
@@ -204,12 +268,21 @@ api.post('/gallery/submit', async (c) => {
   if (!userId || !username) return fail(c, 401, 'Log in to share a cut-out.');
   const pd = await postDay();
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
-  if (!isDayOpen(pd.n, await getCurrentDay())) return fail(c, 400, 'This gallery has closed.');
-  if (await getSubmittedId(pd.n, userId)) return fail(c, 400, 'You already shared a cut-out today.');
-  const flake = validateFlake(field(await c.req.json().catch(() => null), 'flake'));
-  if (!flake || flake.cuts.length === 0) return fail(c, 400, 'Make at least one cut first.');
-  if (!removedMask(flake, 64).some((v) => v === 1)) return fail(c, 400, 'Those cuts miss the paper. Cut into it!');
-  if (!(await claimOnce(pd.n, userId, 'submit'))) return fail(c, 400, 'You already shared a cut-out today.');
+  if (!isDayOpen(pd.n, await getCurrentDay()))
+    return fail(c, 400, 'This gallery has closed.');
+  if (await getSubmittedId(pd.n, userId))
+    return fail(c, 400, 'You already shared a cut-out today.');
+  const flake = validateFlake(
+    field(await c.req.json().catch(() => null), 'flake')
+  );
+  if (!flake || flake.cuts.length === 0)
+    return fail(c, 400, 'Make at least one cut first.');
+  if (!removedMask(flake, 64).some((v) => v === 1))
+    return fail(c, 400, 'Those cuts miss the paper. Cut into it!');
+  if (!keepsPaper(flake))
+    return fail(c, 400, 'That cuts away the whole paper. Keep some of it!');
+  if (!(await claimOnce(pd.n, userId, 'submit')))
+    return fail(c, 400, 'You already shared a cut-out today.');
   const entry = await addFlake(pd.n, userId, username, flake);
   await setSubmittedId(pd.n, userId, entry.id);
   return c.json({ entry });
@@ -220,7 +293,8 @@ api.post('/gallery/vote', async (c) => {
   if (!userId) return fail(c, 401, 'Log in to vote.');
   const pd = await postDay();
   if (!pd) return fail(c, 404, 'This post is not a Snip day.');
-  if (!isDayOpen(pd.n, await getCurrentDay())) return fail(c, 400, 'This gallery has closed.');
+  if (!isDayOpen(pd.n, await getCurrentDay()))
+    return fail(c, 400, 'This gallery has closed.');
   const id = field(await c.req.json().catch(() => null), 'id');
   if (typeof id !== 'string') return fail(c, 400, 'Missing cut-out id.');
   const res = await vote(pd.n, id, userId);
@@ -228,12 +302,16 @@ api.post('/gallery/vote', async (c) => {
 });
 
 api.post('/gallery/moderate', async (c) => {
-  const username = context.userId ? await reddit.getCurrentUsername() : undefined;
-  if (!username || !(await isMod(username))) return fail(c, 403, 'Moderators only.');
+  const username = context.userId
+    ? await reddit.getCurrentUsername()
+    : undefined;
+  if (!username || !(await isMod(username)))
+    return fail(c, 403, 'Moderators only.');
   const body: unknown = await c.req.json().catch(() => null);
   const id = field(body, 'id');
   const status = field(body, 'status');
-  if (typeof id !== 'string' || (status !== 'approved' && status !== 'removed')) return fail(c, 400, 'Bad request.');
+  if (typeof id !== 'string' || (status !== 'approved' && status !== 'removed'))
+    return fail(c, 400, 'Bad request.');
   const entry = await setStatus(id, status);
   return entry ? c.json({ entry }) : fail(c, 404, 'Cut-out not found.');
 });

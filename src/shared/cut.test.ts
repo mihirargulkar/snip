@@ -76,3 +76,11 @@ test('keep inside: an outline drawn on or near the fold reaches past it (no seam
   for (const x of [-0.03, -0.01, 0.005, 0.03]) assert.equal(pointInPolygon([x, 0], cut), false, `x=${x} should be kept`);
   assert.equal(pointInPolygon([0.3, 0.8], cut), true, 'paper outside the shape is still cut');
 });
+
+test('keep inside from the center of a multi-fold paper leaves no slit along either fold', () => {
+  // review repro: a shape starting at the fold vertex was only pushed past one fold
+  const k4 = outlineToCut({ pts: [[0, 0], [0.5, 0], [0.5, 0.5]], keep: 'in' }, 4);
+  assert.equal(pointInPolygon([0.1, 0.09], k4), false, 'eighth fold: inside the shape is kept');
+  const k6 = outlineToCut({ pts: [[0, 0], [0.6, 0], [0.52, 0.3]], keep: 'in' }, 6);
+  assert.equal(pointInPolygon([0.15, 0.085], k6), false, 'snowflake fold: inside the shape is kept');
+});

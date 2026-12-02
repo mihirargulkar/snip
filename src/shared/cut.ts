@@ -1,4 +1,12 @@
-import { COORD_LIMIT, MAX_POINTS, foldEdges, polygonArea, wedgePolygon, type FoldK, type Pt } from './geometry.ts';
+import {
+  COORD_LIMIT,
+  MAX_POINTS,
+  foldEdges,
+  polygonArea,
+  wedgePolygon,
+  type FoldK,
+  type Pt,
+} from './geometry.ts';
 
 // The scissors tool: tap corners to outline a straight-edged piece; tap the first dot to snip it.
 
@@ -9,18 +17,29 @@ const MIN_AREA = 0.002;
 
 /** A closed, real cut — or null for anything that encloses no area. */
 export function closeDraft(draft: Pt[]): Pt[] | null {
-  return draft.length >= 3 && Math.abs(polygonArea(draft)) >= MIN_AREA ? draft : null;
+  return draft.length >= 3 && Math.abs(polygonArea(draft)) >= MIN_AREA
+    ? draft
+    : null;
 }
 
-export function addCorner(draft: Pt[], p: Pt): { draft: Pt[]; closed: Pt[] | null } {
+export function addCorner(
+  draft: Pt[],
+  p: Pt
+): { draft: Pt[]; closed: Pt[] | null } {
   const first = draft[0];
-  if (first && draft.length >= 3 && Math.hypot(p[0] - first[0], p[1] - first[1]) <= CLOSE_RADIUS) {
+  if (
+    first &&
+    draft.length >= 3 &&
+    Math.hypot(p[0] - first[0], p[1] - first[1]) <= CLOSE_RADIUS
+  ) {
     const closed = closeDraft(draft);
     return closed ? { draft: [], closed } : { draft, closed: null };
   }
   const last = draft[draft.length - 1];
-  if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < SAME_SPOT) return { draft, closed: null };
-  if (draft.length >= MAX_POINTS - KEYHOLE_EXTRA) return { draft, closed: null };
+  if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < SAME_SPOT)
+    return { draft, closed: null };
+  if (draft.length >= MAX_POINTS - KEYHOLE_EXTRA)
+    return { draft, closed: null };
   return { draft: [...draft, p], closed: null };
 }
 
@@ -28,7 +47,12 @@ export function addCorner(draft: Pt[], p: Pt): { draft: Pt[]; closed: Pt[] | nul
 export type CornerRef = { cut: number | null; index: number };
 
 /** The nearest corner within `radius` of p, preferring the shape being outlined. */
-export function hitCorner(cuts: Pt[][], draft: Pt[], p: Pt, radius: number): CornerRef | null {
+export function hitCorner(
+  cuts: Pt[][],
+  draft: Pt[],
+  p: Pt,
+  radius: number
+): CornerRef | null {
   let best: CornerRef | null = null;
   let bestD = radius;
   const consider = (pts: Pt[], cut: number | null) =>
@@ -45,7 +69,12 @@ export function hitCorner(cuts: Pt[][], draft: Pt[], p: Pt, radius: number): Cor
   return best;
 }
 
-export function moveCorner(cuts: Pt[][], draft: Pt[], ref: CornerRef, p: Pt): { cuts: Pt[][]; draft: Pt[] } {
+export function moveCorner(
+  cuts: Pt[][],
+  draft: Pt[],
+  ref: CornerRef,
+  p: Pt
+): { cuts: Pt[][]; draft: Pt[] } {
   const replace = (pts: Pt[]) => pts.map((q, i) => (i === ref.index ? p : q));
   if (ref.cut === null) return { cuts, draft: replace(draft) };
   return { cuts: cuts.map((c, i) => (i === ref.cut ? replace(c) : c)), draft };
@@ -64,8 +93,10 @@ export function outlineToCut(o: Outline, k: FoldK): Pt[] {
   if (o.keep === 'out') return o.pts;
   const w = wedgePolygon(k);
   const c = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
-  const x0 = c(Math.min(...w.map((p) => p[0])) - 0.05), x1 = c(Math.max(...w.map((p) => p[0])) + 0.05);
-  const y0 = c(Math.min(...w.map((p) => p[1])) - 0.05), y1 = c(Math.max(...w.map((p) => p[1])) + 0.05);
+  const x0 = c(Math.min(...w.map((p) => p[0])) - 0.05),
+    x1 = c(Math.max(...w.map((p) => p[0])) + 0.05);
+  const y0 = c(Math.min(...w.map((p) => p[1])) - 0.05),
+    y1 = c(Math.max(...w.map((p) => p[1])) + 0.05);
   const pts = o.pts.map((p) => snapPastFold(p, k));
   const f0: Pt = [x0, y0];
   return [f0, [x1, y0], [x1, y1], [x0, y1], f0, ...pts, pts[0]!];
@@ -80,17 +111,28 @@ const PAST = 0.06; // and is pushed this far beyond it
  */
 function snapPastFold(p: Pt, k: FoldK): Pt {
   const w = wedgePolygon(k);
-  const cx = w.reduce((t, q) => t + q[0], 0) / w.length, cy = w.reduce((t, q) => t + q[1], 0) / w.length;
+  const cx = w.reduce((t, q) => t + q[0], 0) / w.length,
+    cy = w.reduce((t, q) => t + q[1], 0) / w.length;
+  // a corner can sit near two folds at once (the center of a quarter, eighth or snowflake fold):
+  // push it past every fold it's near, measured from where it was drawn
+  let ox = 0,
+    oy = 0;
   for (const [a, b] of foldEdges(k)) {
-    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
-    let nx = -dy / len, ny = dx / len; // unit normal, flipped to point into the paper
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      len = Math.hypot(dx, dy);
+    let nx = -dy / len,
+      ny = dx / len; // unit normal, flipped to point into the paper
     if ((cx - a[0]) * nx + (cy - a[1]) * ny < 0) {
       nx = -nx;
       ny = -ny;
     }
     const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (len * len);
     const d = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny; // > 0 inside the paper
-    if (t > -0.1 && t < 1.1 && d < SNAP && d > -PAST) return [p[0] - nx * (d + PAST), p[1] - ny * (d + PAST)];
+    if (t > -0.1 && t < 1.1 && d < SNAP && d > -PAST) {
+      ox -= nx * (d + PAST);
+      oy -= ny * (d + PAST);
+    }
   }
-  return p;
+  return [p[0] + ox, p[1] + oy];
 }
