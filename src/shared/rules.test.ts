@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { CURATED } from './curated.ts';
 import assert from 'node:assert/strict';
 import type { Flake } from './geometry.ts';
 import type { GalleryEntry } from './types.ts';
@@ -133,4 +134,10 @@ test('verdictFor names the score', () => {
   assert.equal(verdictFor(80), 'So close');
   assert.equal(verdictFor(55), 'Getting there');
   assert.equal(verdictFor(20), 'Back to the fold');
+});
+
+test('most daily puzzles are simple: half fold, one outline, few corners', () => {
+  // a keep-inside outline of n corners becomes a keyhole cut of n + 6 points
+  const simple = CURATED.slice(1).filter((f) => f.k === 1 && f.cuts.length === 1 && f.cuts[0]!.length <= 16);
+  assert.ok(simple.length >= 11, `only ${simple.length} of 14 are simple`);
 });

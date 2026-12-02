@@ -1,4 +1,4 @@
-import { COORD_LIMIT, MAX_POINTS, polygonArea, wedgePolygon, type FoldK, type Pt } from './geometry.ts';
+import { COORD_LIMIT, MAX_POINTS, foldEdges, polygonArea, wedgePolygon, type FoldK, type Pt } from './geometry.ts';
 
 // The scissors tool: tap corners to outline a straight-edged piece; tap the first dot to snip it.
 
@@ -66,10 +66,31 @@ export function outlineToCut(o: Outline, k: FoldK): Pt[] {
   const c = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
   const x0 = c(Math.min(...w.map((p) => p[0])) - 0.05), x1 = c(Math.max(...w.map((p) => p[0])) + 0.05);
   const y0 = c(Math.min(...w.map((p) => p[1])) - 0.05), y1 = c(Math.max(...w.map((p) => p[1])) + 0.05);
-  // The renderer grows each wedge copy ~1.2% about its center so copies overlap without seams; grow
-  // the kept shape a bit more so an edge drawn along a fold doesn't leave a hairline cut down it.
-  const cx = w.reduce((t, p) => t + p[0], 0) / w.length, cy = w.reduce((t, p) => t + p[1], 0) / w.length;
-  const pts = o.pts.map(([x, y]): Pt => [c(cx + (x - cx) * 1.02), c(cy + (y - cy) * 1.02)]);
+  const pts = o.pts.map((p) => snapPastFold(p, k));
   const f0: Pt = [x0, y0];
   return [f0, [x1, y0], [x1, y1], [x0, y1], f0, ...pts, pts[0]!];
+}
+
+const SNAP = 0.04; // a corner this close to a fold counts as on it
+const PAST = 0.06; // and is pushed this far beyond it
+
+/**
+ * A kept shape drawn along a fold must reach past it: otherwise a sliver of "cut" sits just outside
+ * the fold, which mirrors into a hairline down the middle (and anti-aliases into one at small sizes).
+ */
+function snapPastFold(p: Pt, k: FoldK): Pt {
+  const w = wedgePolygon(k);
+  const cx = w.reduce((t, q) => t + q[0], 0) / w.length, cy = w.reduce((t, q) => t + q[1], 0) / w.length;
+  for (const [a, b] of foldEdges(k)) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    let nx = -dy / len, ny = dx / len; // unit normal, flipped to point into the paper
+    if ((cx - a[0]) * nx + (cy - a[1]) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (len * len);
+    const d = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny; // > 0 inside the paper
+    if (t > -0.1 && t < 1.1 && d < SNAP && d > -PAST) return [p[0] - nx * (d + PAST), p[1] - ny * (d + PAST)];
+  }
+  return p;
 }

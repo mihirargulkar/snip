@@ -68,3 +68,11 @@ test('outlineToCut: keep inside cuts everything on the paper except the shape', 
   assert.ok(cut.length <= MAX_POINTS);
   assert.ok(cut.every(([x, y]) => Math.abs(x) <= COORD_LIMIT && Math.abs(y) <= COORD_LIMIT));
 });
+
+test('keep inside: an outline drawn on or near the fold reaches past it (no seam strip)', () => {
+  // corners at x = 0 (on the fold) and x = 0.02 (a near-miss tap)
+  const o: Pt[] = [[0, -0.5], [0.6, -0.5], [0.6, 0.5], [0.02, 0.5]];
+  const cut = outlineToCut({ pts: o, keep: 'in' }, 1);
+  for (const x of [-0.03, -0.01, 0.005, 0.03]) assert.equal(pointInPolygon([x, 0], cut), false, `x=${x} should be kept`);
+  assert.equal(pointInPolygon([0.3, 0.8], cut), true, 'paper outside the shape is still cut');
+});
