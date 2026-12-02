@@ -17,7 +17,7 @@ const round = (cuts: Pt[][]): Pt[][] => cuts.map((c) => c.map(([x, y]): Pt => [+
 export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) => {
   const { me, day } = state;
   const [k, setK] = useState<FoldK>(1);
-  const tool = useCutTool([], MAX_CUTS);
+  const tool = useCutTool(k, MAX_CUTS);
   const cuts = tool.cuts;
   const [busy, setBusy] = useState(false);
   const submitted = !!me?.submittedFlakeId;
@@ -47,7 +47,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
     showToast('Cut-out JSON copied');
   };
 
-  const live: Flake = { k, cuts: tool.draft.length >= 3 ? [...cuts, tool.draft] : cuts };
+  const live: Flake = { k, cuts };
   const drafting = tool.draft.length > 0;
 
   return (
@@ -82,7 +82,7 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
 
       <main className="relative my-2 flex min-h-0 flex-1 items-stretch gap-3">
         <div className="mat min-w-0 flex-1 rounded-3xl p-2">
-          <Paper k={k} cuts={cuts} draft={tool.draft} onCorner={tool.onCorner} onMoveCorner={tool.move} disabled={false} snipKey={tool.snipKey} />
+          <Paper k={k} cuts={cuts} corners={tool.corners} closing={tool.closing} draft={tool.draft} onCorner={tool.onCorner} onMoveCorner={tool.move} disabled={false} snipKey={tool.snipKey} />
         </div>
         <figure className="flex w-[104px] flex-none flex-col items-center justify-center rounded-2xl py-2 mat" aria-live="polite">
           <FlakeView flake={live} className="h-[88px] w-[88px]" label="Your cut-out, unfolded" />
@@ -93,17 +93,26 @@ export const FreeCutScreen = ({ state, onGallery, onBack, onSubmitted }: Props) 
       <p className="mb-2 flex items-center justify-center gap-1 text-sm font-semibold tabular-nums">
         <Scissors size={16} weight="fill" aria-hidden /> {cuts.length}/{MAX_CUTS} cuts
         <span className="font-normal text-[var(--ink-dim)]">
-          {' '}· {drafting ? 'tap the first dot to snip' : 'tap corners to cut'}
+          {' '}· {tool.closing ? 'tap the side to keep' : drafting ? 'tap the first dot to close' : 'tap corners to draw an outline'}
         </span>
       </p>
       <nav className="flex gap-2">
-        <button className="btn btn-ghost" disabled={!cuts.length && !drafting} onClick={tool.undo} aria-label="Undo">
+        <button className="btn btn-ghost" disabled={!cuts.length && !drafting && !tool.closing} onClick={tool.undo} aria-label="Undo">
           <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
         </button>
-        {drafting ? (
+        {tool.closing ? (
+          <>
+            <button className="btn btn-ghost flex-1 whitespace-nowrap !px-3" onClick={() => tool.keep('in')}>
+              Keep inside
+            </button>
+            <button className="btn btn-ghost flex-1 whitespace-nowrap !px-3" onClick={() => tool.keep('out')}>
+              Keep outside
+            </button>
+          </>
+        ) : drafting ? (
           <button className="btn btn-primary flex-1" disabled={tool.draft.length < 3} onClick={tool.snip}>
             <span className="inline-flex items-center gap-1">
-              <Scissors size={16} weight="fill" aria-hidden /> Snip
+              <Scissors size={16} weight="fill" aria-hidden /> Done
             </span>
           </button>
         ) : (

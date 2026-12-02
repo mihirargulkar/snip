@@ -16,7 +16,7 @@ type Props = { state: StateResponse; onFinished: (play: Play) => void; onGallery
 export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const { day, me } = state;
   const k = day.target.k;
-  const tool = useCutTool(me?.play?.flakes.at(-1)?.cuts ?? [], MAX_CUTS);
+  const tool = useCutTool(k, MAX_CUTS);
   const [play, setPlay] = useState<Play | null>(me?.play ?? null);
   const [unfolded, setUnfolded] = useState<{ flake: Flake } | null>(null); // score stays hidden until results
   const [busy, setBusy] = useState(false);
@@ -67,14 +67,16 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     }
   };
 
-  const helper = drafting
+  const helper = tool.closing
+    ? 'Tap the side to keep. The other side gets cut away'
+    : drafting
     ? tool.draft.length < 3
-      ? 'Keep tapping corners around the piece to cut out'
-      : 'Tap the first dot (or Snip) to cut it out'
+      ? 'Keep tapping corners to draw the outline'
+      : 'Tap the first dot (or Done) to close it'
     : used > 0 && tool.cuts.length > 0
       ? 'Adjust your cuts: drag corners, add or undo cuts'
       : tool.cuts.length === 0
-        ? 'Tap corners to outline a piece to cut out'
+        ? 'Tap corners to draw an outline on the paper'
         : 'Drag any corner to adjust, then Unfold to see how close you got';
 
   return (
@@ -115,6 +117,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
           <Paper
             k={k}
             cuts={tool.cuts}
+            corners={tool.corners}
+            closing={tool.closing}
             draft={tool.draft}
             onCorner={tool.onCorner}
             onMoveCorner={tool.move}
@@ -153,6 +157,18 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
               </button>
             </>
           )
+        ) : tool.closing ? (
+          <>
+            <button className="btn btn-ghost" onClick={tool.undo} aria-label="Reopen the outline">
+              <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
+            </button>
+            <button className="btn btn-ghost flex-1 whitespace-nowrap !px-3" onClick={() => tool.keep('in')}>
+              Keep inside
+            </button>
+            <button className="btn btn-ghost flex-1 whitespace-nowrap !px-3" onClick={() => tool.keep('out')}>
+              Keep outside
+            </button>
+          </>
         ) : drafting ? (
           <>
             <button className="btn btn-ghost" onClick={tool.undo} aria-label="Undo last corner">
@@ -163,7 +179,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             </button>
             <button className="btn btn-primary flex-1" disabled={tool.draft.length < 3} onClick={tool.snip}>
               <span className="inline-flex items-center gap-1">
-                <Scissors size={16} weight="fill" aria-hidden /> Snip
+                <Scissors size={16} weight="fill" aria-hidden /> Done
               </span>
             </button>
           </>

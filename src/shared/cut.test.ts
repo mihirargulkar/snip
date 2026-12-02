@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Pt } from './geometry.ts';
-import { addCorner, closeDraft, CLOSE_RADIUS, hitCorner, moveCorner } from './cut.ts';
+import { COORD_LIMIT, MAX_POINTS, pointInPolygon, type Pt } from './geometry.ts';
+import { addCorner, closeDraft, CLOSE_RADIUS, hitCorner, moveCorner, outlineToCut } from './cut.ts';
 
 test('tapping adds straight-edged corners', () => {
   let r = addCorner([], [0.1, 0.1]);
@@ -52,4 +52,19 @@ test('moveCorner moves exactly one corner of a draft or a snipped cut', () => {
   const b = moveCorner(cuts, draft, { cut: 0, index: 1 }, [0.6, 0.1]);
   assert.deepEqual(b.cuts, [[[0, 0], [0.6, 0.1], [0.5, 0.5]]]);
   assert.deepEqual(cuts[0]![1], [0.5, 0], 'original untouched');
+});
+
+test('outlineToCut: keep outside cuts the shape itself', () => {
+  const o: Pt[] = [[0.2, 0.2], [0.6, 0.2], [0.6, 0.6]];
+  assert.deepEqual(outlineToCut({ pts: o, keep: 'out' }, 1), o);
+});
+
+test('outlineToCut: keep inside cuts everything on the paper except the shape', () => {
+  const o: Pt[] = [[0.1, -0.5], [0.6, -0.5], [0.6, 0.5], [0.1, 0.5]];
+  const cut = outlineToCut({ pts: o, keep: 'in' }, 1);
+  assert.equal(pointInPolygon([0.3, 0], cut), false, 'inside the outline stays');
+  assert.equal(pointInPolygon([0.8, 0.8], cut), true, 'paper outside the outline is cut');
+  assert.equal(pointInPolygon([0.05, -0.9], cut), true);
+  assert.ok(cut.length <= MAX_POINTS);
+  assert.ok(cut.every(([x, y]) => Math.abs(x) <= COORD_LIMIT && Math.abs(y) <= COORD_LIMIT));
 });
