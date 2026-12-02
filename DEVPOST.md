@@ -91,7 +91,7 @@ devvit, reddit, react, typescript, tailwindcss, vite, hono, redis, svg, node.js
 
 - App: https://developers.reddit.com/apps/snip-daily-cutouts
 - Demo post: **[add your public demo post link]**
-- Code: **[add the public repo link, if you publish it]**
+- Code: https://github.com/mihirargulkar/snip
 
 ## Video (under 1 minute)
 
