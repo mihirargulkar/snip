@@ -116,8 +116,18 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
         <GraphPaper id={`gp${id}`} />
         <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
           <rect x="-2" y="-2" width="4" height="4" fill="white" />
+          {/* a cut that ends on the paper's edge would leave half of the copy's seam stroke (below)
+              showing as a hairline; stroking the cut too makes it cover that stroke */}
           {flake.cuts.map((c, i) => (
-            <polygon key={i} points={pointsOf(c)} fill="black" fillRule="evenodd" />
+            <polygon
+              key={i}
+              points={pointsOf(drawnCut(c, flake.k))}
+              fill="black"
+              fillRule="evenodd"
+              stroke="black"
+              strokeWidth="0.02"
+              strokeLinejoin="round"
+            />
           ))}
         </mask>
         <polygon
