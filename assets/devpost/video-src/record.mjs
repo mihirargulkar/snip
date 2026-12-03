@@ -110,7 +110,7 @@ await page.evaluate(() => window.tapPaper([0.06, 0])); // tap the tree to keep i
 await wait(1100); beat('unfold');
 await page.evaluate(() => window.tapButton('Unfold'));
 await page.evaluate(() => window.hideFinger());
-await wait(2300); beat('lock');
+await wait(2900); beat('lock'); // the match moment: outline traces on, paper lifts, stamp lands
 await page.evaluate(() => window.tapButton('See results')); // a match on the first unfold ends it: 1/6
 await page.evaluate(() => window.hideFinger());
 await wait(3800); beat('make');
