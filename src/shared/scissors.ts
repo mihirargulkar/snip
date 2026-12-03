@@ -262,33 +262,96 @@ export function pieces(
   return [a, b];
 }
 
+/** A polygon without repeated corners or corners in the middle of a straight line (one straight cut is one snip). */
+function straighten(c: Pt[]): Pt[] {
+  let pts = c.filter((p, i) => !same(p, c[(i + c.length - 1) % c.length]!));
+  for (let changed = true; changed && pts.length > 3;) {
+    changed = false;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[(i + pts.length - 1) % pts.length]!,
+        b = pts[i]!,
+        d = pts[(i + 1) % pts.length]!;
+      const cross =
+        (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]);
+      const dot = (b[0] - a[0]) * (d[0] - b[0]) + (b[1] - a[1]) * (d[1] - b[1]);
+      if (Math.abs(cross) < 1e-9 && dot > 0) {
+        pts = pts.filter((_, j) => j !== i);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return pts;
+}
+
 /**
- * Straight snips in a cut-out: polygon edges that run through the paper (not along its edge, and not
- * along or inside another cut, which is where a later cut follows an earlier one to the edge).
+ * Straight snips in a cut-out: the straight lines of its outline that run through the paper (paper on
+ * one side, cut away on the other; not along the paper's own edge). Stretches of cut edges that lie on
+ * one straight line count once, however many cuts or corners they were made with.
  */
 export function countSnips(flake: Flake): number {
   const w = wedgePolygon(flake.k);
-  let n = 0;
-  flake.cuts.forEach((c, ci) => {
-    const others = flake.cuts.filter((_, oi) => oi !== ci);
+  const S = 24; // samples per edge
+  // 1. every stretch of a cut edge that borders paper
+  const stretches: { a: Pt; d: Pt; t0: number; t1: number }[] = [];
+  for (const c of flake.cuts.map(straighten))
     for (let i = 0; i < c.length; i++) {
       const a = c[i]!,
         b = c[(i + 1) % c.length]!;
-      for (let s = 1; s < 10; s++) {
-        const p = lerp(a, b, s / 10);
-        if (
-          pointInPolygon(p, w) &&
-          nearestOnBoundary(p, w).d > 1e-4 &&
-          !others.some(
-            (o) => pointInPolygon(p, o) || nearestOnBoundary(p, o).d < 1e-4
-          )
-        ) {
-          n++;
-          break;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 1e-9) continue;
+      const d: Pt = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+      const nx = -d[1] * 1e-3,
+        ny = d[0] * 1e-3;
+      let from: number | null = null;
+      for (let s = 0; s <= S; s++) {
+        let edge = false;
+        if (s < S) {
+          const p = lerp(a, b, (s + 0.5) / S);
+          edge =
+            nearestOnBoundary(p, w).d > 1e-4 &&
+            onPaper([p[0] + nx, p[1] + ny], w, flake.cuts) !==
+              onPaper([p[0] - nx, p[1] - ny], w, flake.cuts);
+        }
+        if (edge && from === null) from = (s / S) * len;
+        if (!edge && from !== null) {
+          stretches.push({ a, d, t0: from, t1: (s / S) * len });
+          from = null;
         }
       }
     }
-  });
+  // 2. stretches on one straight line, overlapping or touching, are one snip
+  const lines: { a: Pt; d: Pt; spans: [number, number][] }[] = [];
+  for (const st of stretches) {
+    const along = (l: { a: Pt; d: Pt }, p: Pt) =>
+      (p[0] - l.a[0]) * l.d[0] + (p[1] - l.a[1]) * l.d[1];
+    const line = lines.find(
+      (l) =>
+        Math.abs(l.d[0] * st.d[1] - l.d[1] * st.d[0]) < 1e-6 &&
+        Math.abs((st.a[0] - l.a[0]) * l.d[1] - (st.a[1] - l.a[1]) * l.d[0]) <
+          1e-6
+    );
+    const p0 = lerp(st.a, [st.a[0] + st.d[0], st.a[1] + st.d[1]], st.t0),
+      p1 = lerp(st.a, [st.a[0] + st.d[0], st.a[1] + st.d[1]], st.t1);
+    if (line) {
+      const [u, v] = [along(line, p0), along(line, p1)];
+      line.spans.push([Math.min(u, v), Math.max(u, v)]);
+    } else
+      lines.push({
+        a: st.a,
+        d: st.d,
+        spans: [[st.t0, st.t1]],
+      });
+  }
+  let n = 0;
+  for (const l of lines) {
+    const spans = l.spans.sort((x, y) => x[0] - y[0]);
+    let end = -Infinity;
+    for (const [s0, s1] of spans) {
+      if (s0 > end + GRID / 2) n++; // a gap of paper between them: a separate snip
+      end = Math.max(end, s1);
+    }
+  }
   return n;
 }
 

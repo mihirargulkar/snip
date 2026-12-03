@@ -6,7 +6,8 @@ export type Pt = [number, number];
 export type FoldK = 1 | 2 | 4 | 6 | 'chain';
 export type Flake = { k: FoldK; cuts: Pt[][] };
 
-export const MAX_CUTS = 3;
+/** Cuts per cut-out. A safety cap for the server, not a rule of play: the snip budget is the real limit. */
+export const MAX_CUTS = 10;
 export const MAX_POINTS = 60;
 export const COORD_LIMIT = 1.5;
 

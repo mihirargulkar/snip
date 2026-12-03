@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MAX_CUTS,
   applyCopy,
   copiesOf,
   foldPoint,
@@ -54,7 +55,7 @@ test('validateFlake rejects bad input', () => {
   const tri: Pt[] = [[0, 0], [0.5, 0], [0.5, 0.2]];
   const bad: unknown[] = [
     { k: 3, cuts: [tri] },
-    { k: 6, cuts: [tri, tri, tri, tri] },
+    { k: 6, cuts: Array.from({ length: MAX_CUTS + 1 }, () => tri) },
     { k: 6, cuts: [[[0, 0], [0.5, 0]]] },
     { k: 6, cuts: [Array.from({ length: 61 }, (_, i) => [i / 100, (i % 2) / 10])] },
     { k: 6, cuts: [[[0, 0], [1.6, 0], [0.5, 0.2]]] },

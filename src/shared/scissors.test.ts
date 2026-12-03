@@ -85,3 +85,13 @@ test('a notch cut out of an earlier cut edge keeps the rest of the paper', () =>
   assert.equal(pair.filter((p) => pointInPolygon([0.2, 0], p)).length, 1, 'the big piece is one of them');
   assert.equal(pair.filter((p) => pointInPolygon([0.7, 0.6], p)).length, 1, 'the notch is the other');
 });
+
+test('snips are counted once, even when cuts overlap and share edges', () => {
+  // from playtest: a tree refined over three overlapping cuts showed 3 snips for a 7-snip outline
+  const cuts: Pt[][] = [
+    [[0.125, -1], [0.125, -0.625], [0.875, -0.625], [0.5, -0.25], [0.75, -0.25], [0.375, 0.375], [0.625, 0.375], [0, 1], [1, 1], [1, -1]],
+    [[0, 1], [0.5, 0.375], [0.625, 0.375]],
+    [[0, 1], [0.625, 0.375], [0.375, 0.375], [0.375, 0.375], [0.25, 0.375], [0.625, -0.25], [0.5, -0.25], [0.875, -0.625], [0.125, -0.625], [0.125, -1], [1, -1], [1, 1]],
+  ];
+  assert.equal(countSnips({ k: 1, cuts }), 7);
+});
