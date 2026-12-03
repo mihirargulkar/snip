@@ -10,7 +10,7 @@ import { MAX_CUTS, foldName, type Flake } from '../../shared/geometry';
 import { hintFor, solvedOn } from '../../shared/rules';
 import type { Play, StateResponse } from '../../shared/types';
 import { postLock, postStart, postUnfold } from '../api';
-import { MatchOutline, MatchStamp } from '../components/Compare';
+import { Compare, CompareLegend, MatchOutline, MatchStamp } from '../components/Compare';
 import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
@@ -161,7 +161,10 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         {unfolded ? (
           <div className="relative aspect-square h-full max-h-[340px] max-w-full">
             {/* the paper and the traced outline lift together */}
-            <div key={used} className={`relative h-full w-full ${justMatched ? 'match-lift' : ''}`}>
+            <div
+              key={used}
+              className={`relative h-full w-full ${justMatched ? 'match-lift' : play ? 'compare-under' : ''}`}
+            >
               <FlakeView
                 flake={unfolded.flake}
                 animateUnfold
@@ -171,6 +174,12 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
               {justMatched && <MatchOutline target={day.target} />}
             </div>
             {justMatched && <MatchStamp key={`m${used}`} />}
+            {/* a miss: once the paper has opened, the comparison with the target fades in over it */}
+            {!justMatched && play && (
+              <div key={`c${used}`} className="compare-in absolute inset-0">
+                <Compare target={day.target} player={unfolded.flake} className="h-full w-full" />
+              </div>
+            )}
           </div>
         ) : (
           <Paper
@@ -183,6 +192,9 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             snipKey={tool.snipKey}
             intro={!tutorial && !play?.finished}
           />
+        )}
+        {unfolded && !justMatched && play && (
+          <CompareLegend key={`l${used}`} className="compare-in absolute bottom-3 right-4" />
         )}
       </main>
 

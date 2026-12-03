@@ -191,7 +191,23 @@ body,
 .match-stamp {
   animation: match-stamp 520ms cubic-bezier(0.25, 0.8, 0.25, 1) 1550ms both;
 }
+/* a missed unfold: once the paper has opened, the comparison with the target fades in over it */
+@keyframes compare-in {
+  from { opacity: 0; }
+}
+@keyframes compare-under {
+  to { opacity: 0; }
+}
+.compare-in {
+  animation: compare-in 450ms cubic-bezier(0.25, 0.8, 0.25, 1) 900ms both;
+}
+/* the plain paper stays solid under the fade (two half-faded layers would gray the paper), then goes */
+.compare-under {
+  animation: compare-under 150ms linear 1350ms forwards;
+}
 @media (prefers-reduced-motion: reduce) {
+  .compare-in { animation: none; }
+  .compare-under { animation: none; opacity: 0; }
   .outline-draw { animation: none; stroke-dashoffset: 0; }
   .match-lift { animation: none; }
   .match-stamp { animation: none; transform: translate(-50%, 0); }

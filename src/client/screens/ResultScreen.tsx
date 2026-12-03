@@ -17,7 +17,7 @@ import {
 import { countSnips, parOf } from '../../shared/scissors';
 import type { Play, StateResponse } from '../../shared/types';
 import { postJoin, postShare } from '../api';
-import { Compare } from '../components/Compare';
+import { Compare, CompareLegend } from '../components/Compare';
 import { Count } from '../components/Count';
 import { FlakeView } from '../components/FlakeView';
 import { Mascot } from '../components/Mascot';
@@ -131,20 +131,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
           You
         </p>
         {!perfect && (
-          <p className="absolute bottom-3 right-4 flex gap-3 text-[11px] text-[var(--ink-dim)]">
-            <span className="inline-flex items-center gap-1">
-              <span className="inline-block w-3 border-t-[1.5px] border-dashed border-[#121213]" />{' '}
-              target
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[var(--accent)]" />{' '}
-              cut too much
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[var(--miss)] bg-[repeating-linear-gradient(45deg,var(--miss)_0_1.5px,transparent_1.5px_4px)]" />{' '}
-              should be cut
-            </span>
-          </p>
+          <CompareLegend className="absolute bottom-3 right-4" />
         )}
         <figure className="absolute -right-3 -top-5 flex w-[84px] flex-col items-center rounded-2xl px-2 pb-1.5 pt-2 mat ring-4 ring-[var(--bg)] shadow-[0_8px_24px_rgb(0_0_0/0.22)]">
           <FlakeView
