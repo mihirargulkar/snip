@@ -47,6 +47,10 @@ body,
   overscroll-behavior: none;
 }
 .btn {
+  /* flex, so icon + label sit on the pill's true middle (inline text rides the line box high) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   min-width: 44px;
   padding: 0 18px;
