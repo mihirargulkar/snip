@@ -1,8 +1,10 @@
-// Devpost screenshots from the local preview (port 5178): `node shots.mjs light` and `node shots.mjs dark`.
+// Devpost screenshots from a local preview server on port 5180: `node shots.mjs light` and `node shots.mjs dark`.
 // Plays the tree puzzle with the real scissors; set PW to a playwright-core index.mjs.
 const { chromium } = await import(process.env.PW ?? 'playwright-core');
 const OUT = new URL('.', import.meta.url).pathname;
 const scheme = process.argv[2] ?? 'light';
+// its own preview server (PORT=5180), so the script never overwrites a play in the one you're using
+const BASE = process.env.BASE ?? 'http://localhost:5180';
 const browser = await chromium.launch({ channel: 'chrome' });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme });
 const page = await ctx.newPage();
@@ -15,9 +17,9 @@ const H = `
   window.tap=async(p)=>{ev('pointerdown',p);ev('pointerup',p); await w(380);};
 `;
 async function open(p) {
-  await page.goto(`http://localhost:5178/?p=${p}`);
+  await page.goto(`${BASE}/?p=${p}`);
   await page.evaluate(() => fetch('/api/reset'));
-  await page.goto(`http://localhost:5178/?p=${p}`);
+  await page.goto(`${BASE}/?p=${p}`);
   await page.waitForTimeout(900);
   await page.evaluate(H);
 }
@@ -28,8 +30,9 @@ const shot = async (name, ms = 400) => {
   await page.screenshot({ path: `${OUT}/${name}-${scheme}.png` });
   console.log('saved', name);
 };
-// the tree, with its top tier cut one row low: a clean cut that still shows the comparison
+// first try: the tree with its top tier one row low (so close); second try: the exact tree (a match)
 const TREE = [[0, 1], [0.5, 0.25], [0.25, 0.25], [0.625, -0.25], [0.375, -0.25], [0.75, -0.625], [0.125, -0.625], [0.125, -1]];
+const EXACT = [[0, 1], [0.5, 0.375], [0.25, 0.375], [0.625, -0.25], [0.375, -0.25], [0.75, -0.625], [0.125, -0.625], [0.125, -1]];
 
 // 1 tutorial
 await open(3);
@@ -40,12 +43,12 @@ await shot('2-cut');
 // 3 keep: the cut reaches the edge; hovering the tree keeps it bright, the offcut dims
 await page.evaluate(async (pts) => { for (const p of pts.slice(5)) await tap(p); ev('pointermove', [0.06, 0]); }, TREE);
 await shot('3-keep', 500);
-// 4 unfold
+// 4 unfold: not a match yet, a nudge and the first tile
 await page.evaluate(async () => { await tap([0.06, 0]); await click('Unfold'); });
 await shot('4-unfold', 1600);
-// 5 results
+// 5 results: refold, recut the exact tree, unfold: a match on the second try
 await page.waitForTimeout(19000); // a realistic solve time (anything under 5s records none)
-await page.evaluate(async () => { await click('Lock it in'); });
+await page.evaluate(async (pts) => { await click('Refold'); await click('Undo'); for (const p of pts) await tap(p); await tap([0.06, 0]); await click('Unfold'); await w(1800); await click('See results'); }, EXACT);
 await shot('5-results', 1800);
 // 6 gallery
 await page.evaluate(async () => { await click('Gallery'); });

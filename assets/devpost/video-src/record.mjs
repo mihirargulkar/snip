@@ -111,7 +111,7 @@ await wait(1100); beat('unfold');
 await page.evaluate(() => window.tapButton('Unfold'));
 await page.evaluate(() => window.hideFinger());
 await wait(2300); beat('lock');
-await page.evaluate(() => window.tapButton('Lock it in'));
+await page.evaluate(() => window.tapButton('See results')); // a match on the first unfold ends it: 1/6
 await page.evaluate(() => window.hideFinger());
 await wait(3800); beat('make');
 await page.evaluate(() => window.tapButton('Make your own'));

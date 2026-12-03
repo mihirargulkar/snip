@@ -52,7 +52,7 @@ export default function SnipHero() {
               <p className="sh-meta">
                 <b>u/you</b> · just now
               </p>
-              <p className="sh-share">✂️ Snip #3 · 94% · ⏱ 0:26 · ✂ 7 snips · −1 ⛳ · 👁</p>
+              <p className="sh-share">✂️ Snip #3 · 2/6 🟨🟩 · ✂ 7 snips · −1 ⛳</p>
             </div>
           </div>
         </div>

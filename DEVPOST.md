@@ -16,7 +16,7 @@ Fold the paper, snip a shape, unfold to match today's cut-out. A daily paper-cut
 2. `1-tutorial-light.png`: the first-time walkthrough
 3. `2-cut-light.png`: the scissors mid-cut on folded graph paper, guides showing where the next snip lands
 4. `3-keep-light.png`: the cut reaches the edge: tap the piece to keep, the other dims
-5. `4-unfold-light.png`: the unfold
+5. `4-unfold-light.png`: a miss: "So close", the first tile, Refold or Give up
 6. `5-results-light.png`: the result card: unfolds it took, tiles, snips vs par, the comparison with the target's outline, time, streak
 7. `6-gallery-light.png`: the community gallery
 
@@ -104,8 +104,8 @@ Shot list it follows:
 2. (3–5s) The puzzle opens: the whole sheet folds in half, so you see where the fold is.
 3. (5–12s) Today's tree. The scissors start at the fold and snip the right half straight line by straight line, to the bottom edge.
 4. (12–14s) **Tap the piece to keep**: the offcut falls away.
-5. (14–17s) **Unfold**: the paper opens into the tree.
-6. (17–22s) **The result**: 100%, Perfect snip, 7 snips, −1 under par. (Recorded before scoring moved to tries; re-shoot to show 1/6.)
+5. (14–17s) **Unfold**: the paper opens into the tree. Match!
+6. (17–22s) **Match on the first unfold**: the result card shows **1/6**, "First fold!", 7 snips, −1 under par.
 7. (22–28s) **Make your own**: three snips cut a diamond.
 8. (28–32s) The **gallery**: the community's pick is tomorrow's puzzle.
 9. (32–36s) End card: "A new cut-out every day on Reddit."

@@ -137,19 +137,22 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         </div>
       </header>
 
-      {!unfolded && (
-        <figure className="mt-2 flex items-center gap-4 rounded-2xl bg-[var(--bg-3)] p-2 pr-4 shadow-[inset_0_0_0_1px_var(--line)]">
-          <FlakeView
-            flake={day.target}
-            className="mat h-[88px] w-[88px] flex-none rounded-xl p-1.5"
-            label="Today's target cut-out"
-          />
-          <figcaption className="text-sm leading-snug text-[var(--ink-dim)]">
-            <span className="block font-bold text-[var(--ink)]">Make this</span>
-            Cut the folded paper so it unfolds into this shape.
-          </figcaption>
-        </figure>
-      )}
+      {/* the target stays in view after an unfold too: that's what you compare against */}
+      <figure className="mt-2 flex items-center gap-4 rounded-2xl bg-[var(--bg-3)] p-2 pr-4 shadow-[inset_0_0_0_1px_var(--line)]">
+        <FlakeView
+          flake={day.target}
+          className="mat h-[88px] w-[88px] flex-none rounded-xl p-1.5"
+          label="Today's target cut-out"
+        />
+        <figcaption className="text-sm leading-snug text-[var(--ink-dim)]">
+          <span className="block font-bold text-[var(--ink)]">
+            {unfolded ? 'The target' : 'Make this'}
+          </span>
+          {unfolded
+            ? 'Compare it with yours below.'
+            : 'Cut the folded paper so it unfolds into this shape.'}
+        </figcaption>
+      </figure>
 
       <main className="mat relative my-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl p-3">
         {unfolded ? (

@@ -6,8 +6,8 @@ const CAPTIONS = [
   ['c1', 'A new cut-out', 'every day.'],
   ['c2', 'Snip straight lines', 'on the folded paper.'],
   ['c3', 'Tap the piece', 'to keep.'],
-  ['c4', 'Unfold to', 'see it whole.'],
-  ['c5', 'Lock it in.', 'Beat par, beat the clock.'],
+  ['c4', 'Unfold to see', 'if it matches.'],
+  ['c5', 'Your score is tries,', 'like Wordle. 1/6!'],
   ['c6', 'Make your own', 'puzzle.'],
   ['c7', "The community's pick", "is tomorrow's puzzle."],
 ];
