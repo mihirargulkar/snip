@@ -14,13 +14,13 @@ Fold the paper, snip a shape, unfold to match today's cut-out. A daily paper-cut
 
 1. `0-hero.png`: hero (3:2)
 2. `1-tutorial-light.png`: the first-time walkthrough
-3. `2-draw-light.png`: outline drawn on folded graph paper, choosing the side to keep
-4. `3-unfold-light.png`: the unfold
-5. `4-results-light.png`: the result card: score, comparison, time, streak
-6. `5-gallery-light.png`: the community gallery
-7. `6-fold-card-light.png`: the fold explainer (retired: re-shoot needed)
+3. `2-cut-light.png`: the scissors mid-cut on folded graph paper, guides showing where the next snip lands
+4. `3-keep-light.png`: the cut reaches the edge: tap the piece to keep, the other dims
+5. `4-unfold-light.png`: the unfold
+6. `5-results-light.png`: the result card: score, snips vs par, the comparison with the target's outline, time, streak
+7. `6-gallery-light.png`: the community gallery
 
-(Dark-mode versions of 1–6 are alongside, if you want one or two in the gallery.)
+(Dark-mode versions of 1–7 are alongside, if you want one or two in the gallery.)
 
 ---
 
@@ -37,7 +37,7 @@ Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, a castle 
 - **Cut with scissors.** Tap an edge or the fold to start, then tap grid points on the folded graph paper: each is one straight snip, Zip-style. Back up by tapping your previous point. When the scissors reach an edge the paper splits; tap the piece to keep and the other falls away. Cutting into a fold makes a hole when it unfolds.
 - **Snips are the challenge.** Every puzzle has a **par**, one more than the fewest snips its cut-out takes, so a perfectly efficient cut goes under par. You get the fewest + 3, and a clean cut (90%+) at or under par earns ⛳ (the server recounts snips from your shape).
 - **Unfold.** The paper opens with a quick animation. No score yet: you judge it by eye, refold and adjust. You get 3 unfolds, and your best counts.
-- **Lock it in** to see your result: a big score with a verdict ("Clean cut", "So close"…), your cut-out laid over the target (orange where you cut too much, blue hatching where you missed), your solve time and how many players you were faster than, and your streak.
+- **Lock it in** to see your result: a big score with a verdict ("Clean cut", "So close"…), your cut-out with the target's outline dashed on top (orange where you cut too much, blue hatching where you should have cut), your solve time and how many players you were faster than, and your streak.
 - **Share** posts a spoiler-free result comment for you, for example `✂️ Snip #12 · 94% · ⏱ 1:23 · ✂ 7 snips · par ⛳ · 👁`.
 - **Make your own.** After playing, cut your own design on the same half fold and share it to that day's gallery. Players upvote, moderators approve, and **the top-voted approved cut-out becomes tomorrow's puzzle**, credited to its maker, who gets a "Snip of the Day ✂" flair. Every community puzzle is solvable, because the maker's own cuts are the answer.
 - **New players** get a three-card walkthrough drawn with the real paper.
@@ -54,16 +54,16 @@ Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, a castle 
 
 - **Devvit Web**: a React 19 + Tailwind client inside the post, a Hono server, Redis storage, and a daily scheduler task.
 - **Folding model** (`src/shared/geometry.ts`). Each fold is a symmetry group: a mirror, mirrors repeating along a strip, or 2k mirrored wedges around the center. A cut is a polygon on the folded wedge. A point of the unfolded sheet is cut if, folded back onto the wedge, it lands inside a cut.
-- **Scissors** (`src/shared/scissors.ts`). A cut is a path of grid-snapped straight snips from one edge of the folded paper to another; the path splits the paper into two pieces by walking the paper's edge each way, and the piece you don't keep becomes the cut. A cut-out's snip count is the number of its edges that run through the paper; par is the target's count plus one. Daily puzzles are authored with `src/shared/cut.ts`: "Keep inside" becomes a *keyhole* polygon: a frame around the paper with your outline as a hole, joined by a zero-width bridge. That way, keeping a shape and cutting a hole share one data format, and scoring, validation and the server didn't change. Corners drawn near a fold snap just past it, so shapes join cleanly across the fold.
-- **Fair scoring** (`src/shared/score.ts`). Both cut-outs are rasterized at 160×160. If the player's whole shape is just displaced, it's slid by whole grid squares to line up with the target, so the right shape a little off-center isn't punished. The score is the overlap of the shape that matters: the object for a silhouette, the holes for a cut-out with holes. 95% overlap scores 100. The **server scores every unfold itself** and keeps the solve clock.
+- **Scissors** (`src/shared/scissors.ts`). A cut is a path of grid-snapped straight snips from one edge of the folded paper to another; the path splits the paper into two pieces by walking the paper's edge each way, and the piece you don't keep becomes the cut. A cut-out's snip count is the number of its edges that run through the paper; par is the target's count plus one. Daily puzzles are written as half-outlines on grid points and turned into cuts by the same scissors code, so a perfect cut matches the target exactly.
+- **Fair scoring** (`src/shared/score.ts`). Both cut-outs are rasterized at 160×160. If the player's whole shape is just displaced, it's slid by whole grid squares to line up with the target, so the right shape a little off-center isn't punished. The score is the overlap of the shape that matters: the object for a silhouette, the holes for a cut-out with holes. 95% overlap scores 100. The right shape at a different size is also compared resized to the target, minus a small size penalty, so it still scores close. The **server scores every unfold itself** and keeps the solve clock.
 - **Rendering** is all vector SVG: graph-paper patterns, mask-based cut-outs, and an unfold animation that fans the mirrored copies and then settles into one seamless sheet. The result comparison is drawn with SVG masks too, so it's crisp at any size. Light and dark themes follow the device.
-- **57 unit tests** cover the geometry, the cut tool, scoring and the game rules. We also ran a hands-on QA pass and an independent code review before submitting.
+- **58 unit tests** cover the geometry, the scissors, scoring and the game rules. We also ran a hands-on QA pass and an independent code review before submitting.
 
 ### Challenges we ran into
 
 - **Making cutting feel like cutting.** We went from a freehand lasso, to tap-the-corners outlines, to draw-and-keep, and product testing still said it wasn't intuitive. The final tool behaves like real scissors: start at an edge, snip straight lines to grid points, finish at an edge, keep a piece. Counting those snips against par gave the puzzle its challenge.
 - **Fair grading.** Early scoring punished a correct shape drawn slightly off-center, or slightly too big, with very low scores. Aligning first and then measuring overlap of the shape that matters made scores match what your eye says.
-- **Paper that looks like paper.** Mirrored copies anti-alias into hairline seams at small sizes. Fixing it meant snapping fold-side corners past the fold, and drawing the result comparison as vector masks instead of pixels.
+- **Paper that looks like paper.** Mirrored copies anti-alias into hairline seams at small sizes. Fixing it meant drawing any cut that ends on a fold a hair past it, and drawing the result comparison as vector masks instead of pixels.
 - **An animation race**: in a background tab, the unfold could freeze halfway, because a timer and an animation frame finished in the wrong order.
 
 ### Accomplishments that we're proud of
@@ -74,7 +74,7 @@ Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, a castle 
 
 ### What we learned
 
-Watching people play beat every design document. Each simplification (straight edges, keep-a-side, hiding the score until you lock in, gentler grading) came from a single playtest reaction.
+Watching people play beat every design document. Each change (scissors instead of drawing, keep-a-piece, hiding the score until you lock in, gentler grading, the target's outline on the result) came from a single playtest reaction.
 
 ### What's next
 
@@ -100,9 +100,11 @@ devvit, reddit, react, typescript, tailwindcss, vite, hono, redis, svg, node.js
 
 Shot list it follows:
 
-1. (0–5s) The feed preview: today's target on the mat. Tap to play.
-2. (5–20s) Outline half a tree against the fold, tap the first dot, then **Keep inside**.
-3. (20–30s) **Unfold**: the paper fans open into a tree.
-4. (30–42s) **Lock it in**: the score rolls up, then the overlay and time.
-5. (42–55s) **Share** posts the comment. Then **Gallery → Make your own**: cut, share.
-6. (55–60s) End card: "Snip, a new cut-out every day on Reddit."
+1. (0–3s) The hero: Snip, the cutting screen and a shared result.
+2. (3–11s) Today's tree. The scissors start at the fold and snip the right half straight line by straight line, to the bottom edge.
+3. (11–13s) **Tap the piece to keep**: the offcut falls away.
+4. (13–16s) **Unfold**: the paper opens into the tree.
+5. (16–21s) **Lock it in**: 100%, Perfect snip, 7 snips, −1 under par.
+6. (21–27s) **Make your own**: three snips cut a diamond.
+7. (27–35s) The **gallery**: the community's pick is tomorrow's puzzle.
+8. (35–39s) End card: "A new cut-out every day on Reddit."

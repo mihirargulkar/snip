@@ -3,8 +3,9 @@ import draw from './draw.png'
 import './hero.css'
 
 // Snip's Devpost gallery image. A brand moment: the cutting-mat green is the
-// ground, the wordmark sits left, and the real draw screen (outline closed,
-// choosing a side) is the hero phone, pinned top and running off the bottom.
+// ground, the wordmark sits left, and the real cutting screen (scissors four
+// snips into the tree, aiming the next) is the hero phone, pinned top and
+// running off the bottom.
 // The satellite is a Reddit comment carrying the spoiler-free share line; it
 // straddles the phone's left edge over the mat. Real words: the name, the
 // line, the comment.
@@ -51,7 +52,7 @@ export default function SnipHero() {
               <p className="sh-meta">
                 <b>u/you</b> · just now
               </p>
-              <p className="sh-share">✂️ Snip #3 · 97% · ⏱ 0:23 · ✂️ · 👁</p>
+              <p className="sh-share">✂️ Snip #3 · 94% · ⏱ 0:26 · ✂ 7 snips · −1 ⛳ · 👁</p>
             </div>
           </div>
         </div>

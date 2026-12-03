@@ -18,7 +18,7 @@ The first time you play, a three-card walkthrough shows each move on real paper 
 
 A **timer** runs from the moment you open the puzzle until you finish. The server keeps the clock (start and finish are its own timestamps), and solves under 5 seconds record no time.
 
-Then you get your result card: your cut-out compared with the target (orange = cut, should stay; blue hatching = should be cut), your solve time and how many players you were faster than, your score and the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
+Then you get your result card: your cut-out compared with the target (its outline dashed on top; orange = cut too much; blue hatching = should be cut), your solve time and how many players you were faster than, your score and the share of players you beat, your streak and rank (Scrap → Snipper → Folder → Paper Master, also set as your flair), and a spoiler-free result to share in the comments:
 
 ```
 ✂️ Snip #12 · 94% · ⏱ 1:23 · ✂ 7 snips · par ⛳ · 👁👁

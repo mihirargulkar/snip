@@ -10,7 +10,7 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const prep = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const pp = await prep.newPage();
 await pp.goto(`${BASE}/?p=3`);
-await pp.evaluate(async () => { localStorage.setItem('snip:folds-seen', JSON.stringify(['1'])); await fetch('/api/reset'); });
+await pp.evaluate(() => fetch('/api/reset'));
 const storage = await prep.storageState(); await prep.close();
 
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'light', storageState: storage });
@@ -73,7 +73,9 @@ await page.evaluate(() => {
   window.tapPaper = async ([x, y]) => {
     const c = new DOMPoint(x, -y).matrixTransform(svg().getScreenCTM());
     if (getComputedStyle(f).opacity === '0') { at = { x: c.x + 40, y: c.y + 60 }; await show(true); }
-    await moveTo(c.x, c.y); await press();
+    await moveTo(c.x, c.y);
+    svg().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: c.x, clientY: c.y, pointerId: 1 })); // guides show where it lands
+    await w(140); await press();
     for (const t of ['pointerdown', 'pointerup']) svg().dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: c.x, clientY: c.y, pointerId: 1 }));
     await w(110);
   };
@@ -97,11 +99,11 @@ const beats = [];
 const beat = (name) => { beats.push({ name, t: (Date.now() - t0) / 1000 / K }); console.log(name, beats.at(-1).t.toFixed(2)); };
 await wait(1400); beat('target');
 await wait(1600); beat('draw');
-const TREE = [[0,-0.92],[0.13,-0.92],[0.13,-0.62],[0.74,-0.62],[0.36,-0.2],[0.6,-0.2],[0.22,0.38],[0.42,0.38],[0,0.9]];
+// the tree, snip by snip: from the fold's top corner down the right half to the bottom edge
+const TREE = [[0, 1], [0.5, 0.375], [0.25, 0.375], [0.625, -0.25], [0.375, -0.25], [0.75, -0.625], [0.125, -0.625], [0.125, -1]];
 for (const p of TREE) await page.evaluate((p) => window.tapPaper(p), p);
-await page.evaluate((p) => window.tapPaper(p), TREE[0]);
-await wait(500); beat('keep');
-await page.evaluate(() => window.tapButton('Keep inside'));
+await wait(700); beat('keep');
+await page.evaluate(() => window.tapPaper([0.06, 0])); // tap the tree to keep it; the offcut falls away
 await wait(1100); beat('unfold');
 await page.evaluate(() => window.tapButton('Unfold'));
 await page.evaluate(() => window.hideFinger());
@@ -110,12 +112,10 @@ await page.evaluate(() => window.tapButton('Lock it in'));
 await page.evaluate(() => window.hideFinger());
 await wait(3800); beat('make');
 await page.evaluate(() => window.tapButton('Make your own'));
-await wait(700);
-await page.evaluate(() => window.tapButton('Snow'));
+await wait(600);
+for (const p of [[0, 0.5], [0.5, 0], [0, -0.5], [0.06, 0]]) await page.evaluate((p) => window.tapPaper(p), p);
 await page.evaluate(() => window.hideFinger());
-await wait(2600);
-await page.evaluate(() => window.tapButton('Got it'));
-await wait(500); beat('gallery');
+await wait(1400); beat('gallery');
 await page.evaluate(() => window.tapButton('Gallery'));
 await page.evaluate(() => window.hideFinger());
 await wait(1600);
