@@ -72,16 +72,17 @@ function firstExit(a: Pt, b: Pt, w: Pt[]): number | null {
   return best;
 }
 
-/** The scissors' start: the nearest point on an edge, moved to a grid step along that edge. */
+/**
+ * The scissors' start: the nearest point on an edge, slid along it onto the paper's grid lines (the
+ * coordinate the edge runs along is rounded), so it lines up with the graph paper even when the
+ * edge's corners don't.
+ */
 function startPoint(p: Pt, w: Pt[]): Pt {
   const e = nearestOnBoundary(p, w);
   const a = w[e.i]!,
     b = w[(e.i + 1) % w.length]!;
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const t = Math.max(
-    0,
-    Math.min(1, (Math.round((e.t * len) / GRID) * GRID) / len)
-  );
+  const ax = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 0 : 1;
+  const t = Math.max(0, Math.min(1, (round(e.p[ax]) - a[ax]) / (b[ax] - a[ax])));
   return lerp(a, b, t);
 }
 

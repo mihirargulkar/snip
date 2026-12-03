@@ -12,6 +12,9 @@ const cut = (taps: Pt[]) => {
 test('the first tap starts the scissors on the nearest edge, on a grid step', () => {
   assert.deepEqual(cut([[0.05, 0.31]]).path, [[0, 0.25]]); // nearest edge is the fold
   assert.deepEqual(cut([[0.97, -0.4]]).path, [[1, -0.375]]); // the outer edge
+  // the accordion strip's corners sit off the grid (y = ±0.6): the start still lands on a grid line
+  const [start] = snip([], [0.02, 0.36], 'chain').path;
+  assert.deepEqual(start, [0, 0.375]);
 });
 
 test('each later tap is one straight snip to a grid point', () => {
