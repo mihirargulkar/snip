@@ -36,8 +36,9 @@ const PAST = 0.06; // and is pushed this far beyond it
 /**
  * A kept shape drawn along a fold must reach past it: otherwise a sliver of "cut" sits just outside
  * the fold, which mirrors into a hairline down the middle (and anti-aliases into one at small sizes).
+ * A corner within `snap` of a fold moves to `past` beyond it.
  */
-function snapPastFold(p: Pt, k: FoldK): Pt {
+export function snapPastFold(p: Pt, k: FoldK, snap = SNAP, past = PAST): Pt {
   const w = wedgePolygon(k);
   const cx = w.reduce((t, q) => t + q[0], 0) / w.length,
     cy = w.reduce((t, q) => t + q[1], 0) / w.length;
@@ -57,9 +58,9 @@ function snapPastFold(p: Pt, k: FoldK): Pt {
     }
     const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (len * len);
     const d = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny; // > 0 inside the paper
-    if (t > -0.1 && t < 1.1 && d < SNAP && d > -PAST) {
-      ox -= nx * (d + PAST);
-      oy -= ny * (d + PAST);
+    if (t > -0.1 && t < 1.1 && d < snap && d > -past) {
+      ox -= nx * (d + past);
+      oy -= ny * (d + past);
     }
   }
   return [p[0] + ox, p[1] + oy];

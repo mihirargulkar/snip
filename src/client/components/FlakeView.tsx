@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { copiesOf, paperOutline, wedgePolygon, type Copy, type Flake } from '../../shared/geometry';
+import { snapPastFold } from '../../shared/cut';
+import { copiesOf, paperOutline, wedgePolygon, type Copy, type Flake, type Pt } from '../../shared/geometry';
 
 type Props = {
   flake: Flake;
@@ -22,6 +23,12 @@ function clipPoints(flake: Flake): string {
 }
 
 /**
+ * A cut that ends exactly on a fold is drawn reaching a hair past it, so its mirrored copies overlap
+ * there instead of meeting edge to edge (which anti-aliases into a hairline of paper across the hole).
+ */
+const drawnCut = (c: Pt[], k: Flake['k']): Pt[] => c.map((p) => snapPastFold(p, k, 1e-6, 0.012));
+
+/**
  * Every cut of `flake`, clipped to the folded wedge (paper only exists there) and copied around the
  * fold's symmetry: exactly the region the unfolded paper loses. Use inside a mask or as a filled shape.
  */
@@ -33,7 +40,7 @@ export const CutCopies = ({ flake, uid, fill }: { flake: Flake; uid: string; fil
     {copiesOf(flake.k).map((cp, i) => (
       <g key={i} transform={attrOf(cp)} clipPath={`url(#cc${uid})`}>
         {flake.cuts.map((c, j) => (
-          <polygon key={j} points={pointsOf(c)} fill={fill} fillRule="evenodd" />
+          <polygon key={j} points={pointsOf(drawnCut(c, flake.k))} fill={fill} fillRule="evenodd" />
         ))}
       </g>
     ))}
