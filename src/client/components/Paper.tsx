@@ -391,6 +391,21 @@ export const Paper = ({
           />
         )}
         {target && (
+          // row and column guides through the snapped point, so you can see which intersection you'll hit
+          // even when a finger or the scissors cover it
+          <g
+            clipPath={`url(#w${id})`}
+            stroke="var(--accent)"
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+            opacity="0.45"
+            pointerEvents="none"
+          >
+            <line x1={target[0]} y1={minY} x2={target[0]} y2={maxY} vectorEffect="non-scaling-stroke" />
+            <line x1={minX} y1={target[1]} x2={maxX} y2={target[1]} vectorEffect="non-scaling-stroke" />
+          </g>
+        )}
+        {target && (
           <circle
             cx={target[0]}
             cy={target[1]}
