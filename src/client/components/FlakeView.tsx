@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { snapPastFold } from '../../shared/cut';
-import { copiesOf, paperOutline, wedgePolygon, type Copy, type Flake, type Pt } from '../../shared/geometry';
+import { pastPaperEdges } from '../../shared/cut';
+import { copiesOf, paperOutline, wedgePolygon, type Copy, type Flake } from '../../shared/geometry';
 
 type Props = {
   flake: Flake;
@@ -22,11 +22,6 @@ function clipPoints(flake: Flake): string {
   return pointsOf(w.map(([x, y]) => [cx + (x - cx) * 1.012, cy + (y - cy) * 1.012]));
 }
 
-/**
- * A cut that ends exactly on a fold is drawn reaching a hair past it, so its mirrored copies overlap
- * there instead of meeting edge to edge (which anti-aliases into a hairline of paper across the hole).
- */
-const drawnCut = (c: Pt[], k: Flake['k']): Pt[] => c.map((p) => snapPastFold(p, k, 1e-6, 0.012));
 
 /**
  * Every cut of `flake`, clipped to the folded wedge (paper only exists there) and copied around the
@@ -40,7 +35,7 @@ export const CutCopies = ({ flake, uid, fill }: { flake: Flake; uid: string; fil
     {copiesOf(flake.k).map((cp, i) => (
       <g key={i} transform={attrOf(cp)} clipPath={`url(#cc${uid})`}>
         {flake.cuts.map((c, j) => (
-          <polygon key={j} points={pointsOf(drawnCut(c, flake.k))} fill={fill} fillRule="evenodd" />
+          <polygon key={j} points={pointsOf(pastPaperEdges(c, flake.k))} fill={fill} fillRule="evenodd" />
         ))}
       </g>
     ))}
@@ -116,18 +111,9 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
         <GraphPaper id={`gp${id}`} />
         <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">
           <rect x="-2" y="-2" width="4" height="4" fill="white" />
-          {/* a cut that ends on the paper's edge would leave half of the copy's seam stroke (below)
-              showing as a hairline; stroking the cut too makes it cover that stroke */}
+          {/* cuts reach past the paper's edges, so they cover each copy's seam stroke (below) there */}
           {flake.cuts.map((c, i) => (
-            <polygon
-              key={i}
-              points={pointsOf(drawnCut(c, flake.k))}
-              fill="black"
-              fillRule="evenodd"
-              stroke="black"
-              strokeWidth="0.02"
-              strokeLinejoin="round"
-            />
+            <polygon key={i} points={pointsOf(pastPaperEdges(c, flake.k))} fill="black" fillRule="evenodd" />
           ))}
         </mask>
         <polygon

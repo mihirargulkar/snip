@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { GraphPaper } from './FlakeView';
 import { snip } from '../../shared/scissors';
+import { pastPaperEdges } from '../../shared/cut';
 import {
   COORD_LIMIT,
   foldEdges,
@@ -289,7 +290,7 @@ export const Paper = ({
           {cuts.map((c, i) => (
             <polygon
               key={i}
-              points={pointsOf(c)}
+              points={pointsOf(pastPaperEdges(c, k))}
               fill="black"
               fillRule="evenodd"
             />
@@ -307,7 +308,7 @@ export const Paper = ({
           {cuts.slice(0, -1).map((c, i) => (
             <polygon
               key={i}
-              points={pointsOf(c)}
+              points={pointsOf(pastPaperEdges(c, k))}
               fill="black"
               fillRule="evenodd"
             />

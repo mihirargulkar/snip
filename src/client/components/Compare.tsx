@@ -5,12 +5,12 @@ import { CutCopies, GraphPaper, PaperMask } from './FlakeView';
 
 const attrOf = (c: Copy) => `translate(${c.tx} 0) rotate(${c.rot}) scale(${c.sx} ${c.sy})`;
 
-/** The folded paper shrunk a hair about its center: clips away cut edges that run along the paper's own edge. */
+/** The folded paper shrunk 3% about its center: clips away cut edges (and their whole stroke) that run along the paper's own edge. */
 const insideClip = (f: Flake) => {
   const w = wedgePolygon(f.k);
   const cx = w.reduce((t, p) => t + p[0], 0) / w.length,
     cy = w.reduce((t, p) => t + p[1], 0) / w.length;
-  return w.map(([x, y]) => `${cx + (x - cx) * 0.99},${cy + (y - cy) * 0.99}`).join(' ');
+  return w.map(([x, y]) => `${cx + (x - cx) * 0.97},${cy + (y - cy) * 0.97}`).join(' ');
 };
 
 /** The target's outline: its cut edges through the paper, as a dashed line, copied around the fold. */

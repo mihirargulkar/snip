@@ -65,3 +65,39 @@ export function snapPastFold(p: Pt, k: FoldK, snap = SNAP, past = PAST): Pt {
   }
   return [p[0] + ox, p[1] + oy];
 }
+
+/**
+ * For drawing only: every corner of a cut that lies on an edge of the folded paper (the fold or an
+ * outer edge) is pushed `by` past that edge. A hole then never meets the paper edge to edge, which
+ * anti-aliases into a hairline of paper (around the sheet, or down the fold where copies meet).
+ */
+export function pastPaperEdges(c: Pt[], k: FoldK, by = 0.012): Pt[] {
+  const w = wedgePolygon(k);
+  const cx = w.reduce((t, q) => t + q[0], 0) / w.length,
+    cy = w.reduce((t, q) => t + q[1], 0) / w.length;
+  return c.map((p): Pt => {
+    let ox = 0,
+      oy = 0;
+    for (let i = 0; i < w.length; i++) {
+      const a = w[i]!,
+        b = w[(i + 1) % w.length]!;
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        len = Math.hypot(dx, dy);
+      if (len < 1e-9) continue;
+      let nx = dy / len,
+        ny = -dx / len;
+      if ((cx - a[0]) * nx + (cy - a[1]) * ny > 0) {
+        nx = -nx; // point the normal out of the paper
+        ny = -ny;
+      }
+      const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (len * len);
+      const d = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny;
+      if (t > -1e-6 && t < 1 + 1e-6 && Math.abs(d) < 1e-6) {
+        ox += nx * by;
+        oy += ny * by;
+      }
+    }
+    return [p[0] + ox, p[1] + oy];
+  });
+}
