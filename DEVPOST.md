@@ -96,15 +96,16 @@ devvit, reddit, react, typescript, tailwindcss, vite, hono, redis, svg, node.js
 
 ## Video (under 1 minute)
 
-`assets/devpost/snip-demo.mp4` (39 s, 1080p): real gameplay. Upload it to YouTube (unlisted is fine) and paste the link into Devpost's video field.
+`assets/devpost/snip-demo.mp4` (36 s, 1080p): real gameplay. Upload it to YouTube (unlisted is fine) and paste the link into Devpost's video field.
 
 Shot list it follows:
 
 1. (0–3s) The hero: Snip, the cutting screen and a shared result.
-2. (3–11s) Today's tree. The scissors start at the fold and snip the right half straight line by straight line, to the bottom edge.
-3. (11–13s) **Tap the piece to keep**: the offcut falls away.
-4. (13–16s) **Unfold**: the paper opens into the tree.
-5. (16–21s) **Lock it in**: 100%, Perfect snip, 7 snips, −1 under par.
-6. (21–27s) **Make your own**: three snips cut a diamond.
-7. (27–35s) The **gallery**: the community's pick is tomorrow's puzzle.
-8. (35–39s) End card: "A new cut-out every day on Reddit."
+2. (3–5s) The puzzle opens: the whole sheet folds in half, so you see where the fold is.
+3. (5–12s) Today's tree. The scissors start at the fold and snip the right half straight line by straight line, to the bottom edge.
+4. (12–14s) **Tap the piece to keep**: the offcut falls away.
+5. (14–17s) **Unfold**: the paper opens into the tree.
+6. (17–22s) **Lock it in**: 100%, Perfect snip, 7 snips, −1 under par.
+7. (22–28s) **Make your own**: three snips cut a diamond.
+8. (28–32s) The **gallery**: the community's pick is tomorrow's puzzle.
+9. (32–36s) End card: "A new cut-out every day on Reddit."

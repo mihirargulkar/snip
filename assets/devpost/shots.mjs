@@ -35,7 +35,7 @@ const TREE = [[0, 1], [0.5, 0.25], [0.25, 0.25], [0.625, -0.25], [0.375, -0.25],
 await open(3);
 await shot('1-tutorial', 600);
 // 2 cutting: four snips in, aiming the fifth (guides and ring show where it lands)
-await page.evaluate(async (pts) => { await click('Skip'); for (const p of pts.slice(0, 5)) await tap(p); ev('pointermove', pts[5]); }, TREE);
+await page.evaluate(async (pts) => { await click('Skip'); await w(1900); /* the opening fold */ for (const p of pts.slice(0, 5)) await tap(p); ev('pointermove', pts[5]); }, TREE);
 await shot('2-cut');
 // 3 keep: the cut reaches the edge; hovering the tree keeps it bright, the offcut dims
 await page.evaluate(async (pts) => { for (const p of pts.slice(5)) await tap(p); ev('pointermove', [0.06, 0]); }, TREE);

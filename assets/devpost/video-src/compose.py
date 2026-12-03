@@ -4,8 +4,9 @@ HERO='/Users/mihirargulkar/Documents/PROJECTS/snip-daily/snip/assets/devpost/0-h
 OUT=sys.argv[1]
 run=lambda c: subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y',*c],check=True)
 b=json.load(open(V+'/beats-rel.json'))
-S, HOLD, F = 1.2, 0.0, 0.22
-CUT = 34.6  # end mid-gallery-scroll: still moving as it fades to the closing card
+S = b['open'] + 0.03  # start as the tutorial closes: the opening fold plays in full view
+HOLD, F = 0.0, 0.22
+CUT = b['end'] - 0.6  # end mid-gallery-scroll: still moving as it fades to the closing card
 END=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',V+'/play.mp4']).strip())
 D=round(min(END, CUT)-S+HOLD,3)
 cuts=[0,b['draw']-S,b['keep']-S,b['unfold']-S,b['lock']-S,b['make']-S,b['gallery']-S,D]

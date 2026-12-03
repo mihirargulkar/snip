@@ -21,10 +21,11 @@ await ctx.addInitScript((K) => {
   class SDate extends RD { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } }
   window.Date = SDate;
   performance.now = () => p0 + (rP() - p0) / K;
-  const sT = window.setTimeout.bind(window), sI = window.setInterval.bind(window), rAF = window.requestAnimationFrame.bind(window);
+  const sT = window.setTimeout.bind(window), sI = window.setInterval.bind(window);
   window.setTimeout = (f, ms = 0, ...a) => sT(f, ms * K, ...a);
   window.setInterval = (f, ms = 0, ...a) => sI(f, ms * K, ...a);
-  window.requestAnimationFrame = (cb) => rAF((t) => cb(p0 + (t - p0) / K));
+  // rAF timestamps are left alone: Animation.setPlaybackRate below already slows the document timeline
+  // they come from, and slowing them here too would run frame-driven animations K² slower
 }, K);
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
@@ -42,7 +43,6 @@ const wait = (ms) => page.waitForTimeout(ms * K); // content-time waits
 await page.goto(`${BASE}/?p=3`);
 await page.waitForTimeout(800 * K);
 await page.evaluate(() => {
-  [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skip')?.click();
   const css = document.createElement('style');
   css.textContent = '[aria-label^="Approve cut-out"],[aria-label^="Remove cut-out"]{display:none!important}';
   document.head.appendChild(css);
@@ -97,6 +97,9 @@ await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 
 const t0 = Date.now();
 const beats = [];
 const beat = (name) => { beats.push({ name, t: (Date.now() - t0) / 1000 / K }); console.log(name, beats.at(-1).t.toFixed(2)); };
+// close the tutorial once filming: the puzzle opens with the whole sheet folding in half (compose starts here)
+await wait(500); beat('open');
+await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skip')?.click());
 await wait(1400); beat('target');
 await wait(1600); beat('draw');
 // the tree, snip by snip: from the fold's top corner down the right half to the bottom edge
