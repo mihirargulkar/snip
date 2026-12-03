@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { polygonArea, type Pt } from './geometry.ts';
+import { pointInPolygon, polygonArea, removedMask, type Pt } from './geometry.ts';
 import { GRID, countSnips, pieces, snip } from './scissors.ts';
 
 const cut = (taps: Pt[]) => {
@@ -46,4 +46,42 @@ test('countSnips counts the straight strokes inside the paper', () => {
   assert.equal(countSnips({ k: 1, cuts: [a] }), 3);
   assert.equal(countSnips({ k: 1, cuts: [b] }), 3);
   assert.equal(GRID, 0.125);
+});
+
+// an earlier cut's edge is an edge too: cut the top-right corner off (a diagonal from (0.5,1) to (1,0.5))
+const corner = (() => {
+  const pair = pieces([[0.5, 1], [1, 0.5]], 1)!;
+  return pair.find((p) => !pointInPolygon([0.2, 0], p))!; // the corner falls away; the rest is kept
+})();
+
+test('after a cut, the scissors can start on the edge it left', () => {
+  assert.deepEqual(snip([], [0.76, 0.74], 1, [corner]).path, [[0.75, 0.75]]);
+  // tapping the stretch of the top edge that's already gone starts on the cut edge instead
+  assert.deepEqual(snip([], [0.9, 1], 1, [corner]).path, [[0.75, 0.75]]);
+});
+
+test('a cut from a cut edge removes just the new piece, and its snips count once', () => {
+  let s = { path: [[0.75, 0.75]] as Pt[], done: false };
+  s = snip(s.path, [0.5, 0.5], 1, [corner]);
+  s = snip(s.path, [1, 0.5], 1, [corner]);
+  assert.equal(s.done, true);
+  const pair = pieces(s.path, 1, [corner]);
+  assert.ok(pair);
+  const gone = pair.find((p) => !pointInPolygon([0.2, 0], p))!;
+  const flake = { k: 1 as const, cuts: [corner, gone] };
+  const removed = removedMask(flake, 160).reduce((n, v) => n + v, 0);
+  const expected = ((0.125 + 0.0625) * 2 * 160 * 160) / 4; // corner + notch, mirrored, of the 2×2 sheet
+  assert.ok(Math.abs(removed - expected) / expected < 0.05, `removed ${removed} px, expected ~${expected}`);
+  assert.equal(countSnips(flake), 3);
+});
+
+test('a snip into a cut-away piece is refused', () => {
+  assert.deepEqual(snip([[0.75, 0.75]], [1, 1], 1, [corner]).path, [[0.75, 0.75]]);
+});
+
+test('a notch cut out of an earlier cut edge keeps the rest of the paper', () => {
+  const pair = pieces([[0.75, 0.75], [0.5, 0.5], [1, 0.5]], 1, [corner])!;
+  assert.ok(pair, 'two pieces');
+  assert.equal(pair.filter((p) => pointInPolygon([0.2, 0], p)).length, 1, 'the big piece is one of them');
+  assert.equal(pair.filter((p) => pointInPolygon([0.7, 0.6], p)).length, 1, 'the notch is the other');
 });

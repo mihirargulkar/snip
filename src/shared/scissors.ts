@@ -7,9 +7,9 @@ import {
   type Pt,
 } from './geometry.ts';
 
-// The scissors tool. A cut is a path of straight snips: it starts on an edge of the folded paper
-// (an outer edge or a fold), each later point is a grid point, and the cut ends where the scissors
-// reach an edge again. The finished path splits the folded paper into two pieces; you keep one.
+// The scissors tool. A cut is a path of straight snips: it starts on an edge of the paper (an outer
+// edge, the fold, or the edge an earlier cut left), each later point is a grid point, and the cut ends
+// where the scissors reach an edge again. The finished path splits the paper into two pieces; you keep one.
 
 /** Graph-paper step the scissors snap to (paper units). */
 export const GRID = 0.125;
@@ -48,27 +48,90 @@ function nearestOnBoundary(p: Pt, w: Pt[]): OnEdge {
 
 const onBoundary = (p: Pt, w: Pt[]) => nearestOnBoundary(p, w).d < 1e-6;
 
-/** Where the snip from a to b first meets the boundary after leaving a (fraction along a→b). */
-function firstExit(a: Pt, b: Pt, w: Pt[]): number | null {
+/** Still paper: inside the folded piece and not cut away. */
+const onPaper = (p: Pt, w: Pt[], cuts: Pt[][]) =>
+  pointInPolygon(p, w) && !cuts.some((c) => pointInPolygon(p, c));
+
+/** The earlier cut whose edge this point lies on, and which edge. */
+function cutEdgeAt(p: Pt, cuts: Pt[][]): { c: Pt[]; i: number } | null {
+  for (const c of cuts) {
+    const e = nearestOnBoundary(p, c);
+    if (e.d < 1e-6) return { c, i: e.i };
+  }
+  return null;
+}
+
+/** Grid points on segment a–b (its ends included). */
+function gridPointsOn(a: Pt, b: Pt): Pt[] {
+  const out: Pt[] = [a, b];
+  const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])];
+  const [y0, y1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
+  for (let x = Math.ceil(x0 / GRID - 1e-9) * GRID; x <= x1 + 1e-9; x += GRID)
+    for (let y = Math.ceil(y0 / GRID - 1e-9) * GRID; y <= y1 + 1e-9; y += GRID)
+      if (nearestOnBoundary([x, y], [a, b]).d < 1e-7) out.push([x, y]);
+  return out;
+}
+
+/** Paper on one side of this edge point or the other (so it's an edge you can start cutting from). */
+function bordersPaper(p: Pt, a: Pt, b: Pt, w: Pt[], cuts: Pt[][]): boolean {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const n: Pt = [(-(b[1] - a[1]) / len) * 1e-3, ((b[0] - a[0]) / len) * 1e-3];
+  return (
+    onPaper([p[0] + n[0], p[1] + n[1]], w, cuts) ||
+    onPaper([p[0] - n[0], p[1] - n[1]], w, cuts)
+  );
+}
+
+/** From a point on an earlier cut's edge, along that cut's outline to the nearest corner on the paper's edge. */
+function routeToEdge(p: Pt, cuts: Pt[][], w: Pt[]): Pt[] {
+  if (onBoundary(p, w)) return [];
+  const at = cutEdgeAt(p, cuts);
+  if (!at) return [];
+  const { c, i } = at,
+    m = c.length;
+  const walk = (step: 1 | -1): { pts: Pt[]; len: number } | null => {
+    const pts: Pt[] = [];
+    let len = 0,
+      prev = p;
+    for (
+      let j = 0, v = step === 1 ? (i + 1) % m : i;
+      j < m;
+      j++, v = (v + step + m) % m
+    ) {
+      const q = c[v]!;
+      len += Math.hypot(q[0] - prev[0], q[1] - prev[1]);
+      pts.push(q);
+      prev = q;
+      if (onBoundary(q, w)) return { pts, len };
+    }
+    return null;
+  };
+  const f = walk(1),
+    b = walk(-1);
+  return (f && (!b || f.len <= b.len) ? f : b)?.pts ?? [];
+}
+/** Where the snip from a to b first meets an edge of any of these polygons after leaving a (fraction along a→b). */
+function firstExit(a: Pt, b: Pt, polys: Pt[][]): number | null {
   let best: number | null = null;
   const r = sub(b, a);
-  for (let i = 0; i < w.length; i++) {
-    const c = w[i]!,
-      s = sub(w[(i + 1) % w.length]!, c);
-    const den = r[0] * s[1] - r[1] * s[0];
-    if (Math.abs(den) < EPS) continue; // parallel: running along an edge is handled by onBoundary(b)
-    const ca = sub(c, a);
-    const t = (ca[0] * s[1] - ca[1] * s[0]) / den;
-    const u = (ca[0] * r[1] - ca[1] * r[0]) / den;
-    if (
-      t > 1e-7 &&
-      t <= 1 + EPS &&
-      u >= -EPS &&
-      u <= 1 + EPS &&
-      (best === null || t < best)
-    )
-      best = t;
-  }
+  for (const w of polys)
+    for (let i = 0; i < w.length; i++) {
+      const c = w[i]!,
+        s = sub(w[(i + 1) % w.length]!, c);
+      const den = r[0] * s[1] - r[1] * s[0];
+      if (Math.abs(den) < EPS) continue; // parallel: running along an edge is handled by onBoundary(b)
+      const ca = sub(c, a);
+      const t = (ca[0] * s[1] - ca[1] * s[0]) / den;
+      const u = (ca[0] * r[1] - ca[1] * r[0]) / den;
+      if (
+        t > 1e-7 &&
+        t <= 1 + EPS &&
+        u >= -EPS &&
+        u <= 1 + EPS &&
+        (best === null || t < best)
+      )
+        best = t;
+    }
   return best;
 }
 
@@ -77,12 +140,46 @@ function firstExit(a: Pt, b: Pt, w: Pt[]): number | null {
  * coordinate the edge runs along is rounded), so it lines up with the graph paper even when the
  * edge's corners don't.
  */
-function startPoint(p: Pt, w: Pt[]): Pt {
+function startPoint(p: Pt, w: Pt[], cuts: Pt[][] = []): Pt {
+  // an earlier cut's edge counts too, when it borders paper: the scissors start on its nearest grid point
+  let best: { q: Pt; d: number } | null = null;
+  for (const c of cuts)
+    for (let i = 0; i < c.length; i++) {
+      const a = c[i]!,
+        b = c[(i + 1) % c.length]!;
+      if (onBoundary(lerp(a, b, 0.5), w)) continue; // a stretch of the paper's own edge, handled below
+      for (const q of gridPointsOn(a, b)) {
+        if (!bordersPaper(q, a, b, w, cuts)) continue;
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (!best || d < best.d) best = { q, d };
+      }
+    }
+  const outer = outerStart(p, w);
+  // the paper's own edge only where it's still paper (not a stretch an earlier cut took away)
+  const cx = w.reduce((t, q) => t + q[0], 0) / w.length,
+    cy = w.reduce((t, q) => t + q[1], 0) / w.length;
+  const inward: Pt = [
+    outer[0] + (cx - outer[0]) * 1e-3,
+    outer[1] + (cy - outer[1]) * 1e-3,
+  ];
+  const outerOk = onPaper(inward, w, cuts);
+  if (
+    best &&
+    (!outerOk || best.d < Math.hypot(outer[0] - p[0], outer[1] - p[1]))
+  )
+    return best.q;
+  return outer;
+}
+
+function outerStart(p: Pt, w: Pt[]): Pt {
   const e = nearestOnBoundary(p, w);
   const a = w[e.i]!,
     b = w[(e.i + 1) % w.length]!;
   const ax = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 0 : 1;
-  const t = Math.max(0, Math.min(1, (round(e.p[ax]) - a[ax]) / (b[ax] - a[ax])));
+  const t = Math.max(
+    0,
+    Math.min(1, (round(e.p[ax]) - a[ax]) / (b[ax] - a[ax]))
+  );
   return lerp(a, b, t);
 }
 
@@ -93,17 +190,23 @@ function startPoint(p: Pt, w: Pt[]): Pt {
 export function snip(
   path: Pt[],
   tap: Pt,
-  k: FoldK
+  k: FoldK,
+  cuts: Pt[][] = []
 ): { path: Pt[]; done: boolean } {
   const w = wedgePolygon(k);
-  if (path.length === 0) return { path: [startPoint(tap, w)], done: false };
+  if (path.length === 0)
+    return { path: [startPoint(tap, w, cuts)], done: false };
   const tip = path[path.length - 1]!;
   const q: Pt = [round(tap[0]), round(tap[1])];
   if (same(q, tip)) return { path, done: false };
-  const exit = firstExit(tip, q, w);
+  // the snip has to run into paper, not into a piece already cut away
+  const len = Math.hypot(q[0] - tip[0], q[1] - tip[1]);
+  const probe = lerp(tip, q, 1e-3 / len);
+  if (!onPaper(probe, w, cuts)) return { path, done: false };
+  const exit = firstExit(tip, q, [w, ...cuts]);
   if (exit !== null && exit < 1 - 1e-7)
     return { path: [...path, lerp(tip, q, exit)], done: true };
-  if (onBoundary(q, w) || !pointInPolygon(q, w))
+  if (onBoundary(q, w) || !pointInPolygon(q, w) || cutEdgeAt(q, cuts))
     return { path: [...path, q], done: true };
   return { path: [...path, q], done: false };
 }
@@ -115,12 +218,31 @@ export const unsnip = (path: Pt[]): Pt[] => path.slice(0, -1);
  * The two pieces a finished cut makes: the path, closed by walking the paper's edge one way or the
  * other from where the scissors left back to where they started. Null if either piece is empty.
  */
-export function pieces(path: Pt[], k: FoldK): [Pt[], Pt[]] | null {
+export function pieces(
+  path: Pt[],
+  k: FoldK,
+  cuts: Pt[][] = []
+): [Pt[], Pt[]] | null {
   if (path.length < 2) return null;
   const w = wedgePolygon(k),
     m = w.length;
+  // a cut that starts or ends on an earlier cut's edge carries on along that cut's outline (paper
+  // already gone) to the paper's edge, so the pieces can close along the paper's edge as usual
+  path = [
+    ...routeToEdge(path[0]!, cuts, w).reverse(),
+    ...path,
+    ...routeToEdge(path[path.length - 1]!, cuts, w),
+  ];
   const e = nearestOnBoundary(path[0]!, w),
     x = nearestOnBoundary(path[path.length - 1]!, w);
+  if (same(e.p, x.p)) {
+    // the cut leaves the paper's edge where it came in (a notch out of an earlier cut's edge): one piece
+    // is the notch, the other the notch plus the whole outline (the notch a hole in it, even-odd)
+    const loop = Array.from({ length: m }, (_, j) => w[(x.i + 1 + j) % m]!);
+    const notch = path.slice(0, -1);
+    if (Math.abs(polygonArea(notch)) < 1e-4) return null;
+    return [notch, [...path, ...loop]];
+  }
   const forward: Pt[] = [],
     backward: Pt[] = [];
   if (!(x.i === e.i && e.t >= x.t))
@@ -140,22 +262,33 @@ export function pieces(path: Pt[], k: FoldK): [Pt[], Pt[]] | null {
   return [a, b];
 }
 
-/** Straight snips in a cut-out: polygon edges that run through the paper (not along its edge). */
+/**
+ * Straight snips in a cut-out: polygon edges that run through the paper (not along its edge, and not
+ * along or inside another cut, which is where a later cut follows an earlier one to the edge).
+ */
 export function countSnips(flake: Flake): number {
   const w = wedgePolygon(flake.k);
   let n = 0;
-  for (const c of flake.cuts)
+  flake.cuts.forEach((c, ci) => {
+    const others = flake.cuts.filter((_, oi) => oi !== ci);
     for (let i = 0; i < c.length; i++) {
       const a = c[i]!,
         b = c[(i + 1) % c.length]!;
       for (let s = 1; s < 10; s++) {
         const p = lerp(a, b, s / 10);
-        if (pointInPolygon(p, w) && nearestOnBoundary(p, w).d > 1e-4) {
+        if (
+          pointInPolygon(p, w) &&
+          nearestOnBoundary(p, w).d > 1e-4 &&
+          !others.some(
+            (o) => pointInPolygon(p, o) || nearestOnBoundary(p, o).d < 1e-4
+          )
+        ) {
           n++;
           break;
         }
       }
     }
+  });
   return n;
 }
 
@@ -163,4 +296,5 @@ export function countSnips(flake: Flake): number {
 export const SNIP_SLACK = 3;
 /** Par is one more than the fewest snips, so a perfectly efficient cut finishes under par. */
 export const parOf = (target: Flake): number => countSnips(target) + 1;
-export const budgetOf = (target: Flake): number => countSnips(target) + SNIP_SLACK;
+export const budgetOf = (target: Flake): number =>
+  countSnips(target) + SNIP_SLACK;

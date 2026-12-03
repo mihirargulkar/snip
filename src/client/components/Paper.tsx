@@ -30,6 +30,8 @@ type Props = {
 };
 
 const PAD = 0.16;
+/** Holes are drawn a hair bigger, so two cuts that share an edge leave no sliver of paper between them. */
+const SEAM = 0.01;
 const pointsOf = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
 const clamp = (v: number) => Math.max(-COORD_LIMIT, Math.min(COORD_LIMIT, v));
 
@@ -226,7 +228,7 @@ export const Paper = ({
 
   // where the next tap would put the scissors (snapped), for the preview
   const next =
-    !split && hover && !disabled && !opening ? snip(path, hover, k) : null;
+    !split && hover && !disabled && !opening ? snip(path, hover, k, cuts) : null;
   const target =
     next && next.path !== path ? next.path[next.path.length - 1] : null;
   const tip = path[path.length - 1];
@@ -293,6 +295,9 @@ export const Paper = ({
               points={pointsOf(pastPaperEdges(c, k))}
               fill="black"
               fillRule="evenodd"
+              stroke="black"
+              strokeWidth={SEAM}
+              strokeLinejoin="round"
             />
           ))}
         </mask>
@@ -311,6 +316,9 @@ export const Paper = ({
               points={pointsOf(pastPaperEdges(c, k))}
               fill="black"
               fillRule="evenodd"
+              stroke="black"
+              strokeWidth={SEAM}
+              strokeLinejoin="round"
             />
           ))}
         </mask>

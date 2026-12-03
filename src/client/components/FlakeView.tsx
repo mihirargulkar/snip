@@ -35,7 +35,16 @@ export const CutCopies = ({ flake, uid, fill }: { flake: Flake; uid: string; fil
     {copiesOf(flake.k).map((cp, i) => (
       <g key={i} transform={attrOf(cp)} clipPath={`url(#cc${uid})`}>
         {flake.cuts.map((c, j) => (
-          <polygon key={j} points={pointsOf(pastPaperEdges(c, flake.k))} fill={fill} fillRule="evenodd" />
+          // a hair of stroke: two cuts that share an edge leave no sliver of paper between them
+          <polygon
+            key={j}
+            points={pointsOf(pastPaperEdges(c, flake.k))}
+            fill={fill}
+            fillRule="evenodd"
+            stroke={fill}
+            strokeWidth="0.01"
+            strokeLinejoin="round"
+          />
         ))}
       </g>
     ))}
@@ -113,7 +122,15 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
           <rect x="-2" y="-2" width="4" height="4" fill="white" />
           {/* cuts reach past the paper's edges, so they cover each copy's seam stroke (below) there */}
           {flake.cuts.map((c, i) => (
-            <polygon key={i} points={pointsOf(pastPaperEdges(c, flake.k))} fill="black" fillRule="evenodd" />
+            <polygon
+              key={i}
+              points={pointsOf(pastPaperEdges(c, flake.k))}
+              fill="black"
+              fillRule="evenodd"
+              stroke="black"
+              strokeWidth="0.01"
+              strokeLinejoin="round"
+            />
           ))}
         </mask>
         <polygon

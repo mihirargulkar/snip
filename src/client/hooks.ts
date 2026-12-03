@@ -15,7 +15,8 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
   const [split, setSplit] = useState<[Pt[], Pt[]] | null>(null);
   const [snipKey, setSnipKey] = useState(0);
 
-  const done = cuts.reduce((n, c) => n + countSnips({ k, cuts: [c] }), 0);
+  // snips in the cut-out so far (a cut that follows an earlier one's edge doesn't count that stretch twice)
+  const done = countSnips({ k, cuts });
   const used = done + Math.max(0, path.length - 1);
 
   const onTap = (p: Pt) => {
@@ -46,10 +47,10 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
       showToast(`Out of snips (${budget}). Undo one to change your cut`);
       return;
     }
-    const r = snip(path, p, k);
+    const r = snip(path, p, k, cuts);
     if (r.path === path) return;
     if (!r.done) return setPath(r.path);
-    const pair = pieces(r.path, k);
+    const pair = pieces(r.path, k, cuts);
     if (!pair) {
       showToast('That cut doesn’t separate any paper. Snip into the paper');
       return;
