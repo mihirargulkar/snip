@@ -83,28 +83,32 @@ const CoachCards = ({
       aria-labelledby="coach-title"
     >
       <div className="flex w-full max-w-sm flex-col">
-        <div
-          key={step}
-          className="mat pop-in h-[min(48vh,340px)] w-full rounded-3xl p-4"
-        >
-          {c.art}
+        {/* the mat stays put between cards; only what's on it changes */}
+        <div className="mat h-[min(48vh,340px)] w-full rounded-3xl p-4">
+          <div key={step} className="coach-in h-full">
+            {c.art}
+          </div>
         </div>
         {cards.length > 1 && (
-          <div className="mt-4 flex justify-center gap-1.5" aria-hidden>
+          // one pill that slides from dot to dot (dots 6px on a 14px pitch; the 20px pill centers on its dot)
+          <div className="relative mx-auto mt-4 flex w-fit gap-2" aria-hidden>
             {cards.map((_, i) => (
-              <span
-                key={i}
-                className={`h-1.5 rounded-full transition-all ${i === step ? 'w-5 bg-[var(--ink)]' : 'w-1.5 bg-[var(--line)]'}`}
-              />
+              <span key={i} className="h-1.5 w-1.5 rounded-full bg-[var(--line)]" />
             ))}
+            <span
+              className="coach-pill absolute left-0 top-0 h-1.5 w-5 rounded-full bg-[var(--ink)]"
+              style={{ transform: `translateX(${step * 14 - 7}px)` }}
+            />
           </div>
         )}
-        <h2 id="coach-title" className="mt-4 text-xl font-extrabold">
-          {c.title}
-        </h2>
-        <p className="mt-1 text-[15px] leading-snug text-[var(--ink-dim)]">
-          {c.text}
-        </p>
+        <div key={step} className="coach-in">
+          <h2 id="coach-title" className="mt-4 text-xl font-extrabold">
+            {c.title}
+          </h2>
+          <p className="mt-1 text-[15px] leading-snug text-[var(--ink-dim)]">
+            {c.text}
+          </p>
+        </div>
         <div className="mt-6 flex gap-2">
           {!last && (
             <button className="btn btn-ghost" onClick={onDone}>

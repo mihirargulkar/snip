@@ -24,6 +24,8 @@ type Props = {
   snipKey?: number;
   /** Show this piece of a split as kept even without a pointer over it (the tutorial). */
   keepHint?: 0 | 1;
+  /** When this first turns true on fresh paper, a whole sheet folds in half to show where the fold is. */
+  intro?: boolean;
 };
 
 const PAD = 0.16;
@@ -96,6 +98,12 @@ const Scissors = ({
 
 /** How long the scissors take to travel one snip. */
 const GLIDE_MS = 300;
+/** The opening fold: a beat flat, the left half folds over, then the view settles on the folded half. */
+const INTRO_MS = 1700;
+const smooth = (v: number) => {
+  const c = Math.max(0, Math.min(1, v));
+  return c * c * (3 - 2 * c);
+};
 
 /**
  * The folded paper, cut with scissors: start on an edge, tap or drag to the next grid point for each
@@ -110,6 +118,7 @@ export const Paper = ({
   disabled,
   snipKey = 0,
   keepHint,
+  intro = false,
 }: Props) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
@@ -152,10 +161,41 @@ export const Paper = ({
       : path[path.length - 1];
   const drawn = gliding && tipNow ? [...path.slice(0, -1), tipNow] : path;
 
+  // the opening fold (half fold only): plays once, the first time `intro` is on and nothing is cut yet
+  const [introAsked, setIntroAsked] = useState(false);
+  const [introRun, setIntroRun] = useState(false);
+  const [ip, setIp] = useState(1);
+  if (intro && !introAsked) {
+    setIntroAsked(true);
+    if (k === 1 && !cuts.length && !path.length && !reducedMotion()) {
+      setIntroRun(true);
+      setIp(0);
+    }
+  }
+  useEffect(() => {
+    if (!introRun) return;
+    let raf = 0,
+      t0 = 0;
+    const tick = (now: number) => {
+      t0 ||= now;
+      const v = Math.min(1, (now - t0) / INTRO_MS);
+      setIp(v);
+      if (v < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [introRun]);
+  const opening = ip < 1;
+  const foldP = smooth((ip - 0.12) / 0.5); // 0 flat → 1 folded over
+  const zoomP = smooth((ip - 0.55) / 0.45); // 0 whole sheet in view → 1 the folded half
+  const flapS = Math.cos(Math.PI * foldP); // the left half's width: 1 → 0 (edge-on) → −1 (lying on top)
+
   const wedge = wedgePolygon(k);
   const xs = wedge.map((p) => p[0]),
     ys = wedge.map((p) => p[1]);
-  const minX = Math.min(...xs) - PAD,
+  // while opening, the view starts on the whole sheet (the mirrored half too) and closes in
+  const fromX = opening ? -Math.max(...xs) : Math.min(...xs);
+  const minX = fromX + (Math.min(...xs) - fromX) * zoomP - PAD,
     maxX = Math.max(...xs) + PAD;
   const minY = Math.min(...ys) - PAD,
     maxY = Math.max(...ys) + PAD;
@@ -173,13 +213,14 @@ export const Paper = ({
 
   // a press and its release make one snip, so you can tap a point or drag the scissors to it
   const up = (e: PointerEvent<SVGSVGElement>) => {
-    if (disabled) return;
+    if (disabled || opening) return;
     const p = toMath(e);
     if (p) onTap(p);
   };
 
   // where the next tap would put the scissors (snapped), for the preview
-  const next = !split && hover && !disabled ? snip(path, hover, k) : null;
+  const next =
+    !split && hover && !disabled && !opening ? snip(path, hover, k) : null;
   const target =
     next && next.path !== path ? next.path[next.path.length - 1] : null;
   const tip = path[path.length - 1];
@@ -292,6 +333,7 @@ export const Paper = ({
             fontWeight="800"
             letterSpacing={unit * 0.006}
             fill="rgb(255 255 255 / 0.8)"
+            opacity={opening ? zoomP : 1}
             pointerEvents="none"
           >
             FOLD
@@ -305,6 +347,22 @@ export const Paper = ({
           mask={`url(#m${id})`}
           className="paper-shadow"
         />
+        {opening && (
+          // the left half of the sheet, hinged on the fold, swinging over onto the right half;
+          // it darkens as it turns away from the light and lands as the folded paper's top layer
+          <g transform={`scale(${flapS} 1)`} pointerEvents="none">
+            <polygon
+              points={pointsOf(wedge.map(([x, y]): Pt => [-x, y]))}
+              fill={`url(#gp${id})`}
+              className="paper-shadow"
+            />
+            <polygon
+              points={pointsOf(wedge.map(([x, y]): Pt => [-x, y]))}
+              fill="#000"
+              opacity={0.22 * Math.sin(Math.PI * foldP)}
+            />
+          </g>
+        )}
         {/* the fold side: a soft band inside the paper, then the fold line itself */}
         <g clipPath={`url(#w${id})`} pointerEvents="none">
           {edges.map(([p, q], i) => (
