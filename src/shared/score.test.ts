@@ -100,6 +100,13 @@ test('a near-miss shape is good but not perfect', () => {
   assert.ok(s >= 80 && s < 100, `score ${s}`);
 });
 
+test('the right shape at another size scores close', () => {
+  // the house, every corner scaled ×0.75 (still on the grid): same shape, smaller
+  const small: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.625], [0.5, -0.625], [0.5, 0.125], [0.625, 0.125], [0, 0.625]], keep: 'in' }, 1)] };
+  const s = scoreMatch(CURATED[5]!, small);
+  assert.ok(s >= 88 && s < 100, `score ${s}`);
+});
+
 test('the wrong shape still scores low', () => {
   const tiny: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.2], [0.2, 0], [0, 0.2]], keep: 'in' }, 1)] };
   assert.ok(scoreMatch(CURATED[3]!, tiny) < 15);

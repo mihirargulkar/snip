@@ -9,6 +9,48 @@ export const ZERO_OVERLAP = 0.25;
 const STEP = Math.round((GRID * RASTER) / 2);
 /** How far (raster px) a cut-out may be slid to line up with the target: two grid squares each way. */
 export const MAX_SHIFT = 2 * STEP;
+/** The right shape at the wrong size: judged resized to the target's, minus SIZE_POINTS per 100% size off. */
+const SIZE_POINTS = 15;
+/** Beyond this size ratio, or centers further apart (px, a quarter of the paper), it's a different cut. */
+const MAX_SIZE_RATIO = 1.6;
+const MAX_CENTER_GAP = RASTER / 4;
+
+const toScore = (overlap: number) =>
+  Math.round(100 * Math.max(0, Math.min(1, (overlap - ZERO_OVERLAP) / (PERFECT_OVERLAP - ZERO_OVERLAP))));
+
+/**
+ * The player's figure resized (about its center) to the target figure's area and centered on it, then
+ * scored like any cut, less a little for the size difference. 0 if the sizes or places are too far apart.
+ */
+function scaledScore(target: Uint8Array, mine: Uint8Array, paper: Uint8Array): number {
+  const stats = (m: Uint8Array) => {
+    let n = 0, x = 0, y = 0;
+    for (let j = 0; j < RASTER; j++)
+      for (let i = 0; i < RASTER; i++)
+        if (m[j * RASTER + i]) {
+          n++;
+          x += i;
+          y += j;
+        }
+    return { n, x: x / n, y: y / n };
+  };
+  const t = stats(target), p = stats(mine);
+  if (!t.n || !p.n) return 0;
+  const s = Math.sqrt(t.n / p.n); // linear size factor that turns the player's figure into the target's area
+  const ratio = Math.max(s, 1 / s);
+  if (ratio > MAX_SIZE_RATIO || Math.hypot(t.x - p.x, t.y - p.y) > MAX_CENTER_GAP) return 0;
+  let both = 0, either = 0;
+  for (let j = 0; j < RASTER; j++)
+    for (let i = 0; i < RASTER; i++) {
+      if (!paper[j * RASTER + i]) continue;
+      const si = Math.round(p.x + (i - t.x) / s), sj = Math.round(p.y + (j - t.y) / s);
+      const b = si >= 0 && si < RASTER && sj >= 0 && sj < RASTER ? mine[sj * RASTER + si]! : 0;
+      const a = target[j * RASTER + i]!;
+      both += a & b;
+      either += a | b;
+    }
+  return Math.max(0, toScore(both / either) - Math.round(SIZE_POINTS * (ratio - 1)));
+}
 
 const paperMasks = new Map<FoldK, { mask: Uint8Array; area: number }>();
 
@@ -85,7 +127,15 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
   const both = (figure + mine - best.wrong) / 2; // |A ∩ B|, since |A ⊕ B| = |A| + |B| − 2|A ∩ B|
   const either = figure + mine - both;
   const overlap = either === 0 ? 1 : both / either;
-  const score = Math.round(100 * Math.max(0, Math.min(1, (overlap - ZERO_OVERLAP) / (PERFECT_OVERLAP - ZERO_OVERLAP))));
+
+  // the same shape at another size still scores close: compare the figures resized to match
+  const figA = new Uint8Array(a.length), figB = new Uint8Array(b.length);
+  for (let i = 0; i < a.length; i++)
+    if (paper[i]) {
+      figA[i] = figureIsCut ? a[i]! : 1 - a[i]!;
+      figB[i] = figureIsCut ? b[i]! : 1 - b[i]!;
+    }
+  const score = Math.max(toScore(overlap), scaledScore(figA, figB, paper));
   return { dx: best.dx, dy: best.dy, score };
 }
 
