@@ -73,8 +73,15 @@ const CoachCards = ({
   onDone: () => void;
 }) => {
   const [step, setStep] = useState(0);
+  // the card being left keeps its art on the mat, fading out under the arriving one
+  const [leaving, setLeaving] = useState<number | null>(null);
   const c = cards[step]!;
   const last = step === cards.length - 1;
+  const next = () => {
+    // with reduced motion there's no fade (and no animationend), so the old card just goes
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setLeaving(step);
+    setStep(step + 1);
+  };
   return (
     <div
       className="fixed inset-0 z-20 flex items-center justify-center bg-[var(--bg)] px-5"
@@ -83,41 +90,68 @@ const CoachCards = ({
       aria-labelledby="coach-title"
     >
       <div className="flex w-full max-w-sm flex-col">
-        {/* the mat stays put between cards; only what's on it changes */}
-        <div className="mat h-[min(48vh,340px)] w-full rounded-3xl p-4">
-          <div key={step} className="coach-in h-full">
+        {/* the mat stays put between cards; the art on it crossfades (old out, new in, together) */}
+        <div className="mat relative h-[min(48vh,340px)] w-full overflow-hidden rounded-3xl">
+          {leaving !== null && (
+            <div
+              key={`out${leaving}`}
+              className="coach-out absolute inset-4"
+              onAnimationEnd={() => setLeaving(null)}
+              aria-hidden
+            >
+              {cards[leaving]!.art}
+            </div>
+          )}
+          <div key={step} className="coach-in absolute inset-4">
             {c.art}
           </div>
         </div>
         {cards.length > 1 && (
-          // one pill that slides from dot to dot (dots 6px on a 14px pitch; the 20px pill centers on its dot)
-          <div className="relative mx-auto mt-4 flex w-fit gap-2" aria-hidden>
+          // one pill that slides from dot to dot (dots 6px on a 18px pitch; the 20px pill centers on its dot)
+          <div className="relative mx-auto mt-4 flex w-fit gap-3" aria-hidden>
             {cards.map((_, i) => (
               <span key={i} className="h-1.5 w-1.5 rounded-full bg-[var(--line)]" />
             ))}
             <span
               className="coach-pill absolute left-0 top-0 h-1.5 w-5 rounded-full bg-[var(--ink)]"
-              style={{ transform: `translateX(${step * 14 - 7}px)` }}
+              style={{ transform: `translateX(${step * 18 - 7}px)` }}
             />
           </div>
         )}
-        <div key={step} className="coach-in">
-          <h2 id="coach-title" className="mt-4 text-xl font-extrabold">
-            {c.title}
-          </h2>
-          <p className="mt-1 text-[15px] leading-snug text-[var(--ink-dim)]">
-            {c.text}
-          </p>
+        {/* every card's words share one slot (the tallest sets its height), so the buttons never jump */}
+        <div className="mt-4 grid">
+          {cards.map((card, i) => (
+            <div
+              key={i}
+              className={`coach-text [grid-area:1/1] ${i === step ? '' : 'coach-text-off'}`}
+              aria-hidden={i !== step}
+            >
+              <h2
+                id={i === step ? 'coach-title' : undefined}
+                className="text-xl font-extrabold"
+              >
+                {card.title}
+              </h2>
+              <p className="mt-1 text-[15px] leading-snug text-[var(--ink-dim)]">
+                {card.text}
+              </p>
+            </div>
+          ))}
         </div>
         <div className="mt-6 flex gap-2">
-          {!last && (
-            <button className="btn btn-ghost" onClick={onDone}>
-              Skip
-            </button>
-          )}
+          {/* Skip folds away on the last card while Next grows into its space */}
+          <button
+            className="btn btn-ghost coach-skip"
+            style={last ? { maxWidth: 0, minWidth: 0, padding: 0, marginRight: -8, opacity: 0 } : undefined}
+            tabIndex={last ? -1 : undefined}
+            aria-hidden={last}
+            onClick={onDone}
+          >
+            Skip
+          </button>
           <button
             className="btn btn-primary flex-1"
-            onClick={() => (last ? onDone() : setStep(step + 1))}
+            onClick={() => (last ? onDone() : next())}
           >
             {last ? doneLabel : 'Next'}
           </button>
