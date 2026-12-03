@@ -10,6 +10,7 @@ import { MAX_CUTS, foldName, type Flake } from '../../shared/geometry';
 import { hintFor, solvedOn } from '../../shared/rules';
 import type { Play, StateResponse } from '../../shared/types';
 import { postLock, postStart, postUnfold } from '../api';
+import { MatchOutline, MatchStamp } from '../components/Compare';
 import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
@@ -52,6 +53,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
   const used = play?.unfolds.length ?? 0;
   const drafting = tool.path.length > 0;
+  // this unfold was the one that matched (not an earlier one, viewed again)
+  const justMatched = !!play && solvedOn(play) === used;
 
   const unfold = async () => {
     if (!me) return showLoginPrompt();
@@ -157,13 +160,17 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       <main className="mat relative my-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl p-3">
         {unfolded ? (
           <div className="relative aspect-square h-full max-h-[340px] max-w-full">
-            <FlakeView
-              key={used}
-              flake={unfolded.flake}
-              animateUnfold
-              className="h-full w-full"
-              label="Your unfolded cut-out"
-            />
+            {/* the paper and the traced outline lift together */}
+            <div key={used} className={`relative h-full w-full ${justMatched ? 'match-lift' : ''}`}>
+              <FlakeView
+                flake={unfolded.flake}
+                animateUnfold
+                className="h-full w-full"
+                label="Your unfolded cut-out"
+              />
+              {justMatched && <MatchOutline target={day.target} />}
+            </div>
+            {justMatched && <MatchStamp key={`m${used}`} />}
           </div>
         ) : (
           <Paper

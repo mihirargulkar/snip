@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { Check } from '@phosphor-icons/react';
 import { copiesOf, wedgePolygon, type Copy, type Flake } from '../../shared/geometry';
 import { bestShift, shiftToUnits } from '../../shared/score';
 import { CutCopies, GraphPaper, PaperMask } from './FlakeView';
@@ -13,8 +14,11 @@ const insideClip = (f: Flake) => {
   return w.map(([x, y]) => `${cx + (x - cx) * 0.97},${cy + (y - cy) * 0.97}`).join(' ');
 };
 
-/** The target's outline: its cut edges through the paper, as a dashed line, copied around the fold. */
-const TargetOutline = ({ flake, uid }: { flake: Flake; uid: string }) => (
+/**
+ * The target's outline: its cut edges through the paper, copied around the fold. Dashed on the result
+ * card; `draw` traces it on in orange instead (the match moment).
+ */
+const TargetOutline = ({ flake, uid, draw = false }: { flake: Flake; uid: string; draw?: boolean }) => (
   <>
     <clipPath id={`to${uid}`} clipPathUnits="userSpaceOnUse">
       <polygon points={insideClip(flake)} />
@@ -26,12 +30,16 @@ const TargetOutline = ({ flake, uid }: { flake: Flake; uid: string }) => (
             key={j}
             points={c.map((p) => p.join(',')).join(' ')}
             fill="none"
-            stroke="#121213"
-            strokeOpacity="0.85"
-            strokeWidth="1.6"
-            strokeDasharray="5 4"
             strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
+            {...(draw
+              ? { className: 'outline-draw', pathLength: 1, stroke: 'var(--accent)', strokeWidth: 0.024 }
+              : {
+                  stroke: '#121213',
+                  strokeOpacity: 0.85,
+                  strokeWidth: 1.6,
+                  strokeDasharray: '5 4',
+                  vectorEffect: 'non-scaling-stroke',
+                })}
           />
         ))}
       </g>
@@ -77,3 +85,25 @@ export const Compare = ({ target, player, className }: { target: Flake; player: 
     </svg>
   );
 };
+
+/**
+ * The moment an unfold matches, once the paper has opened: the target's outline traces itself around
+ * your shape (they line up). Sits over the unfolded FlakeView, inside whatever lifts it.
+ */
+export const MatchOutline = ({ target }: { target: Flake }) => {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <svg viewBox="-1 -1 2 2" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      <g transform="scale(1,-1)">
+        <TargetOutline flake={target} uid={`mm${id}`} draw />
+      </g>
+    </svg>
+  );
+};
+
+/** …then the Match stamp lands on the mat. */
+export const MatchStamp = () => (
+  <p className="match-stamp absolute left-1/2 top-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--paper)] px-4 py-1.5 text-base font-extrabold text-[#121213] shadow-[0_6px_18px_rgb(0_0_0/0.25)]">
+    <Check size={18} weight="bold" className="text-[var(--mat)]" aria-hidden /> Match!
+  </p>
+);
