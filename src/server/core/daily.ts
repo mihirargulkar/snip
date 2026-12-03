@@ -18,7 +18,7 @@ type Pick = { target: Flake; makerName: string | null };
 async function pickTarget(n: number): Promise<Pick> {
   if ((await settings.get<boolean>('promoteCommunity')) !== false && n > 1) {
     const winner = pickPromoted(await allEntries(n - 1));
-    if (winner) return { target: winner.flake, makerName: winner.userName };
+    if (winner?.flake.k === 1) return { target: winner.flake, makerName: winner.userName };
   }
   return { target: CURATED[curatedIndexFor(weekdayPt(new Date()), n) + 1]!, makerName: null };
 }

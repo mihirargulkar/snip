@@ -5,19 +5,11 @@ import {
   Scissors,
 } from '@phosphor-icons/react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
-import {
-  MAX_CUTS,
-  foldName,
-  type Flake,
-  type FoldK,
-  type Pt,
-} from '../../shared/geometry';
+import { MAX_CUTS, type Flake, type Pt } from '../../shared/geometry';
 import type { StateResponse } from '../../shared/types';
 import { postGallerySubmit } from '../api';
 import { FlakeView } from '../components/FlakeView';
 import { Paper } from '../components/Paper';
-import { FoldHint } from '../components/Tutorial';
-import { foldSeen, markFoldSeen } from '../foldsSeen';
 import { useScissors } from '../hooks';
 
 type Props = {
@@ -29,14 +21,8 @@ type Props = {
 
 /** Make your own isn't a puzzle: a roomy snip budget. */
 const FREE_SNIPS = 24;
-const FOLDS: FoldK[] = [1, 'chain', 2, 4, 6];
-const CHIP: Record<string, string> = {
-  1: 'Half',
-  chain: 'Chain',
-  2: 'Quarter',
-  4: 'Eighth',
-  6: 'Snow',
-};
+/** Every Snip is a half fold, so community puzzles are too. */
+const k = 1;
 const round = (cuts: Pt[][]): Pt[][] =>
   cuts.map((c) => c.map(([x, y]): Pt => [+x.toFixed(3), +y.toFixed(3)]));
 
@@ -47,18 +33,10 @@ export const FreeCutScreen = ({
   onSubmitted,
 }: Props) => {
   const { me, day } = state;
-  const [k, setK] = useState<FoldK>(1);
   const tool = useScissors(k, MAX_CUTS, FREE_SNIPS);
   const cuts = tool.cuts;
   const [busy, setBusy] = useState(false);
   const submitted = !!me?.submittedFlakeId;
-
-  const [hint, setHint] = useState<FoldK | null>(null);
-  const pickFold = (f: FoldK) => {
-    setK(f);
-    tool.reset();
-    if (!foldSeen(f)) setHint(f);
-  };
 
   const submit = async () => {
     if (!me) return showLoginPrompt();
@@ -87,15 +65,6 @@ export const FreeCutScreen = ({
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
-      {hint !== null && (
-        <FoldHint
-          k={hint}
-          onDone={() => {
-            markFoldSeen(hint);
-            setHint(null);
-          }}
-        />
-      )}
       <header className="flex items-center justify-between">
         <button
           className="btn btn-ghost !px-3 text-sm"
@@ -113,25 +82,6 @@ export const FreeCutScreen = ({
         The top cut-out a mod approves becomes tomorrow’s puzzle, credited to
         you.
       </p>
-
-      <div
-        className="mt-3 flex flex-wrap justify-center gap-1.5"
-        role="radiogroup"
-        aria-label="Fold"
-      >
-        {FOLDS.map((f) => (
-          <button
-            key={f}
-            role="radio"
-            aria-checked={k === f}
-            aria-label={foldName(f)}
-            className={`btn !px-2.5 text-xs ${k === f ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => pickFold(f)}
-          >
-            {CHIP[String(f)]}
-          </button>
-        ))}
-      </div>
 
       <main className="relative my-2 flex min-h-0 flex-1 items-stretch gap-3">
         <div className="mat min-w-0 flex-1 rounded-3xl p-2">

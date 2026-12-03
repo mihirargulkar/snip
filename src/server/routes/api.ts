@@ -286,6 +286,7 @@ api.post('/gallery/submit', async (c) => {
   );
   if (!flake || flake.cuts.length === 0)
     return fail(c, 400, 'Make at least one cut first.');
+  if (flake.k !== 1) return fail(c, 400, 'Snips are cut from a half fold.');
   if (!removedMask(flake, 64).some((v) => v === 1))
     return fail(c, 400, 'Those cuts miss the paper. Cut into it!');
   if (!keepsPaper(flake))

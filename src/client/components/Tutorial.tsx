@@ -1,18 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowRight } from '@phosphor-icons/react';
-import { CURATED } from '../../shared/curated';
 import { pieces } from '../../shared/scissors';
-import {
-  foldName,
-  pointInPolygon,
-  type Flake,
-  type FoldK,
-  type Pt,
-} from '../../shared/geometry';
+import { pointInPolygon, type Flake, type Pt } from '../../shared/geometry';
 import { FlakeView } from './FlakeView';
 import { Paper } from './Paper';
 
-// Tutorial and fold cards draw with the real paper components, so what they show is what players use.
+// Tutorial cards draw with the real paper components, so what they show is what players use.
 // The example: half a diamond, cut from the fold out to a point and back to the fold (2 snips).
 const PATH: Pt[] = [
   [0, 0.75],
@@ -23,9 +15,6 @@ const PIECES = pieces(PATH, 1)!;
 const INSIDE = pointInPolygon([0.2, 0], PIECES[0]) ? 0 : 1;
 const KEPT: Flake = { k: 1, cuts: [PIECES[INSIDE === 0 ? 1 : 0]] };
 const noop = () => undefined;
-const folded = (f: Flake) => (
-  <Paper k={f.k} cuts={f.cuts} path={[]} split={null} onTap={noop} disabled />
-);
 
 type Card = { title: string; text: string; art: ReactNode };
 
@@ -72,60 +61,6 @@ const TUTORIAL: Card[] = [
     ),
   },
 ];
-
-// One sample cut per fold, chosen so the unfolded result shows how that fold repeats things.
-const SAMPLE: Record<string, { flake: Flake; text: string }> = {
-  1: {
-    flake: KEPT,
-    text: 'Folded once. What you cut on the right half is mirrored onto the left, so your cut appears twice.',
-  },
-  chain: {
-    flake: CURATED[13]!,
-    text: 'A strip folded back and forth like an accordion. Your cut repeats along the strip in mirrored pairs, and shapes that touch the folds stay linked, like paper dolls.',
-  },
-  2: {
-    flake: {
-      k: 2,
-      cuts: [
-        [
-          [-0.1, -0.1],
-          [0.3, -0.1],
-          [-0.1, 0.3],
-        ],
-        [
-          [0.55, 0.55],
-          [0.75, 0.55],
-          [0.75, 0.75],
-          [0.55, 0.75],
-        ],
-      ],
-    },
-    text: 'Folded twice into a square. Your cut repeats 4 times, mirrored across both folds. A cut at the folded corner becomes a hole in the middle.',
-  },
-  4: {
-    flake: {
-      k: 4,
-      cuts: [
-        [
-          [1.1, 0.15],
-          [0.75, 0.3],
-          [1.1, 0.45],
-        ],
-        [
-          [0.55, 0.1],
-          [0.65, 0.2],
-          [0.55, 0.3],
-          [0.45, 0.2],
-        ],
-      ],
-    },
-    text: 'Folded three times into a thin wedge. Your cut repeats 8 times around the center, like a flower or a star.',
-  },
-  6: {
-    flake: CURATED[2]!,
-    text: 'The classic snowflake fold: a thin 60° wedge. Your cut repeats 12 times around the center.',
-  },
-};
 
 /** A stack of full-screen coach cards: art on the mat, a title, a sentence, Next / done. */
 const CoachCards = ({
@@ -192,32 +127,3 @@ const CoachCards = ({
 export const Tutorial = ({ onDone }: { onDone: () => void }) => (
   <CoachCards cards={TUTORIAL} doneLabel="Start snipping" onDone={onDone} />
 );
-
-/** How one fold works: the folded paper with a sample cut, next to what it unfolds into. */
-export const FoldHint = ({ k, onDone }: { k: FoldK; onDone: () => void }) => {
-  const s = SAMPLE[String(k)]!;
-  const art = (
-    <div className="flex h-full items-center gap-2">
-      <div className="h-full min-w-0 flex-1">{folded(s.flake)}</div>
-      <ArrowRight
-        size={22}
-        weight="bold"
-        className="flex-none opacity-70"
-        aria-hidden
-      />
-      <FlakeView
-        flake={s.flake}
-        animateUnfold
-        className="aspect-square min-w-0 flex-[1.4]"
-        label={`${foldName(k)}, unfolded`}
-      />
-    </div>
-  );
-  return (
-    <CoachCards
-      cards={[{ title: foldName(k), text: s.text, art }]}
-      doneLabel="Got it"
-      onDone={onDone}
-    />
-  );
-};

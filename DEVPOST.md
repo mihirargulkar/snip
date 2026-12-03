@@ -18,7 +18,7 @@ Fold the paper, snip a shape, unfold to match today's cut-out. A daily paper-cut
 4. `3-unfold-light.png`: the unfold
 5. `4-results-light.png`: the result card: score, comparison, time, streak
 6. `5-gallery-light.png`: the community gallery
-7. `6-fold-card-light.png`: the snowflake fold explainer
+7. `6-fold-card-light.png`: the fold explainer (retired: re-shoot needed)
 
 (Dark-mode versions of 1–6 are alongside, if you want one or two in the gallery.)
 
@@ -32,15 +32,15 @@ Everyone has folded a piece of paper, made a few snips, and unfolded it to see w
 
 ### What it does
 
-Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, sometimes paper dolls or a snowflake. You get the paper **folded**, so the puzzle is working out what to cut on the folded half to get that shape when it opens.
+Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, a castle on weekends. You get the paper **folded in half**, so the puzzle is working out what to cut on the folded half to get that shape when it opens.
 
 - **Cut with scissors.** Tap an edge or the fold to start, then tap grid points on the folded graph paper: each is one straight snip, Zip-style. Back up by tapping your previous point. When the scissors reach an edge the paper splits; tap the piece to keep and the other falls away. Cutting into a fold makes a hole when it unfolds.
 - **Snips are the challenge.** Every puzzle has a **par**, one more than the fewest snips its cut-out takes, so a perfectly efficient cut goes under par. You get the fewest + 3, and a clean cut (90%+) at or under par earns ⛳ (the server recounts snips from your shape).
 - **Unfold.** The paper opens with a quick animation. No score yet: you judge it by eye, refold and adjust. You get 3 unfolds, and your best counts.
 - **Lock it in** to see your result: a big score with a verdict ("Clean cut", "So close"…), your cut-out laid over the target (orange where you cut too much, blue hatching where you missed), your solve time and how many players you were faster than, and your streak.
 - **Share** posts a spoiler-free result comment for you, for example `✂️ Snip #12 · 94% · ⏱ 1:23 · ✂ 7 snips · par ⛳ · 👁`.
-- **Make your own.** After playing, cut your own design on any of 5 folds (half, accordion, quarter, eighth, snowflake) and share it to that day's gallery. Players upvote, moderators approve, and **the top-voted approved cut-out becomes tomorrow's puzzle**, credited to its maker, who gets a "Snip of the Day ✂" flair. Every community puzzle is solvable, because the maker's own cuts are the answer.
-- **New players** get a three-card walkthrough drawn with the real paper. The first time they meet a new fold, a one-card explainer shows how it unfolds.
+- **Make your own.** After playing, cut your own design on the same half fold and share it to that day's gallery. Players upvote, moderators approve, and **the top-voted approved cut-out becomes tomorrow's puzzle**, credited to its maker, who gets a "Snip of the Day ✂" flair. Every community puzzle is solvable, because the maker's own cuts are the answer.
+- **New players** get a three-card walkthrough drawn with the real paper.
 
 ### How it's Reddit-y
 
@@ -55,7 +55,7 @@ Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, sometimes
 - **Devvit Web**: a React 19 + Tailwind client inside the post, a Hono server, Redis storage, and a daily scheduler task.
 - **Folding model** (`src/shared/geometry.ts`). Each fold is a symmetry group: a mirror, mirrors repeating along a strip, or 2k mirrored wedges around the center. A cut is a polygon on the folded wedge. A point of the unfolded sheet is cut if, folded back onto the wedge, it lands inside a cut.
 - **Scissors** (`src/shared/scissors.ts`). A cut is a path of grid-snapped straight snips from one edge of the folded paper to another; the path splits the paper into two pieces by walking the paper's edge each way, and the piece you don't keep becomes the cut. A cut-out's snip count is the number of its edges that run through the paper; par is the target's count plus one. Daily puzzles are authored with `src/shared/cut.ts`: "Keep inside" becomes a *keyhole* polygon: a frame around the paper with your outline as a hole, joined by a zero-width bridge. That way, keeping a shape and cutting a hole share one data format, and scoring, validation and the server didn't change. Corners drawn near a fold snap just past it, so shapes join cleanly across the fold.
-- **Fair scoring** (`src/shared/score.ts`). Both cut-outs are rasterized at 160×160. The player's cut-out is slid (up to a quarter of the paper) to its best alignment with the target, so the right shape a little off-center isn't punished. The score is the overlap of the shape that matters: the object for a silhouette, the holes for a snowflake. 95% overlap scores 100. The **server scores every unfold itself** and keeps the solve clock.
+- **Fair scoring** (`src/shared/score.ts`). Both cut-outs are rasterized at 160×160. If the player's whole shape is just displaced, it's slid by whole grid squares to line up with the target, so the right shape a little off-center isn't punished. The score is the overlap of the shape that matters: the object for a silhouette, the holes for a cut-out with holes. 95% overlap scores 100. The **server scores every unfold itself** and keeps the solve clock.
 - **Rendering** is all vector SVG: graph-paper patterns, mask-based cut-outs, and an unfold animation that fans the mirrored copies and then settles into one seamless sheet. The result comparison is drawn with SVG masks too, so it's crisp at any size. Light and dark themes follow the device.
 - **57 unit tests** cover the geometry, the cut tool, scoring and the game rules. We also ran a hands-on QA pass and an independent code review before submitting.
 
@@ -78,7 +78,7 @@ Watching people play beat every design document. Each simplification (straight e
 
 ### What's next
 
-- More folds in the daily rotation, and seasonal sets (snowflakes in winter, hearts in February).
+- More folds (accordion dolls, snowflakes) once the half fold is mastered, and seasonal sets (hearts in February).
 - A weekly "hardest cut" with a leaderboard.
 - Remixing: start from someone's gallery cut-out and make your own version.
 
@@ -104,5 +104,5 @@ Shot list it follows:
 2. (5–20s) Outline half a tree against the fold, tap the first dot, then **Keep inside**.
 3. (20–30s) **Unfold**: the paper fans open into a tree.
 4. (30–42s) **Lock it in**: the score rolls up, then the overlay and time.
-5. (42–55s) **Share** posts the comment. Then **Gallery → Make your own**: pick Snowflake, cut, share.
+5. (42–55s) **Share** posts the comment. Then **Gallery → Make your own**: cut, share.
 6. (55–60s) End card: "Snip, a new cut-out every day on Reddit."
