@@ -1,12 +1,48 @@
 import { useId, useMemo } from 'react';
-import type { Flake } from '../../shared/geometry';
+import { copiesOf, wedgePolygon, type Copy, type Flake } from '../../shared/geometry';
 import { bestShift, shiftToUnits } from '../../shared/score';
 import { CutCopies, GraphPaper, PaperMask } from './FlakeView';
 
+const attrOf = (c: Copy) => `translate(${c.tx} 0) rotate(${c.rot}) scale(${c.sx} ${c.sy})`;
+
+/** The folded paper shrunk a hair about its center: clips away cut edges that run along the paper's own edge. */
+const insideClip = (f: Flake) => {
+  const w = wedgePolygon(f.k);
+  const cx = w.reduce((t, p) => t + p[0], 0) / w.length,
+    cy = w.reduce((t, p) => t + p[1], 0) / w.length;
+  return w.map(([x, y]) => `${cx + (x - cx) * 0.99},${cy + (y - cy) * 0.99}`).join(' ');
+};
+
+/** The target's outline: its cut edges through the paper, as a dashed line, copied around the fold. */
+const TargetOutline = ({ flake, uid }: { flake: Flake; uid: string }) => (
+  <>
+    <clipPath id={`to${uid}`} clipPathUnits="userSpaceOnUse">
+      <polygon points={insideClip(flake)} />
+    </clipPath>
+    {copiesOf(flake.k).map((cp, i) => (
+      <g key={i} transform={attrOf(cp)} clipPath={`url(#to${uid})`}>
+        {flake.cuts.map((c, j) => (
+          <polygon
+            key={j}
+            points={c.map((p) => p.join(',')).join(' ')}
+            fill="none"
+            stroke="#121213"
+            strokeOpacity="0.85"
+            strokeWidth="1.6"
+            strokeDasharray="5 4"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </g>
+    ))}
+  </>
+);
 
 /**
  * Your unfolded cut-out with the differences from the target drawn as crisp vector shapes:
- * solid orange = you cut paper that should stay; blue hatch = paper you should have cut.
+ * solid orange = you cut paper that should stay; blue hatch = paper you should have cut; and the
+ * target's own outline dashed on top, so you can see which edge was off.
  */
 export const Compare = ({ target, player, className }: { target: Flake; player: Flake; className?: string }) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -35,6 +71,8 @@ export const Compare = ({ target, player, className }: { target: Flake; player: 
             <CutCopies flake={player} uid={`x${id}`} fill="var(--accent)" />
           </g>
         </g>
+        {/* where the target's edges are */}
+        <TargetOutline flake={target} uid={id} />
       </g>
     </svg>
   );

@@ -121,12 +121,16 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
         {!perfect && (
           <p className="absolute bottom-3 right-4 flex gap-3 text-[11px] text-[var(--ink-dim)]">
             <span className="inline-flex items-center gap-1">
+              <span className="inline-block w-3 border-t-[1.5px] border-dashed border-[#121213]" />{' '}
+              target
+            </span>
+            <span className="inline-flex items-center gap-1">
               <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[var(--accent)]" />{' '}
-              extra cut
+              cut too much
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[var(--miss)] bg-[repeating-linear-gradient(45deg,var(--miss)_0_1.5px,transparent_1.5px_4px)]" />{' '}
-              missed
+              should be cut
             </span>
           </p>
         )}
