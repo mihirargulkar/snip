@@ -66,10 +66,17 @@ test('a rough cut scores well below 100', () => {
 
 test('the right shape in the wrong place is lined up before scoring', () => {
   const moved = (dy: number): Flake => ({ k: 1, cuts: [band(0.3 + dy, 0.7 + dy)] });
-  assert.equal(scoreMatch(RECT, moved(-0.15)), 100, 'drawn 0.15 lower');
-  const { dy } = bestShift(RECT, moved(-0.15));
-  assert.ok(Math.abs(dy + 12) <= 1, `shift ${dy} rows`); // 0.15 units = 12 raster rows; player moved back up
+  assert.equal(scoreMatch(RECT, moved(-0.25)), 100, 'drawn two squares lower');
+  const { dy } = bestShift(RECT, moved(-0.25));
+  assert.equal(dy, -20, `shift ${dy} rows`); // 0.25 units = 20 raster rows; player moved back up
   assert.ok(scoreMatch(RECT, moved(-0.9)) < 30, 'too far off is not forgiven');
+});
+
+test('a tree with its lower tiers one square low stays put', () => {
+  // from playtest: the top tier was exact, but sliding the tree made it look too wide
+  const low: Flake = { k: 1, cuts: [[[0, 1], [0.5, 0.375], [0.25, 0.375], [0.625, -0.375], [0.375, -0.375], [0.75, -0.75], [0.125, -0.75], [0.125, -1], [1, -1], [1, 1]]] };
+  const { dx, dy } = bestShift(CURATED[3]!, low);
+  assert.deepEqual([dx, dy], [0, 0], 'the miss stays on the lower tiers');
 });
 
 test('a silhouette is judged against the object, not the whole background', () => {
@@ -81,8 +88,8 @@ test('a silhouette is judged against the object, not the whole background', () =
 });
 
 test('a recognizable but oversized crown scores well, not zero', () => {
-  // from playtest: the right crown, drawn taller with slightly different spikes, scored 0
-  const crown: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.75], [0.72, -0.75], [0.72, 0.55], [0.5, 0.05], [0.28, 0.55], [0, 0.05]], keep: 'in' }, 1)] };
+  // from playtest: the right crown, drawn taller, scored 0. Scissors land on the grid: base two squares low.
+  const crown: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.75], [0.75, -0.75], [0.75, 0.5], [0.5, 0.125], [0.25, 0.625], [0, 0.25]], keep: 'in' }, 1)] };
   const s = scoreMatch(CURATED[7]!, crown);
   assert.ok(s >= 70 && s <= 90, `score ${s}`);
 });

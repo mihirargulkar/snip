@@ -1,11 +1,14 @@
 import { insidePaper, removedMask, type Flake, type FoldK } from './geometry.ts';
+import { GRID } from './scissors.ts';
 
 export const RASTER = 160;
 /** Overlap (intersection ÷ union of the figure) that scores 100, and the overlap that scores 0. Tune in playtest. */
 export const PERFECT_OVERLAP = 0.95;
 export const ZERO_OVERLAP = 0.25;
-/** How far (raster px) a cut-out may be slid to line up with the target: 20px = a quarter of the paper. */
-export const MAX_SHIFT = 20;
+/** One graph-paper square in raster px. Slides are whole squares, since every snip lands on the grid. */
+const STEP = Math.round((GRID * RASTER) / 2);
+/** How far (raster px) a cut-out may be slid to line up with the target: two grid squares each way. */
+export const MAX_SHIFT = 2 * STEP;
 
 const paperMasks = new Map<FoldK, { mask: Uint8Array; area: number }>();
 
@@ -41,7 +44,7 @@ function mismatch(a: Uint8Array, b: Uint8Array, paper: Uint8Array, dx: number, d
 }
 
 /**
- * Slides the player's cut-out (up to MAX_SHIFT px each way) to where it best matches the target,
+ * Slides the player's cut-out (whole grid squares, up to MAX_SHIFT px each way) to where it best matches the target,
  * then scores how much the shapes overlap. The "figure" is what matters in the target: the smaller
  * of what it cuts away and what it keeps (the object for a silhouette, the holes for a snowflake).
  * Overlap = shared area ÷ combined area of both figures; scored linearly, ZERO_OVERLAP = 0 to PERFECT_OVERLAP = 100.
@@ -55,18 +58,18 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
   for (let i = 0; i < a.length; i++) cut += a[i]!;
   const figure = Math.min(cut, area - cut);
 
-  // ponytail: coarse 4px grid then a ±2px refine; exhaustive search only if it ever misses a fit
-  let best = { dx: 0, dy: 0, wrong: mismatch(a, b, paper, 0, 0) };
-  const tryShift = (dx: number, dy: number) => {
-    const wrong = mismatch(a, b, paper, dx, dy);
-    // prefer the smaller slide on ties, so an exact match stays put
-    if (wrong < best.wrong || (wrong === best.wrong && Math.abs(dx) + Math.abs(dy) < Math.abs(best.dx) + Math.abs(best.dy)))
-      best = { dx, dy, wrong };
-  };
-  for (let dy = -MAX_SHIFT; dy <= MAX_SHIFT; dy += 4) for (let dx = -MAX_SHIFT; dx <= MAX_SHIFT; dx += 4) tryShift(dx, dy);
-  const c = best;
-  for (let dy = c.dy - 2; dy <= c.dy + 2; dy++)
-    for (let dx = c.dx - 2; dx <= c.dx + 2; dx++) if (Math.abs(dx) <= MAX_SHIFT && Math.abs(dy) <= MAX_SHIFT) tryShift(dx, dy);
+  // whole grid squares only: a half-square slide would split the difference and smear a real miss over the shape
+  const still = { dx: 0, dy: 0, wrong: mismatch(a, b, paper, 0, 0) };
+  let best = still;
+  for (let dy = -MAX_SHIFT; dy <= MAX_SHIFT; dy += STEP)
+    for (let dx = -MAX_SHIFT; dx <= MAX_SHIFT; dx += STEP) {
+      const wrong = mismatch(a, b, paper, dx, dy);
+      // prefer the smaller slide on ties, so an exact match stays put
+      if (wrong < best.wrong || (wrong === best.wrong && Math.abs(dx) + Math.abs(dy) < Math.abs(best.dx) + Math.abs(best.dy)))
+        best = { dx, dy, wrong };
+    }
+  // only slide a shape that's displaced (the slide fixes most of it), not one with a part cut in the wrong spot
+  if (best.wrong > still.wrong / 2) best = still;
 
   // the player's figure, same side as the target's (kept or cut), at the chosen slide
   const figureIsCut = cut <= area - cut;

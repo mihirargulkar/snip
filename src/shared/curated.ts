@@ -1,5 +1,4 @@
-import { outlineToCut } from './cut.ts';
-import { GRID } from './scissors.ts';
+import { GRID, pieces } from './scissors.ts';
 import type { Flake, Pt } from './geometry.ts';
 
 // Hand-made daily fallbacks. Index 0 = tutorial; 1..14 = two per weekday, Sun..Sat (see
@@ -10,7 +9,12 @@ import type { Flake, Pt } from './geometry.ts';
 // fold (x = 0), y from bottom to top.
 // corners sit on graph-paper grid points, so the scissors can reach every one exactly
 const onGrid = (pts: Pt[]): Pt[] => pts.map(([x, y]): Pt => [Math.round(x / GRID) * GRID, Math.round(y / GRID) * GRID]);
-const half = (pts: Pt[]): Flake => ({ k: 1, cuts: [outlineToCut({ pts: onGrid(pts), keep: 'in' }, 1)] });
+// the same cut the scissors make along this path: the piece out by the paper's right edge falls away
+const half = (pts: Pt[]): Flake => {
+  const pair = pieces(onGrid(pts), 1);
+  if (!pair) throw new Error('curated outline does not split the paper');
+  return { k: 1, cuts: [pair[0].some(([x]) => x === 1) ? pair[0] : pair[1]] };
+};
 const rect = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const diamond = (cx: number, cy: number, rx: number, ry: number): Pt[] => [[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]];
 
