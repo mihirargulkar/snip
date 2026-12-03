@@ -100,7 +100,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
             <Scissors size={14} weight="fill" aria-hidden /> {countSnips(best)}{' '}
             snips
             <span className="font-normal text-[var(--ink-dim)]">
-              · {parLabel(countSnips(best), parOf(day.target))}
+              · {parLabel(countSnips(best), parOf(day.target), play.best)}
             </span>
           </p>
         )}

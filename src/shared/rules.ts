@@ -120,10 +120,11 @@ export function verdictFor(score: number): string {
   return 'Back to the fold';
 }
 
-/** Snips against par, golf-style: "−1 ⛳", "par ⛳", "+2". */
-export function parLabel(snips: number, par: number): string {
+/** Snips against par, golf-style: "−1 ⛳", "par ⛳", "+2". The flag needs a clean cut (90+), not just few snips. */
+export function parLabel(snips: number, par: number, score: number): string {
   const d = snips - par;
-  if (d < 0) return `−${-d} ⛳`;
-  if (d === 0) return 'par ⛳';
+  const flag = d <= 0 && score >= 90 ? ' ⛳' : '';
+  if (d < 0) return `−${-d}${flag}`;
+  if (d === 0) return `par${flag}`;
   return `+${d}`;
 }

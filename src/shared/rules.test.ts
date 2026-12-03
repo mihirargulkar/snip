@@ -150,7 +150,8 @@ test('a solve faster than a human could manage records no time', () => {
 });
 
 test('parLabel reads like golf', () => {
-  assert.equal(parLabel(6, 7), '−1 ⛳');
-  assert.equal(parLabel(7, 7), 'par ⛳');
-  assert.equal(parLabel(9, 7), '+2');
+  assert.equal(parLabel(6, 7, 100), '−1 ⛳');
+  assert.equal(parLabel(7, 7, 92), 'par ⛳');
+  assert.equal(parLabel(9, 7, 100), '+2');
+  assert.equal(parLabel(3, 7, 40), '−4', 'few snips but a rough shape earns no flag');
 });

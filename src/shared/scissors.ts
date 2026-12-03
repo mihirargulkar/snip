@@ -158,8 +158,8 @@ export function countSnips(flake: Flake): number {
   return n;
 }
 
-/** Snips allowed beyond a puzzle's par before the scissors stop. */
+/** Snips allowed beyond the fewest a puzzle takes (its own cut-out's) before the scissors stop. */
 export const SNIP_SLACK = 3;
-/** A puzzle's par is the snips its own cut-out takes; the budget is par plus a little slack. */
-export const parOf = (target: Flake): number => countSnips(target);
-export const budgetOf = (target: Flake): number => parOf(target) + SNIP_SLACK;
+/** Par is one more than the fewest snips, so a perfectly efficient cut finishes under par. */
+export const parOf = (target: Flake): number => countSnips(target) + 1;
+export const budgetOf = (target: Flake): number => countSnips(target) + SNIP_SLACK;
