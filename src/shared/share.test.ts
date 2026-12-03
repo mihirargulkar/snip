@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { shareText } from './share.ts';
 
 test('shareText is spoiler-free and exact', () => {
-  assert.equal(shareText(12, 94, 7, 7, 2, 83), '✂️ Snip #12 · 94% · ⏱ 1:23 · ✂ 7 snips · par ⛳ · 👁👁');
-  assert.equal(shareText(12, 94, 9, 7, 2, null), '✂️ Snip #12 · 94% · ✂ 9 snips · +2 · 👁👁');
+  assert.equal(shareText(12, [60, 92, 100], 7, 8), '✂️ Snip #12 · 3/6 ⬜🟨🟩 · ✂ 7 snips · −1 ⛳');
+  assert.equal(shareText(12, [100], 9, 8), '✂️ Snip #12 · 1/6 🟩 · ✂ 9 snips · +1');
+  // unsolved: no flag even under par
+  assert.equal(shareText(12, [40, 75, 80, 91, 95, 96], 5, 8), '✂️ Snip #12 · X/6 ⬜🟧🟧🟨🟨🟨 · ✂ 5 snips · −3');
 });

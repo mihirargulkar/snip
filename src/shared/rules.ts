@@ -1,7 +1,10 @@
 import type { Flake } from './geometry.ts';
 import type { GalleryEntry, Play, Rank } from './types.ts';
 
-export const MAX_UNFOLDS = 3;
+/** Unfolds a player gets; the score is how many it takes to match the target. */
+export const MAX_UNFOLDS = 6;
+/** An unfold scoring this matches the target: solved. */
+export const MATCH = 100;
 
 export function applyUnfold(
   play: Play | null,
@@ -15,11 +18,12 @@ export function applyUnfold(
     ...p,
     unfolds,
     best: Math.max(...unfolds),
-    finished: unfolds.length >= MAX_UNFOLDS,
+    finished: score >= MATCH || unfolds.length >= MAX_UNFOLDS,
     flakes: [...p.flakes, flake],
   };
 }
 
+/** Giving up: ends an unsolved play early (it counts as not solved). */
 export function lockIn(play: Play): Play {
   return play.unfolds.length > 0 ? { ...play, finished: true } : play;
 }
@@ -42,16 +46,37 @@ export function rankFor(streak: number): Rank {
   return 'Scrap';
 }
 
-export function bucketIndex(score: number): number {
-  return Math.min(9, Math.max(0, Math.floor(score / 10)));
+/** The unfold (1-based) that matched the target, or null if none did. */
+export function solvedOn(play: Play): number | null {
+  const i = play.unfolds.findIndex((s) => s >= MATCH);
+  return i < 0 ? null : i + 1;
 }
 
-export function percentBeaten(hist: number[], score: number): number {
+/** "3/6", or "X/6" when the play ended unsolved. */
+export const attemptsLabel = (play: Play): string =>
+  `${solvedOn(play) ?? 'X'}/${MAX_UNFOLDS}`;
+
+/** Attempt histogram buckets: 0–5 = solved on unfold 1–6, the last = not solved. */
+export const ATTEMPT_BUCKETS = MAX_UNFOLDS + 1;
+export const attemptBucket = (play: Play): number =>
+  (solvedOn(play) ?? ATTEMPT_BUCKETS) - 1;
+
+/** round(100 × finishers who did worse (more unfolds, or unsolved) / all finishers). */
+export function percentBeaten(hist: number[], bucket: number): number {
   const total = hist.reduce((s, v) => s + v, 0);
   if (total === 0) return 0;
-  const lower = hist.slice(0, bucketIndex(score)).reduce((s, v) => s + v, 0);
-  return Math.round((100 * lower) / total);
+  const worse = hist.slice(bucket + 1).reduce((s, v) => s + v, 0);
+  return Math.round((100 * worse) / total);
 }
+
+/** How close one unfold came, as a tile: the match, then close (90+), near (70+), far. */
+export type Tile = 'match' | 'close' | 'near' | 'far';
+export const tileFor = (score: number): Tile =>
+  score >= MATCH ? 'match' : score >= 90 ? 'close' : score >= 70 ? 'near' : 'far';
+
+/** The word under a missed unfold: a nudge, never a number. */
+export const hintFor = (score: number): string =>
+  score >= 90 ? 'So close' : score >= 70 ? 'Getting there' : 'Not yet';
 
 export function pickPromoted(entries: GalleryEntry[]): GalleryEntry | null {
   let best: GalleryEntry | null = null;
@@ -111,19 +136,16 @@ export function formatTime(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** One word for how it went, under the big score. */
-export function verdictFor(score: number): string {
-  if (score >= 100) return 'Perfect snip';
-  if (score >= 90) return 'Clean cut';
-  if (score >= 75) return 'So close';
-  if (score >= 50) return 'Getting there';
-  return 'Back to the fold';
+/** One line for how it went, under the big attempts number. */
+export function verdictFor(solved: number | null): string {
+  if (solved === null) return 'Back to the fold';
+  return ['First fold!', 'Sharp eye', 'Clean cut', 'Nicely snipped', 'Got there', 'Phew'][solved - 1] ?? 'Phew';
 }
 
-/** Snips against par, golf-style: "−1 ⛳", "par ⛳", "+2". The flag needs a clean cut (90+), not just few snips. */
-export function parLabel(snips: number, par: number, score: number): string {
+/** Snips against par, golf-style: "−1 ⛳", "par ⛳", "+2". The flag needs the puzzle solved, not just few snips. */
+export function parLabel(snips: number, par: number, solved: boolean): string {
   const d = snips - par;
-  const flag = d <= 0 && score >= 90 ? ' ⛳' : '';
+  const flag = d <= 0 && solved ? ' ⛳' : '';
   if (d < 0) return `−${-d}${flag}`;
   if (d === 0) return `par${flag}`;
   return `+${d}`;

@@ -3,12 +3,15 @@ import { Flame, Scissors, Timer } from '@phosphor-icons/react';
 import { showToast } from '@devvit/web/client';
 import { foldName } from '../../shared/geometry';
 import {
+  MAX_UNFOLDS,
+  attemptBucket,
   formatTime,
   parLabel,
   percentBeaten,
   percentFaster,
   rankFor,
   solveSeconds,
+  solvedOn,
   verdictFor,
 } from '../../shared/rules';
 import { countSnips, parOf } from '../../shared/scissors';
@@ -18,6 +21,7 @@ import { Compare } from '../components/Compare';
 import { Count } from '../components/Count';
 import { FlakeView } from '../components/FlakeView';
 import { Mascot } from '../components/Mascot';
+import { Tiles } from '../components/Tiles';
 import { OldPostBanner } from '../components/OldPostBanner';
 
 type Props = {
@@ -34,14 +38,16 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   const [joined, setJoined] = useState(false);
   const streak = me?.streak ?? 0;
   const seconds = solveSeconds(play);
-  const perfect = play.best === 100;
+  const solved = solvedOn(play);
+  const perfect = play.best === 100; // your shape matches: nothing to mark on the comparison
+  const firstTry = solved === 1;
 
-  // the score rolls up from 0 once the card is on screen
+  // the attempts number rolls up once the card is on screen
   const [shown, setShown] = useState(0);
   useEffect(() => {
-    const r = requestAnimationFrame(() => setShown(play.best));
+    const r = requestAnimationFrame(() => setShown(solved ?? 0));
     return () => cancelAnimationFrame(r);
-  }, [play.best]);
+  }, [solved]);
 
   const share = async () => {
     try {
@@ -74,25 +80,31 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
 
       <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-dim)]">
         <Mascot
-          className={`h-7 w-7 ${perfect ? 'flutter' : ''}`}
-          mood={perfect ? 'wow' : 'happy'}
+          className={`h-7 w-7 ${firstTry ? 'flutter' : ''}`}
+          mood={firstTry ? 'wow' : 'happy'}
         />
         Snip #{day.n} · {foldName(day.target.k)}
       </div>
 
-      {/* the one big number, centered on its digits with the % hanging */}
+      {/* the one big number: the unfold that matched (X if none), out of the six you get */}
       <div className="mt-3 text-center">
-        <p className="relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums">
-          <Count value={shown} duration={900} stagger={80} />
-          <span className="absolute left-full top-1 pl-1 text-3xl font-extrabold">
-            %
+        <p
+          className="relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums"
+          aria-label={`${solved ?? 'X'} out of ${MAX_UNFOLDS}`}
+        >
+          {solved === null ? 'X' : <Count value={shown} duration={700} />}
+          <span className="absolute left-full top-1 pl-1 text-3xl font-extrabold text-[var(--ink-dim)]">
+            /{MAX_UNFOLDS}
           </span>
         </p>
+        <div className="mt-3">
+          <Tiles unfolds={play.unfolds} big />
+        </div>
         <p className="mt-2 text-sm">
-          <span className="font-bold">{verdictFor(play.best)}</span>
+          <span className="font-bold">{verdictFor(solved)}</span>
           <span className="text-[var(--ink-dim)]">
             {' '}
-            · better than {percentBeaten(hist, play.best)}% of players
+            · better than {percentBeaten(hist, attemptBucket(play))}% of players
           </span>
         </p>
         {best && (
@@ -100,7 +112,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
             <Scissors size={14} weight="fill" aria-hidden /> {countSnips(best)}{' '}
             snips
             <span className="font-normal text-[var(--ink-dim)]">
-              · {parLabel(countSnips(best), parOf(day.target), play.best)}
+              · {parLabel(countSnips(best), parOf(day.target), solved !== null)}
             </span>
           </p>
         )}

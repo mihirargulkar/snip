@@ -5,6 +5,7 @@ import { scoreMatch } from '../../shared/score';
 import { budgetOf, countSnips, parOf } from '../../shared/scissors';
 import {
   applyUnfold,
+  attemptBucket,
   isDayOpen,
   lockIn,
   rankFor,
@@ -137,7 +138,7 @@ async function finishIfDone(
     n,
     userId,
     username,
-    after.best,
+    attemptBucket(after),
     solveSeconds(after),
     context.subredditName
   );
@@ -223,11 +224,9 @@ api.post('/share', async (c) => {
   const bestFlake = play.flakes[play.unfolds.indexOf(play.best)];
   const text = shareText(
     pd.n,
-    play.best,
+    play.unfolds,
     bestFlake ? countSnips(bestFlake) : 0,
-    parOf(pd.day.target),
-    play.unfolds.length,
-    solveSeconds(play)
+    parOf(pd.day.target)
   );
   if (!(await claimOnce(pd.n, userId, 'share')))
     return fail(c, 400, 'You already shared today.');

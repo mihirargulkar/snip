@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowCounterClockwise,
-  Eye,
   Images,
   Question,
   Scissors,
 } from '@phosphor-icons/react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
 import { MAX_CUTS, foldName, type Flake } from '../../shared/geometry';
-import { MAX_UNFOLDS } from '../../shared/rules';
+import { hintFor, solvedOn } from '../../shared/rules';
 import type { Play, StateResponse } from '../../shared/types';
 import { postLock, postStart, postUnfold } from '../api';
 import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
+import { Tiles } from '../components/Tiles';
 import { SolveTimer } from '../components/SolveTimer';
 import { Tutorial } from '../components/Tutorial';
 import { useScissors } from '../hooks';
@@ -51,7 +51,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   }, [me, tutorial]);
 
   const used = play?.unfolds.length ?? 0;
-  const left = MAX_UNFOLDS - used;
   const drafting = tool.path.length > 0;
 
   const unfold = async () => {
@@ -178,11 +177,20 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       </main>
 
       <p className="mb-2 text-center text-sm text-[var(--ink-dim)]">
-        {unfolded
-          ? play?.finished
-            ? 'See how it compares in your results'
-            : 'Refold to adjust, or lock it in'
-          : helper}
+        {unfolded ? (
+          play && solvedOn(play) ? (
+            <span className="font-bold text-[var(--ink)]">Match! Solved on unfold {used}</span>
+          ) : play?.finished ? (
+            'Out of unfolds. See how close you got'
+          ) : (
+            <>
+              <span className="font-bold text-[var(--ink)]">{hintFor(play?.unfolds.at(-1) ?? 0)}.</span>{' '}
+              Refold and adjust your cut
+            </>
+          )
+        ) : (
+          helper
+        )}
       </p>
 
       <p className="mb-2 flex items-center justify-center gap-3 text-sm font-semibold tabular-nums">
@@ -194,10 +202,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
           {tool.budget} snips
           <span className="font-normal text-[var(--ink-dim)]">· par {par}</span>
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Eye size={16} weight="fill" aria-hidden /> {left} unfold
-          {left === 1 ? '' : 's'} left
-        </span>
+        <Tiles unfolds={play?.unfolds ?? []} />
       </p>
 
       <nav className="flex justify-center gap-2">
@@ -211,18 +216,14 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             </button>
           ) : (
             <>
-              <button
-                className="btn btn-ghost flex-1"
-                onClick={() => setUnfolded(null)}
-              >
-                Refold
+              <button className="btn btn-ghost" disabled={busy} onClick={lock}>
+                Give up
               </button>
               <button
                 className="btn btn-primary flex-1"
-                disabled={busy}
-                onClick={lock}
+                onClick={() => setUnfolded(null)}
               >
-                Lock it in
+                Refold
               </button>
             </>
           )
@@ -259,11 +260,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             >
               {busy ? 'Unfolding…' : 'Unfold'}
             </button>
-            {used > 0 && (
-              <button className="btn btn-ghost" disabled={busy} onClick={lock}>
-                Lock in
-              </button>
-            )}
           </>
         )}
       </nav>

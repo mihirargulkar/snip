@@ -183,7 +183,12 @@ export const Paper = ({
       if (v < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // frames pause in a hidden tab; the fold must never keep the paper locked
+    const done = setTimeout(() => setIp(1), INTRO_MS + 150);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(done);
+    };
   }, [introRun]);
   const opening = ip < 1;
   const foldP = smooth((ip - 0.12) / 0.5); // 0 flat → 1 folded over

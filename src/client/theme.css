@@ -13,6 +13,7 @@
   --mat: #1d7a5a;
   --accent: #ff6b35;
   --miss: #3d8bff;
+  --close: #f0b429; /* a so-close unfold tile */
   --on-ink: #faf8f3;
 }
 @media (prefers-color-scheme: dark) {

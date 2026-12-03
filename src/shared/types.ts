@@ -32,7 +32,7 @@ export type StateResponse = {
   day: DayInfo;
   me: Me | null;
   players: number;
-  /** Finishers per score bucket (10) and per solve-time bucket (TIME_BUCKETS + 1). */
+  /** Finishers per attempts bucket (solved on unfold 1–6, or not: ATTEMPT_BUCKETS) and per solve-time bucket (TIME_BUCKETS + 1). */
   hist: number[];
   times: number[];
   subredditName: string;

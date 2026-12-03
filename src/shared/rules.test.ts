@@ -5,13 +5,16 @@ import type { Flake } from './geometry.ts';
 import type { GalleryEntry } from './types.ts';
 import {
   applyUnfold,
-  bucketIndex,
+  attemptBucket,
+  attemptsLabel,
   curatedIndexFor,
   isDayOpen,
   lockIn,
   nextStreak,
   percentBeaten,
   pickPromoted,
+  solvedOn,
+  tileFor,
   rankFor,
   formatTime,
   percentFaster,
@@ -23,16 +26,27 @@ import {
 
 const f: Flake = { k: 6, cuts: [[[0, 0], [0.5, 0], [0.5, 0.2]]] };
 
-test('applyUnfold caps at 3 and finishes on the 3rd', () => {
+test('a match ends the play, and the score is the unfold it took', () => {
   let p = applyUnfold(null, f, 40);
-  p = applyUnfold(p, f, 90);
-  assert.equal(p.finished, false);
-  p = applyUnfold(p, f, 70);
+  p = applyUnfold(p, f, 99);
+  assert.equal(p.finished, false, '99 is close, not a match');
+  p = applyUnfold(p, f, 100);
   assert.equal(p.finished, true);
-  assert.deepEqual(p.unfolds, [40, 90, 70]);
+  assert.equal(solvedOn(p), 3);
+  assert.equal(attemptsLabel(p), '3/6');
+  assert.equal(attemptBucket(p), 2);
+  assert.deepEqual(applyUnfold(p, f, 100), p, 'nothing counts after the end');
+});
+
+test('six misses end the play unsolved', () => {
+  let p = applyUnfold(null, f, 10);
+  for (let i = 0; i < 5; i++) p = applyUnfold(p, f, 90);
+  assert.equal(p.finished, true);
+  assert.equal(p.unfolds.length, 6);
+  assert.equal(solvedOn(p), null);
+  assert.equal(attemptsLabel(p), 'X/6');
+  assert.equal(attemptBucket(p), 6);
   assert.equal(p.best, 90);
-  assert.equal(p.flakes.length, 3);
-  assert.deepEqual(applyUnfold(p, f, 100), p);
 });
 
 test('lockIn on 0 unfolds stays unfinished', () => {
@@ -57,15 +71,16 @@ test('rankFor thresholds', () => {
   assert.equal(rankFor(14), 'Paper Master');
 });
 
-test('bucketIndex', () => {
-  assert.equal(bucketIndex(100), 9);
-  assert.equal(bucketIndex(0), 0);
-  assert.equal(bucketIndex(55), 5);
+test('percentBeaten counts players who needed more unfolds or never matched', () => {
+  // solved on 1: 1, on 3: 2, unsolved: 1
+  assert.equal(percentBeaten([1, 0, 2, 0, 0, 0, 1], 0), 75);
+  assert.equal(percentBeaten([1, 0, 2, 0, 0, 0, 1], 2), 25);
+  assert.equal(percentBeaten([1, 0, 2, 0, 0, 0, 1], 6), 0);
+  assert.equal(percentBeaten(Array(7).fill(0), 0), 0);
 });
 
-test('percentBeaten', () => {
-  assert.equal(percentBeaten([0, 0, 0, 0, 0, 2, 0, 0, 0, 2], 95), 50);
-  assert.equal(percentBeaten(Array(10).fill(0), 95), 0);
+test('tileFor grades each unfold', () => {
+  assert.deepEqual([100, 95, 90, 75, 70, 40].map(tileFor), ['match', 'close', 'close', 'near', 'near', 'far']);
 });
 
 const entry = (id: string, votes: number, status: GalleryEntry['status'], createdAt: number): GalleryEntry => ({
@@ -129,12 +144,11 @@ test('formatTime writes m:ss', () => {
   assert.equal(formatTime(600), '10:00');
 });
 
-test('verdictFor names the score', () => {
-  assert.equal(verdictFor(100), 'Perfect snip');
-  assert.equal(verdictFor(93), 'Clean cut');
-  assert.equal(verdictFor(80), 'So close');
-  assert.equal(verdictFor(55), 'Getting there');
-  assert.equal(verdictFor(20), 'Back to the fold');
+test('verdictFor names the attempts', () => {
+  assert.equal(verdictFor(1), 'First fold!');
+  assert.equal(verdictFor(3), 'Clean cut');
+  assert.equal(verdictFor(6), 'Phew');
+  assert.equal(verdictFor(null), 'Back to the fold');
 });
 
 test('most daily puzzles are simple: half fold, one outline, few corners', () => {
@@ -150,8 +164,8 @@ test('a solve faster than a human could manage records no time', () => {
 });
 
 test('parLabel reads like golf', () => {
-  assert.equal(parLabel(6, 7, 100), '−1 ⛳');
-  assert.equal(parLabel(7, 7, 92), 'par ⛳');
-  assert.equal(parLabel(9, 7, 100), '+2');
-  assert.equal(parLabel(3, 7, 40), '−4', 'few snips but a rough shape earns no flag');
+  assert.equal(parLabel(6, 7, true), '−1 ⛳');
+  assert.equal(parLabel(7, 7, true), 'par ⛳');
+  assert.equal(parLabel(9, 7, true), '+2');
+  assert.equal(parLabel(3, 7, false), '−4', 'few snips but no match earns no flag');
 });
