@@ -16,7 +16,7 @@ Fold the paper, snip a shape, unfold to match today's cut-out. A daily paper-cut
 2. `1-tutorial-light.png`: the first-time walkthrough
 3. `2-cut-light.png`: the scissors mid-cut on folded graph paper, guides showing where the next snip lands
 4. `3-keep-light.png`: the cut reaches the edge: tap the piece to keep, the other dims
-5. `4-unfold-light.png`: a miss: "So close", the first tile, Refold or Give up
+5. `4-unfold-light.png`: a miss: the comparison on your paper, "So close", the first tile, Refold or Give up
 6. `5-results-light.png`: the result card: unfolds it took, tiles, snips vs par, the comparison with the target's outline, time, streak
 7. `6-gallery-light.png`: the community gallery
 
@@ -34,9 +34,9 @@ Everyone has folded a piece of paper, made a few snips, and unfolded it to see w
 
 Every day Snip posts a new cut-out: a tree, a heart, a house, a crown, a castle on weekends. You get the paper **folded in half**, so the puzzle is working out what to cut on the folded half to get that shape when it opens.
 
-- **Cut with scissors.** Tap an edge or the fold to start, then tap grid points on the folded graph paper: each is one straight snip, Zip-style. Back up by tapping your previous point. When the scissors reach an edge the paper splits; tap the piece to keep and the other falls away. Cutting into a fold makes a hole when it unfolds.
+- **Cut with scissors.** Tap an edge, the fold, or the edge an earlier cut left to start, then tap grid points on the folded graph paper: each is one straight snip, Zip-style. Back up by tapping your previous point. When the scissors reach an edge the paper splits; tap the piece to keep and the other falls away. Cutting into a fold makes a hole when it unfolds.
 - **Snips are the challenge.** Every puzzle has a **par**, one more than the fewest snips its cut-out takes, so a perfectly efficient cut goes under par. You get the fewest + 3, and a clean cut (90%+) at or under par earns ⛳ (the server recounts snips from your shape).
-- **Unfold until it matches.** The paper opens with a quick animation, next to the target. A match solves it; a miss gives a nudge ("So close", "Getting there", "Not yet"), never a number, and you refold and adjust. **Like Wordle, your score is how many tries it takes: 1/6 to 6/6, or X/6.** A row of tiles fills in, one per unfold, colored by how close it came.
+- **Unfold until it matches.** The paper opens with a quick animation, next to the target. A match solves it: the target's outline traces around your shape and a Match stamp lands. A miss shows the comparison right on your paper (the target's outline, orange where you cut too much, blue where you should have cut) and a nudge ("So close", "Getting there", "Not yet"), never a number; you refold and adjust. **Like Wordle, your score is how many tries it takes: 1/6 to 6/6, or X/6.** A row of tiles fills in, one per unfold, colored by how close it came.
 - **The result card** shows the big 3/6 with a verdict ("First fold!", "Sharp eye"…), your tiles, how many players needed more unfolds, snips against par, your cut-out with the target's outline dashed on top (orange where you cut too much, blue hatching where you should have cut), your solve time and your streak.
 - **Share** posts a spoiler-free result comment for you, for example `✂️ Snip #12 · 3/6 ⬜🟨🟩 · ✂ 7 snips · −1 ⛳`.
 - **Make your own.** After playing, cut your own design on the same half fold and share it to that day's gallery. Players upvote, moderators approve, and **the top-voted approved cut-out becomes tomorrow's puzzle**, credited to its maker, who gets a "Snip of the Day ✂" flair. Every community puzzle is solvable, because the maker's own cuts are the answer.

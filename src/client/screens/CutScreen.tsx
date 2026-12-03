@@ -173,7 +173,6 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
               />
               {justMatched && <MatchOutline target={day.target} />}
             </div>
-            {justMatched && <MatchStamp key={`m${used}`} />}
             {/* a miss: once the paper has opened, the comparison with the target fades in over it */}
             {!justMatched && play && (
               <div key={`c${used}`} className="compare-in absolute inset-0">
@@ -193,6 +192,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             intro={!tutorial && !play?.finished}
           />
         )}
+        {/* the stamp lands on the mat above the shape, not on it */}
+        {unfolded && justMatched && <MatchStamp key={`m${used}`} />}
         {unfolded && !justMatched && play && (
           <CompareLegend key={`l${used}`} className="compare-in absolute bottom-3 right-4" />
         )}

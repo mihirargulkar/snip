@@ -1,51 +1,88 @@
 import { useId, useMemo } from 'react';
 import { Check } from '@phosphor-icons/react';
-import { copiesOf, wedgePolygon, type Copy, type Flake } from '../../shared/geometry';
+import { copiesOf, wedgePolygon, type Copy, type Flake, type Pt } from '../../shared/geometry';
 import { bestShift, shiftToUnits } from '../../shared/score';
 import { CutCopies, GraphPaper, PaperMask } from './FlakeView';
 
 const attrOf = (c: Copy) => `translate(${c.tx} 0) rotate(${c.rot}) scale(${c.sx} ${c.sy})`;
 
-/** The folded paper shrunk 3% about its center: clips away cut edges (and their whole stroke) that run along the paper's own edge. */
-const insideClip = (f: Flake) => {
-  const w = wedgePolygon(f.k);
-  const cx = w.reduce((t, p) => t + p[0], 0) / w.length,
-    cy = w.reduce((t, p) => t + p[1], 0) / w.length;
-  return w.map(([x, y]) => `${cx + (x - cx) * 0.97},${cy + (y - cy) * 0.97}`).join(' ');
-};
+/** On an edge of the folded paper (an outer edge or the fold). */
+function onPaperEdge(p: Pt, w: Pt[]): boolean {
+  for (let i = 0; i < w.length; i++) {
+    const a = w[i]!,
+      b = w[(i + 1) % w.length]!;
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      len2 = dx * dx + dy * dy;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2));
+    if (Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) < 1e-6) return true;
+  }
+  return false;
+}
 
 /**
- * The target's outline: its cut edges through the paper, copied around the fold. Dashed on the result
- * card; `draw` traces it on in orange instead (the match moment).
+ * A cut's outline as the lines you'd actually snip: its edges that run through the paper, joined into
+ * continuous runs (the stretches along the paper's own edge left out, so nothing has to be clipped).
  */
-const TargetOutline = ({ flake, uid, draw = false }: { flake: Flake; uid: string; draw?: boolean }) => (
-  <>
-    <clipPath id={`to${uid}`} clipPathUnits="userSpaceOnUse">
-      <polygon points={insideClip(flake)} />
-    </clipPath>
-    {copiesOf(flake.k).map((cp, i) => (
-      <g key={i} transform={attrOf(cp)} clipPath={`url(#to${uid})`}>
-        {flake.cuts.map((c, j) => (
-          <polygon
-            key={j}
-            points={c.map((p) => p.join(',')).join(' ')}
-            fill="none"
-            strokeLinejoin="round"
-            {...(draw
-              ? { className: 'outline-draw', pathLength: 1, stroke: 'var(--accent)', strokeWidth: 0.024 }
-              : {
-                  stroke: '#121213',
-                  strokeOpacity: 0.85,
-                  strokeWidth: 1.6,
-                  strokeDasharray: '5 4',
-                  vectorEffect: 'non-scaling-stroke',
-                })}
-          />
-        ))}
-      </g>
-    ))}
-  </>
-);
+function snipRuns(c: Pt[], w: Pt[]): Pt[][] {
+  const n = c.length;
+  const cut = (i: number) => {
+    const a = c[i]!,
+      b = c[(i + 1) % n]!;
+    return !onPaperEdge([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w);
+  };
+  const start = Array.from({ length: n }, (_, i) => i).find((i) => !cut(i));
+  if (start === undefined) return [[...c, c[0]!]]; // a hole: the whole outline is cut
+  const runs: Pt[][] = [];
+  let run: Pt[] = [];
+  for (let k = 1; k <= n; k++) {
+    const i = (start + k) % n;
+    if (cut(i)) {
+      if (!run.length) run.push(c[i]!);
+      run.push(c[(i + 1) % n]!);
+    } else if (run.length) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length) runs.push(run);
+  return runs;
+}
+
+/**
+ * The target's outline: the lines its cut-out was snipped along, copied around the fold. Dashed on the
+ * comparison; `draw` traces it on in orange instead (the match moment).
+ */
+const TargetOutline = ({ flake, draw = false }: { flake: Flake; draw?: boolean }) => {
+  const w = wedgePolygon(flake.k);
+  const runs = flake.cuts.flatMap((c) => snipRuns(c, w));
+  return (
+    <>
+      {copiesOf(flake.k).map((cp, i) => (
+        <g key={i} transform={attrOf(cp)}>
+          {runs.map((r, j) => (
+            <polyline
+              key={j}
+              points={r.map((p) => p.join(',')).join(' ')}
+              fill="none"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              {...(draw
+                ? { className: 'outline-draw', pathLength: 1, stroke: 'var(--accent)', strokeWidth: 0.024 }
+                : {
+                    stroke: '#121213',
+                    strokeOpacity: 0.85,
+                    strokeWidth: 1.6,
+                    strokeDasharray: '5 4',
+                    vectorEffect: 'non-scaling-stroke',
+                  })}
+            />
+          ))}
+        </g>
+      ))}
+    </>
+  );
+};
 
 /**
  * Your unfolded cut-out with the differences from the target drawn as crisp vector shapes:
@@ -80,7 +117,7 @@ export const Compare = ({ target, player, className }: { target: Flake; player: 
           </g>
         </g>
         {/* where the target's edges are */}
-        <TargetOutline flake={target} uid={id} />
+        <TargetOutline flake={target} />
       </g>
     </svg>
   );
@@ -90,20 +127,17 @@ export const Compare = ({ target, player, className }: { target: Flake; player: 
  * The moment an unfold matches, once the paper has opened: the target's outline traces itself around
  * your shape (they line up). Sits over the unfolded FlakeView, inside whatever lifts it.
  */
-export const MatchOutline = ({ target }: { target: Flake }) => {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  return (
-    <svg viewBox="-1 -1 2 2" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-      <g transform="scale(1,-1)">
-        <TargetOutline flake={target} uid={`mm${id}`} draw />
-      </g>
-    </svg>
-  );
-};
+export const MatchOutline = ({ target }: { target: Flake }) => (
+  <svg viewBox="-1 -1 2 2" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+    <g transform="scale(1,-1)">
+      <TargetOutline flake={target} draw />
+    </g>
+  </svg>
+);
 
 /** …then the Match stamp lands on the mat. */
 export const MatchStamp = () => (
-  <p className="match-stamp absolute left-1/2 top-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--paper)] px-4 py-1.5 text-base font-extrabold text-[#121213] shadow-[0_6px_18px_rgb(0_0_0/0.25)]">
+  <p className="match-stamp absolute left-1/2 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[var(--paper)] px-4 py-1.5 text-base font-extrabold text-[#121213] shadow-[0_6px_18px_rgb(0_0_0/0.25)]">
     <Check size={18} weight="bold" className="text-[var(--mat)]" aria-hidden /> Match!
   </p>
 );
