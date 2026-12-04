@@ -142,10 +142,14 @@ export function verdictFor(solved: number | null): string {
   return ['First fold!', 'Sharp eye', 'Clean cut', 'Nicely snipped', 'Got there', 'Phew'][solved - 1] ?? 'Phew';
 }
 
-/** Snips against par, golf-style: "−1 ⛳", "par ⛳", "+2". The flag needs the puzzle solved, not just few snips. */
+/**
+ * Snips against par, golf-style: "−1 ⛳", "par ⛳", "+2". Only a solve is measured against par; an
+ * unsolved play just names it ("par 8"), since few snips without a match isn't under par.
+ */
 export function parLabel(snips: number, par: number, solved: boolean): string {
+  if (!solved) return `par ${par}`;
   const d = snips - par;
-  const flag = d <= 0 && solved ? ' ⛳' : '';
+  const flag = d <= 0 ? ' ⛳' : '';
   if (d < 0) return `−${-d}${flag}`;
   if (d === 0) return `par${flag}`;
   return `+${d}`;

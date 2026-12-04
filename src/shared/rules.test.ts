@@ -167,5 +167,5 @@ test('parLabel reads like golf', () => {
   assert.equal(parLabel(6, 7, true), '−1 ⛳');
   assert.equal(parLabel(7, 7, true), 'par ⛳');
   assert.equal(parLabel(9, 7, true), '+2');
-  assert.equal(parLabel(3, 7, false), '−4', 'few snips but no match earns no flag');
+  assert.equal(parLabel(3, 7, false), 'par 7', 'few snips without a match is not under par');
 });

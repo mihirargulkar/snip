@@ -102,10 +102,12 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
         </div>
         <p className="mt-2 text-sm">
           <span className="font-bold">{verdictFor(solved)}</span>
-          <span className="text-[var(--ink-dim)]">
-            {' '}
-            · better than {percentBeaten(hist, attemptBucket(play))}% of players
-          </span>
+          {solved !== null && (
+            <span className="text-[var(--ink-dim)]">
+              {' '}
+              · better than {percentBeaten(hist, attemptBucket(play))}% of players
+            </span>
+          )}
         </p>
         {best && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-2)] px-3 py-1 text-sm font-semibold tabular-nums">
