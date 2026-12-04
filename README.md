@@ -32,7 +32,7 @@ Every Snip is a half fold: what you cut on the right half is mirrored onto the l
 
 - From the result card, **Make your own cut-out**: cut freely on the half fold, and share one per day to that day's gallery.
 - Players upvote cut-outs. You can't vote on your own, and each person gets one vote per cut-out.
-- **Moderators approve or remove** cut-outs from inside the gallery, using the Approve/Remove buttons and a Pending tab.
+- **Moderators approve or remove** cut-outs from inside the gallery, using the Approve/Remove buttons and a Pending tab. Players see only approved cut-outs (and their own while it waits), and can vote only on approved ones.
 - Each day's post goes up at 08:00 UTC (midnight Pacific in winter, 1 a.m. in summer), and the **highest-voted approved cut-out** becomes the next day's puzzle. Every community puzzle is solvable by construction, because its maker's own cuts are the answer. The new post gets a stickied credit comment, and the maker gets the "Snip of the Day ✂" flair.
 - If nothing was approved, Snip uses a hand-made puzzle for that weekday, so posting never waits on a moderator.
 

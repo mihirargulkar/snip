@@ -89,7 +89,11 @@ const ModTools = ({
   ) : null;
 
 const StatusChip = ({ e, me }: TileProps) =>
-  me?.isMod && e.status !== 'pending' ? (
+  !me?.isMod && e.status === 'pending' && e.userName === me?.username ? (
+    <span className="absolute left-2 top-2 rounded-full bg-[var(--bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--ink-dim)]">
+      Waiting for a mod
+    </span>
+  ) : me?.isMod && e.status !== 'pending' ? (
     <span
       className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
         e.status === 'approved'

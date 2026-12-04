@@ -41,7 +41,7 @@ export const FreeCutScreen = ({
     setBusy(true);
     try {
       const { entry } = await postGallerySubmit({ k, cuts });
-      showToast('Shared to the gallery');
+      showToast('Shared! It joins the gallery once a mod approves it');
       onSubmitted(entry.id);
       onGallery();
     } catch (e) {

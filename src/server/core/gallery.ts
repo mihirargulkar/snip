@@ -43,7 +43,8 @@ export async function allEntries(n: number, viewerId: string | null = null): Pro
 
 export async function listGallery(n: number, viewerId: string | null, sort: GallerySort, isMod: boolean): Promise<GalleryEntry[]> {
   let entries = await allEntries(n, viewerId);
-  if (!isMod) entries = entries.filter((e) => e.status !== 'removed');
+  // players see approved cut-outs only (plus their own, while it waits for a mod)
+  if (!isMod) entries = entries.filter((e) => e.status === 'approved' || e.userId === viewerId);
   if (sort === 'pending') entries = entries.filter((e) => e.status === 'pending');
   if (sort === 'new') entries.sort((a, b) => b.createdAt - a.createdAt);
   return entries.slice(0, MAX_LISTED).map(({ userId: _hidden, ...e }) => e);
@@ -69,7 +70,7 @@ export async function vote(n: number, id: string, userId: string): Promise<numbe
   const votes = await redis.zScore(key.gallery(n), id);
   if (votes === undefined) return 'That cut-out is not in this gallery.';
   const e = await readEntry(id, votes, userId);
-  if (!e || e.status === 'removed') return 'That cut-out is not in this gallery.';
+  if (!e || e.status !== 'approved') return 'That cut-out is not in this gallery.';
   if (e.userId === userId) return 'You can’t vote for your own cut-out.';
   // hSetNX is the atomic check-and-set: a double tap can only count once
   if ((await redis.hSetNX(key.voters(id), userId, '1')) !== 1) return 'You already voted for this one.';
