@@ -46,9 +46,9 @@ await shot('3-keep', 500);
 // 4 unfold: not a match yet, a nudge and the first tile
 await page.evaluate(async () => { await tap([0.06, 0]); await click('Unfold'); });
 await shot('4-unfold', 1600);
-// 5 results: refold, recut the exact tree, unfold: a match on the second try
+// 5 results: try again, recut the exact tree, unfold: a match on the second try (results open on their own)
 await page.waitForTimeout(19000); // a realistic solve time (anything under 5s records none)
-await page.evaluate(async (pts) => { await click('Refold'); await click('Undo'); for (const p of pts) await tap(p); await tap([0.06, 0]); await click('Unfold'); await w(1800); await click('See results'); }, EXACT);
+await page.evaluate(async (pts) => { await click('Try again'); await click('Undo'); await click('Cancel this cut'); for (const p of pts) await tap(p); await tap([0.06, 0]); await click('Unfold'); await w(4200); }, EXACT);
 await shot('5-results', 1800);
 // 6 gallery
 await page.evaluate(async () => { await click('Gallery'); });

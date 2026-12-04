@@ -232,7 +232,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
           ) : (
             <>
               <span className="font-bold text-[var(--ink)]">{hintFor(play?.unfolds.at(-1) ?? 0)}.</span>{' '}
-              Refold and adjust your cut
+              Adjust your cut and try again
             </>
           )
         ) : (
@@ -267,7 +267,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
                 className="btn btn-primary flex-1"
                 onClick={() => setUnfolded(null)}
               >
-                Refold
+                Try again
               </button>
             </>
           )

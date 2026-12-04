@@ -85,9 +85,9 @@ const TargetOutline = ({ flake, draw = false }: { flake: Flake; draw?: boolean }
 };
 
 /**
- * Your unfolded cut-out with the differences from the target drawn as crisp vector shapes:
- * solid orange = you cut paper that should stay; blue hatch = paper you should have cut; and the
- * target's own outline dashed on top, so you can see which edge was off.
+ * Your unfolded cut-out with the differences from the target drawn as crisp vector shapes: red hatch
+ * = paper still there that should be cut away ("Cut this"); ghost paper = paper you cut that should
+ * have stayed ("Keep this"); and the target's own outline dashed on top.
  */
 export const Compare = ({ target, player, className }: { target: Flake; player: Flake; className?: string }) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -100,20 +100,20 @@ export const Compare = ({ target, player, className }: { target: Flake; player: 
         <PaperMask flake={target} id={`tg${id}`} />
         <GraphPaper id={`gp${id}`} />
         <pattern id={`h${id}`} patternUnits="userSpaceOnUse" width="0.045" height="0.045" patternTransform="rotate(45)">
-          <rect width="0.045" height="0.045" fill="var(--miss)" fillOpacity="0.22" />
-          <line x1="0" y1="0" x2="0" y2="0.045" stroke="var(--miss)" strokeWidth="0.016" />
+          <rect width="0.045" height="0.045" fill="var(--cut)" fillOpacity="0.2" />
+          <line x1="0" y1="0" x2="0" y2="0.045" stroke="var(--cut)" strokeWidth="0.016" />
         </pattern>
       </defs>
       <g transform="scale(1,-1)">
         <rect x="-2" y="-2" width="4" height="4" fill={`url(#gp${id})`} mask={`url(#py${id})`} className="paper-shadow" />
-        {/* should be cut: the target's holes, where your paper is still there */}
+        {/* cut this: the target's holes, where your paper is still there (red, like a cut line) */}
         <g mask={`url(#py${id})`}>
           <CutCopies flake={target} uid={`m${id}`} fill={`url(#h${id})`} />
         </g>
-        {/* cut, should stay: your holes, where the target keeps paper */}
-        <g mask={`url(#tg${id})`}>
+        {/* keep this: your holes, where the target keeps paper, shown as the missing paper (a ghost of it) */}
+        <g mask={`url(#tg${id})`} opacity="0.5">
           <g transform={`translate(${shift[0]} ${shift[1]})`}>
-            <CutCopies flake={player} uid={`x${id}`} fill="var(--accent)" />
+            <CutCopies flake={player} uid={`x${id}`} fill={`url(#gp${id})`} />
           </g>
         </g>
         {/* where the target's edges are */}
@@ -147,17 +147,18 @@ export const MatchStamp = () => (
 );
 
 /** The key for Compare's marks. */
+/** The key for Compare's marks: two plain instructions and the target's outline. */
 export const CompareLegend = ({ className = '' }: { className?: string }) => (
-  <p className={`flex gap-3 text-[11px] text-[var(--ink-dim)] ${className}`}>
-    <span className="inline-flex items-center gap-1">
-      <span className="inline-block w-3 border-t-[1.5px] border-dashed border-[#121213]" /> target
+  <p className={`flex gap-3 text-xs font-semibold text-white/90 ${className}`}>
+    <span className="inline-flex items-center gap-1.5">
+      <span className="inline-block h-3 w-3 rounded-[3px] border border-[var(--cut)] bg-[repeating-linear-gradient(45deg,var(--cut)_0_1.5px,transparent_1.5px_4px)]" />{' '}
+      Cut this
     </span>
-    <span className="inline-flex items-center gap-1">
-      <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-[var(--accent)]" /> cut too much
+    <span className="inline-flex items-center gap-1.5">
+      <span className="inline-block h-3 w-3 rounded-[3px] bg-[var(--paper)] opacity-50" /> Keep this
     </span>
-    <span className="inline-flex items-center gap-1">
-      <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[var(--miss)] bg-[repeating-linear-gradient(45deg,var(--miss)_0_1.5px,transparent_1.5px_4px)]" />{' '}
-      should be cut
+    <span className="inline-flex items-center gap-1.5 font-normal text-white/70">
+      <span className="inline-block w-3 border-t-[1.5px] border-dashed border-white/80" /> Target
     </span>
   </p>
 );

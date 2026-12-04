@@ -50,7 +50,7 @@ const TUTORIAL: Card[] = [
   },
   {
     title: 'Unfold and match',
-    text: 'Unfold to see the whole shape, mirrored across the fold. Not a match? Refold and adjust. Your score is how many unfolds it takes, out of 6.',
+    text: 'Unfold to see the whole shape, mirrored across the fold. Not a match? Adjust your cut and try again. Your score is how many unfolds it takes, out of 6.',
     art: (
       <FlakeView
         flake={KEPT}

@@ -12,7 +12,8 @@
   --grid-major: rgb(29 122 90 / 0.3);
   --mat: #1d7a5a;
   --accent: #ff6b35;
-  --miss: #3d8bff;
+  --miss: #3d8bff; /* the fold */
+  --cut: #e5484d; /* comparison: paper still there that should be cut away */
   --close: #f0b429; /* a so-close unfold tile */
   --on-ink: #faf8f3;
 }
