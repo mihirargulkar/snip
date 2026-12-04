@@ -12,3 +12,5 @@ each frame's timestamp. Dropped capture frames become invisible, so motion stays
 5. `python3 compose.py <out.mp4>`: phone on the mat, captions per beat, hero intro, outro, crossfades.
 
 Paths inside the scripts point at the original scratch folder and the stageshow playwright-core install; adjust them to re-run.
+
+The published cut is dark mode: `SCHEME=dark node record.mjs <workdir>`, then `HERO=../0-hero-dark.png python3 compose.py <out.mp4>`.

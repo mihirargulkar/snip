@@ -85,3 +85,15 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* dark variant: the comment reads as Reddit's dark theme */
+.sh-ground[data-dark] .sh-comment {
+  background: #1c1c1e;
+  color: #f2f2f2;
+}
+.sh-ground[data-dark] .sh-meta {
+  color: #9a9a9e;
+}
+.sh-ground[data-dark] .sh-meta b {
+  color: #f2f2f2;
+}

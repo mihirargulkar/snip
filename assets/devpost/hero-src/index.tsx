@@ -1,5 +1,6 @@
 import { Phone, Stage } from '../../kit'
 import draw from './draw.png'
+import drawDark from './draw-dark.png'
 import './hero.css'
 
 // Snip's Devpost gallery image. A brand moment: the cutting-mat green is the
@@ -28,11 +29,14 @@ function Mascot() {
   )
 }
 
+// `&dark` in the capture URL films the dark-mode variant (the demo video's opening card)
+const dark = new URLSearchParams(location.search).has('dark')
+
 export default function SnipHero() {
   return (
     <Stage width={1200} height={800} className="sh-stage">
       {() => (
-        <div className="sh-ground">
+        <div className="sh-ground" data-dark={dark || undefined}>
           <div className="sh-copy">
             <div className="sh-mark">
               <Mascot />
@@ -42,8 +46,8 @@ export default function SnipHero() {
             <p className="sh-sub">A daily paper-cutting puzzle for Reddit</p>
           </div>
 
-          <Phone width={372} frame="pro" wallpaper="#faf8f3" className="sh-phone">
-            <img src={draw} alt="" className="sh-screen" />
+          <Phone width={372} frame="pro" dark={dark} wallpaper={dark ? '#121213' : '#faf8f3'} className="sh-phone">
+            <img src={dark ? drawDark : draw} alt="" className="sh-screen" />
           </Phone>
 
           <div className="sh-comment">

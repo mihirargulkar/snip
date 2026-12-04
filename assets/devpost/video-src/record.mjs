@@ -13,7 +13,7 @@ await pp.goto(`${BASE}/?p=3`);
 await pp.evaluate(() => fetch('/api/reset'));
 const storage = await prep.storageState(); await prep.close();
 
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'light', storageState: storage });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: process.env.SCHEME ?? 'light', storageState: storage });
 await ctx.addInitScript((K) => {
   const rD = Date.now.bind(Date), rP = performance.now.bind(performance), b0 = rD(), p0 = rP();
   const now = () => b0 + (rD() - b0) / K;

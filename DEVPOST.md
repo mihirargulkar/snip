@@ -12,15 +12,15 @@ Fold the paper, snip a shape, unfold to match today's cut-out. A daily paper-cut
 
 ## Thumbnail / gallery images (in this order)
 
-1. `0-hero.png`: hero (3:2)
-2. `1-tutorial-light.png`: the first-time walkthrough
-3. `2-cut-light.png`: the scissors mid-cut on folded graph paper, guides showing where the next snip lands
-4. `3-keep-light.png`: the cut reaches the edge: tap the piece to keep, or use Keep left / Keep right (each with a thumbnail of its piece)
-5. `4-unfold-light.png`: a miss: the comparison on your paper, "So close", the first tile, Try again or Give up
-6. `5-results-light.png`: solved on the second unfold: 2/6, the tiles, "Sharp eye", snips vs par, your cut-out as the trophy inside the target's outline, time, streak
-7. `6-gallery-light.png`: the community gallery as players see it: approved cut-outs, with the front-runner set to be tomorrow's Snip
+1. `0-hero-dark.png`: hero (3:2)
+2. `1-tutorial-dark.png`: the first-time walkthrough
+3. `2-cut-dark.png`: the scissors mid-cut on folded graph paper, guides showing where the next snip lands
+4. `3-keep-dark.png`: the cut reaches the edge: tap the piece to keep, or use Keep left / Keep right (each with a thumbnail of its piece)
+5. `4-unfold-dark.png`: a miss: the comparison on your paper, "So close", the first tile, Try again or Give up
+6. `5-results-dark.png`: solved on the second unfold: 2/6, the tiles, "Sharp eye", snips vs par, your cut-out as the trophy inside the target's outline, time, streak
+7. `6-gallery-dark.png`: the community gallery as players see it: approved cut-outs, with the front-runner set to be tomorrow's Snip
 
-(Dark-mode versions of 1–7 are alongside, if you want one or two in the gallery.)
+All dark mode, to match the demo video. Light-mode versions (`0-hero.png`, `*-light.png`) are alongside.
 
 ---
 
@@ -98,7 +98,7 @@ devvit, reddit, react, typescript, tailwindcss, vite, hono, redis, svg, node.js
 
 ## Video (under 1 minute)
 
-`assets/devpost/snip-demo.mp4` (37 s, 1080p, 60 fps): real gameplay. Upload it to YouTube (unlisted is fine) and paste the link into Devpost's video field.
+`assets/devpost/snip-demo.mp4` (37 s, 1080p, 60 fps): real gameplay, in dark mode. Upload it to YouTube (unlisted is fine) and paste the link into Devpost's video field.
 
 Shot list it follows:
 

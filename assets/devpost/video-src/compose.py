@@ -1,6 +1,8 @@
 import json, subprocess, sys
 V='/private/tmp/claude-501/-Users-mihirargulkar-Documents-PROJECTS-snip-daily/a253c68a-790e-4fee-872f-27f03f6bd417/scratchpad/video'
-HERO='/Users/mihirargulkar/Documents/PROJECTS/snip-daily/snip/assets/devpost/0-hero.png'
+import os
+# HERO=…/0-hero-dark.png for the dark-mode cut (record.mjs with SCHEME=dark)
+HERO=os.environ.get('HERO','/Users/mihirargulkar/Documents/PROJECTS/snip-daily/snip/assets/devpost/0-hero.png')
 OUT=sys.argv[1]
 run=lambda c: subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y',*c],check=True)
 b=json.load(open(V+'/beats-rel.json'))
