@@ -239,8 +239,12 @@ export const Paper = ({
   };
 
   // pressing on a point of the cut picks it up to drag
+  // only the press that started on the paper (main button, first finger) makes its release a snip
+  const press = useRef<number | null>(null);
   const down = (e: PointerEvent<SVGSVGElement>) => {
     setDrag(null); // a new press never carries a pick-up over from a touch that was cancelled
+    press.current = e.button === 0 && e.isPrimary ? e.pointerId : null;
+    if (press.current === null) return;
     if (disabled || opening || !onMove || gliding) return;
     const p = toMath(e);
     const i = p ? pointAt(p) : null;
@@ -254,6 +258,8 @@ export const Paper = ({
   const up = (e: PointerEvent<SVGSVGElement>) => {
     const i = drag;
     setDrag(null);
+    if (press.current !== e.pointerId) return;
+    press.current = null;
     if (disabled || opening) return;
     const p = toMath(e);
     if (!p) return;

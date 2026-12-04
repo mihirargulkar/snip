@@ -1,6 +1,7 @@
 import { reddit, settings } from '@devvit/web/server';
 import { foldName, type Flake } from '../../shared/geometry';
 import { CURATED } from '../../shared/curated';
+import { playable } from '../../shared/scissors';
 import { curatedIndexFor, pickPromoted } from '../../shared/rules';
 import { allEntries } from './gallery';
 import { getCurrentDay, saveDay } from './store';
@@ -18,7 +19,7 @@ type Pick = { target: Flake; makerName: string | null };
 async function pickTarget(n: number): Promise<Pick> {
   if ((await settings.get<boolean>('promoteCommunity')) !== false && n > 1) {
     const winner = pickPromoted(await allEntries(n - 1));
-    if (winner?.flake.k === 1) return { target: winner.flake, makerName: winner.userName };
+    if (winner?.flake.k === 1 && playable(winner.flake)) return { target: winner.flake, makerName: winner.userName };
   }
   return { target: CURATED[curatedIndexFor(weekdayPt(new Date()), n) + 1]!, makerName: null };
 }

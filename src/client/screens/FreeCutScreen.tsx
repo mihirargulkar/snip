@@ -5,7 +5,7 @@ import {
   Scissors,
 } from '@phosphor-icons/react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
-import { MAX_CUTS, type Flake, type Pt } from '../../shared/geometry';
+import { MAX_CUTS, type Flake } from '../../shared/geometry';
 import type { StateResponse } from '../../shared/types';
 import { postGallerySubmit } from '../api';
 import { FlakeView } from '../components/FlakeView';
@@ -23,8 +23,6 @@ type Props = {
 const FREE_SNIPS = 24;
 /** Every Snip is a half fold, so community puzzles are too. */
 const k = 1;
-const round = (cuts: Pt[][]): Pt[][] =>
-  cuts.map((c) => c.map(([x, y]): Pt => [+x.toFixed(3), +y.toFixed(3)]));
 
 export const FreeCutScreen = ({
   state,
@@ -42,7 +40,7 @@ export const FreeCutScreen = ({
     if (!me) return showLoginPrompt();
     setBusy(true);
     try {
-      const { entry } = await postGallerySubmit({ k, cuts: round(cuts) });
+      const { entry } = await postGallerySubmit({ k, cuts });
       showToast('Shared to the gallery');
       onSubmitted(entry.id);
       onGallery();
@@ -55,7 +53,7 @@ export const FreeCutScreen = ({
 
   const copyJson = async () => {
     await navigator.clipboard.writeText(
-      JSON.stringify({ k, cuts: round(cuts) })
+      JSON.stringify({ k, cuts })
     );
     showToast('Cut-out JSON copied');
   };

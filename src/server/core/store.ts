@@ -60,6 +60,13 @@ export async function getPlay(n: number, userId: string): Promise<Play | null> {
   return raw ? JSON.parse(raw) : null;
 }
 
+/** Saves a first play only if the player has none yet. True if it was saved. */
+export async function createPlay(n: number, userId: string, play: Play): Promise<boolean> {
+  const raw = JSON.stringify(play);
+  await redis.set(key.play(n, userId), raw, { nx: true });
+  return (await redis.get(key.play(n, userId))) === raw; // read back: set's reply to NX isn't documented
+}
+
 export async function savePlay(n: number, userId: string, play: Play): Promise<void> {
   await redis.set(key.play(n, userId), JSON.stringify(play));
 }

@@ -48,6 +48,21 @@ function nearestOnBoundary(p: Pt, w: Pt[]): OnEdge {
 
 const onBoundary = (p: Pt, w: Pt[]) => nearestOnBoundary(p, w).d < 1e-6;
 
+/** Whether a snip a–b runs along the paper's edge or an earlier cut's (its middle sits on one). */
+const alongEdge = (a: Pt, b: Pt, w: Pt[], cuts: Pt[][]) => {
+  const m = lerp(a, b, 0.5);
+  return onBoundary(m, w) || !!cutEdgeAt(m, cuts);
+};
+
+/** Whether the scissors could make `f`: every corner on the grid, and every cut reaching the sheet's edge. */
+export function playable(f: Flake): boolean {
+  const w = wedgePolygon(f.k);
+  return (
+    JSON.stringify(onGridTarget(f)) === JSON.stringify(f) &&
+    f.cuts.every((c) => c.some((p) => onBoundary(p, w)))
+  );
+}
+
 /**
  * Whether segments a–b and c–d meet anywhere, other than at a shared end point when `adjacent` (two
  * snips of the path that meet at a corner). Overlapping along a line counts as meeting.
@@ -246,8 +261,9 @@ export function snip(
   if (!onPaper(probe, w, cuts)) return { path, done: false };
   const exit = firstExit(tip, q, [w, ...cuts]);
   const end = exit !== null && exit < 1 - 1e-7 ? lerp(tip, q, exit) : q;
-  // the scissors can't cross (or run back along) the cut they're making
-  if (selfCrossing([...path, end])) return { path, done: false };
+  // the scissors can't cross (or run back along) the cut they're making, or run along an edge (cuts nothing)
+  if (selfCrossing([...path, end]) || alongEdge(tip, end, w, cuts))
+    return { path, done: false };
   if (exit !== null && exit < 1 - 1e-7)
     return { path: [...path, lerp(tip, q, exit)], done: true };
   if (onBoundary(q, w) || !pointInPolygon(q, w) || cutEdgeAt(q, cuts))
@@ -282,6 +298,7 @@ export function movePoint(
     if (same(a, b)) return null;
     for (let s = 1; s < 8; s++)
       if (!onPaper(lerp(a, b, s / 8), w, cuts)) return null;
+    if (alongEdge(a, b, w, cuts)) return null;
     const exit = firstExit(a, b, [w, ...cuts]);
     if (exit !== null && exit < 1 - 1e-7) return null;
     if (j + 1 < last && onEdge(b)) return null; // only the last point may sit on an edge
@@ -320,20 +337,33 @@ export function pathSnips(path: Pt[]): number {
 /**
  * A puzzle's target with its corners on the grid the scissors snap to. Days saved before puzzles were
  * grid-aligned (and old keyhole-style cuts) can have corners half a square off, which no cut can reach.
- * Points on the paper's edge stay put: a snip can leave the paper anywhere along an edge.
+ * Points on the paper's edge stay put: a snip can leave the paper anywhere along an edge. So do points
+ * on another cut's edge (a snip that met an earlier slanted cut), or a community puzzle would change shape.
  */
 export function onGridTarget(f: Flake): Flake {
   const w = wedgePolygon(f.k);
+  const onEdge = (p: Pt, i: number) =>
+    onBoundary(p, w) ||
+    // within rounding: Make-your-own sends corners to 6 decimals
+    f.cuts.some((o, j) => j !== i && nearestOnBoundary(p, o).d < 1e-5);
   return {
     k: f.k,
-    cuts: f.cuts.map((c) =>
-      c.map((p): Pt => (onBoundary(p, w) ? p : [round(p[0]), round(p[1])]))
+    cuts: f.cuts.map((c, i) =>
+      c.map((p): Pt => (onEdge(p, i) ? p : [round(p[0]), round(p[1])]))
     ),
   };
 }
 
 /** Where a piece of a cut sits: the middle of the part of it that's still paper (sampled). */
 export function pieceCenter(k: FoldK, cuts: Pt[][], piece: Pt[]): Pt {
+  const s = paperSamples(k, cuts, piece);
+  return s.n ? [s.x / s.n, s.y / s.n] : s.mid;
+}
+
+/** Whether any paper (sampled) is left inside a piece of a cut. */
+export const hasPaper = (k: FoldK, cuts: Pt[][], piece: Pt[]) => paperSamples(k, cuts, piece).n > 0;
+
+function paperSamples(k: FoldK, cuts: Pt[][], piece: Pt[]): { n: number; x: number; y: number; mid: Pt } {
   const w = wedgePolygon(k);
   const xs = w.map((p) => p[0]),
     ys = w.map((p) => p[1]);
@@ -357,7 +387,7 @@ export function pieceCenter(k: FoldK, cuts: Pt[][], piece: Pt[]): Pt {
       sx += p[0];
       sy += p[1];
     }
-  return n ? [sx / n, sy / n] : [(x0 + x1) / 2, (y0 + y1) / 2];
+  return { n, x: sx, y: sy, mid: [(x0 + x1) / 2, (y0 + y1) / 2] };
 }
 
 /** Undo the last snip (the scissors back up one point). */
@@ -412,7 +442,7 @@ export function pieces(
 }
 
 /** A polygon without repeated corners or corners in the middle of a straight line (one straight cut is one snip). */
-function straighten(c: Pt[]): Pt[] {
+export function straighten(c: Pt[]): Pt[] {
   let pts = c.filter((p, i) => !same(p, c[(i + c.length - 1) % c.length]!));
   for (let changed = true; changed && pts.length > 3;) {
     changed = false;

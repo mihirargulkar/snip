@@ -4,10 +4,12 @@ import {
   countSnips,
   finished,
   GRID,
+  hasPaper,
   movePoint,
   pathSnips,
   pieces,
   snip,
+  straighten,
   unsnip,
 } from '../shared/scissors';
 import { pointInPolygon, type FoldK, type Pt } from '../shared/geometry';
@@ -47,7 +49,7 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
       );
       return;
     }
-    setCuts([...cuts, gone]); // the piece you don't keep falls away
+    setCuts([...cuts, straighten(gone)]); // the piece you don't keep falls away (minus mid-line corners: a cut has at most 60)
     setCutPaths([...cutPaths, path]);
     setPath([]);
     setSplit(null);
@@ -88,7 +90,7 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
   /** A cut that reached an edge: split the paper, unless neither piece can be kept within the budget. */
   const finish = (next: Pt[]): boolean => {
     const pair = pieces(next, k, cuts);
-    if (!pair) {
+    if (!pair || !pair.every((p) => hasPaper(k, cuts, p))) {
       showToast('That cut doesn’t separate any paper. Snip into the paper');
       return false;
     }

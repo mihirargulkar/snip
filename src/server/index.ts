@@ -14,6 +14,11 @@ internal.route('/triggers', triggers);
 internal.route('/scheduler', scheduler);
 
 app.route('/api', api);
+// a thrown error still answers in JSON, so the client shows a message instead of a parse failure
+app.onError((e, c) => {
+  console.error(e);
+  return c.json({ error: 'Something went wrong. Try again.' }, 500);
+});
 app.route('/internal', internal);
 
 serve({

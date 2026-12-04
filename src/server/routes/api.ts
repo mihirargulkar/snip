@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { context, reddit } from '@devvit/web/server';
 import { keepsPaper, removedMask, validateFlake } from '../../shared/geometry';
 import { scoreMatch } from '../../shared/score';
-import { budgetOf, countSnips, parOf } from '../../shared/scissors';
+import { budgetOf, countSnips, parOf, playable } from '../../shared/scissors';
 import { curatedName } from '../../shared/curated';
 import {
   applyUnfold,
@@ -39,6 +39,7 @@ import {
   getUser,
   markSeen,
   claimOnce,
+  createPlay,
   releaseOnce,
   savePlay,
   setSubmittedId,
@@ -47,7 +48,10 @@ import {
 
 export const api = new Hono();
 
-const fail = (c: Context, status: 400 | 401 | 403 | 404, error: string) =>
+/** A cut's corners, all cuts together, beyond which it can't be a real scissors cut. */
+const MAX_CORNERS = 200;
+
+const fail = (c: Context, status: 400 | 401 | 403 | 404 | 409, error: string) =>
   c.json<ErrorResponse>({ error }, status);
 
 /** The day this post is bound to (never "today": old posts stay playable). */
@@ -159,7 +163,10 @@ api.post('/start', async (c) => {
     ...(before ?? { unfolds: [], best: 0, finished: false, flakes: [] }),
     startedAt: Date.now(),
   };
-  await savePlay(pd.n, userId, play);
+  // a first play is created only if none exists yet, so a racing unfold is never written over
+  if (before) await savePlay(pd.n, userId, play);
+  else if (!(await createPlay(pd.n, userId, play)))
+    return c.json({ play: await getPlay(pd.n, userId), now: Date.now() });
   return c.json({ play, now: Date.now() });
 });
 
@@ -178,22 +185,30 @@ api.post('/unfold', async (c) => {
     return fail(c, 400, 'That cut could not be read.');
 
   const before = await getPlay(pd.n, userId);
+  if (applyUnfold(before, flake, 0) === before)
+    return c.json({ play: before, score: null }); // capped or finished: nothing counted
   // the scissors stop at the budget; recount from the shape itself so the client can't claim fewer
-  if (countSnips(flake) > budgetOf(pd.day.target))
+  // (a real cut is a few dozen corners; the cap keeps a crafted one from costing seconds of CPU)
+  if (
+    flake.cuts.flat().length > MAX_CORNERS ||
+    countSnips(flake) > budgetOf(pd.day.target)
+  )
     return fail(
       c,
       400,
       `That cut uses more than ${budgetOf(pd.day.target)} snips.`
     );
   const score = scoreMatch(pd.day.target, flake);
-  // ponytail: playtest tuning aid (shape coords only); drop once grading settles
-  console.log(
-    `unfold day=${pd.n} score=${score} flake=${JSON.stringify(flake).slice(0, 1500)}`
-  );
-  const applied = applyUnfold(before, flake, score);
-  if (applied === before) return c.json({ play: applied, score: null }); // capped or finished: nothing counted
-  const play = stampFinish(before, applied);
-  await savePlay(pd.n, userId, play);
+  // each unfold slot counts once: two tabs (or a retried request) can't both write over the play
+  if (!(await claimOnce(pd.n, userId, `u${before?.unfolds.length ?? 0}`)))
+    return fail(c, 409, 'That unfold was already counted. Reload to catch up.');
+  const play = stampFinish(before, applyUnfold(before, flake, score));
+  try {
+    await savePlay(pd.n, userId, play);
+  } catch (e) {
+    await releaseOnce(pd.n, userId, `u${before?.unfolds.length ?? 0}`);
+    throw e;
+  }
   await markSeen(userId);
   await finishIfDone(pd.n, before, play, userId);
   return c.json({ play, score });
@@ -208,6 +223,12 @@ api.post('/lock', async (c) => {
   if (!before) return fail(c, 400, 'Unfold at least once first.');
   const locked = lockIn(before);
   const play = locked === before ? before : stampFinish(before, locked);
+  // giving up takes the next unfold's slot, so an unfold racing it can't land after the finish
+  if (
+    play !== before &&
+    !(await claimOnce(pd.n, userId, `u${before.unfolds.length}`))
+  )
+    return c.json({ play: (await getPlay(pd.n, userId)) ?? before });
   if (play !== before) {
     await savePlay(pd.n, userId, play);
     await finishIfDone(pd.n, before, play, userId);
@@ -288,15 +309,22 @@ api.post('/gallery/submit', async (c) => {
   if (!flake || flake.cuts.length === 0)
     return fail(c, 400, 'Make at least one cut first.');
   if (flake.k !== 1) return fail(c, 400, 'Snips are cut from a half fold.');
+  if (!playable(flake))
+    return fail(c, 400, 'That shape could not be made with the scissors.');
   if (!removedMask(flake, 64).some((v) => v === 1))
     return fail(c, 400, 'Those cuts miss the paper. Cut into it!');
   if (!keepsPaper(flake))
     return fail(c, 400, 'That cuts away the whole paper. Keep some of it!');
   if (!(await claimOnce(pd.n, userId, 'submit')))
     return fail(c, 400, 'You already shared a cut-out today.');
-  const entry = await addFlake(pd.n, userId, username, flake);
-  await setSubmittedId(pd.n, userId, entry.id);
-  return c.json({ entry });
+  try {
+    const entry = await addFlake(pd.n, userId, username, flake);
+    await setSubmittedId(pd.n, userId, entry.id);
+    return c.json({ entry });
+  } catch (e) {
+    await releaseOnce(pd.n, userId, 'submit'); // let them try again
+    throw e;
+  }
 });
 
 api.post('/gallery/vote', async (c) => {

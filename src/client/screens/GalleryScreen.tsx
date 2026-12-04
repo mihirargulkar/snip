@@ -111,13 +111,11 @@ export const GalleryScreen = ({ state, onBack, onMakeOwn }: Props) => {
     let current = true; // a slow response for a tab you've left must not land on the new one
     getGallery(sort)
       .then((r) => current && setEntries(r.entries))
-      .catch(
-        (e: unknown) =>
-          current &&
-          showToast(
-            e instanceof Error ? e.message : 'Could not load the gallery'
-          )
-      );
+      .catch((e: unknown) => {
+        if (!current) return;
+        setEntries([]); // not "Loading…" forever
+        showToast(e instanceof Error ? e.message : 'Could not load the gallery');
+      });
     return () => {
       current = false;
     };

@@ -74,9 +74,9 @@ await page.evaluate(() => {
     const c = new DOMPoint(x, -y).matrixTransform(svg().getScreenCTM());
     if (getComputedStyle(f).opacity === '0') { at = { x: c.x + 40, y: c.y + 60 }; await show(true); }
     await moveTo(c.x, c.y);
-    svg().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: c.x, clientY: c.y, pointerId: 1 })); // guides show where it lands
+    svg().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: c.x, clientY: c.y, pointerId: 1, isPrimary: true })); // guides show where it lands
     await w(140); await press();
-    for (const t of ['pointerdown', 'pointerup']) svg().dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: c.x, clientY: c.y, pointerId: 1 }));
+    for (const t of ['pointerdown', 'pointerup']) svg().dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: c.x, clientY: c.y, pointerId: 1, isPrimary: true }));
     await w(110);
   };
   window.tapButton = async (label) => {

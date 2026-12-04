@@ -31,8 +31,12 @@ async function readEntry(id: string, votes: number, viewerId: string | null): Pr
 }
 
 /** Every entry of a day's gallery, highest votes first (removed included; callers filter). */
+// ponytail: reads the top-voted slice only; zero-vote ties come newest-first (ids start with the time),
+// so 'new' and 'pending' see the latest few hundred. Add a by-time index if a day ever gets more.
+const MAX_READ = 300;
+
 export async function allEntries(n: number, viewerId: string | null = null): Promise<(GalleryEntry & { userId: string })[]> {
-  const ranked = await redis.zRange(key.gallery(n), 0, -1, { by: 'rank', reverse: true });
+  const ranked = await redis.zRange(key.gallery(n), 0, MAX_READ - 1, { by: 'rank', reverse: true });
   const entries = await Promise.all(ranked.map((r) => readEntry(r.member, r.score, viewerId)));
   return entries.filter((e) => e !== null);
 }

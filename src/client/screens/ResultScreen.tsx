@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Flame, Scissors, Timer } from '@phosphor-icons/react';
 import { showToast } from '@devvit/web/client';
 import { foldName } from '../../shared/geometry';
@@ -49,7 +49,10 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
     return () => cancelAnimationFrame(r);
   }, [solved]);
 
+  const sharing = useRef(false); // a double tap would post twice (the second gets "already shared")
   const share = async () => {
+    if (sharing.current) return;
+    sharing.current = true;
     try {
       const res = await postShare();
       if (res.ok) {
@@ -61,6 +64,8 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       }
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not share');
+    } finally {
+      sharing.current = false;
     }
   };
 

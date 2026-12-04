@@ -103,8 +103,12 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     };
   }, [ended, justMatched]);
 
+  // a ref, not `busy`: a double tap lands before React re-renders the disabled button
+  const inFlight = useRef(false);
   const unfold = async () => {
     if (!me) return showLoginPrompt();
+    if (inFlight.current) return;
+    inFlight.current = true;
     const flake: Flake = { k, cuts: tool.cuts };
     setBusy(true);
     try {
@@ -123,17 +127,21 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
 
   const lock = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     try {
       onFinished((await postLock()).play);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
@@ -156,7 +164,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   );
 
   return (
-    <div className={`mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3 ${leaving ? 'fade-away' : ''}`}>
+    <div className={`cut-layout mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3 ${leaving ? 'fade-away' : ''}`}>
       {tutorial && <Tutorial onDone={() => setTutorial(false)} />}
       <OldPostBanner day={day} />
       <header className="flex items-center justify-between">

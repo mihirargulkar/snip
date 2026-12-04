@@ -13,7 +13,7 @@ const H = `
   window.btn=(l)=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(l)&&b.getBoundingClientRect().width>0);
   window.click=async(l)=>{const b=btn(l); if(!b) throw new Error('no '+l); b.click(); await w(250);};
   window.svgv=()=>[...document.querySelectorAll('svg[role=application]')].find(s=>s.getBoundingClientRect().width>0);
-  window.ev=(t,[x,y])=>{const c=new DOMPoint(x,-y).matrixTransform(svgv().getScreenCTM()); svgv().dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:c.x,clientY:c.y,pointerId:1}));};
+  window.ev=(t,[x,y])=>{const c=new DOMPoint(x,-y).matrixTransform(svgv().getScreenCTM()); svgv().dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:c.x,clientY:c.y,pointerId:1,isPrimary:true}));};
   window.tap=async(p)=>{ev('pointerdown',p);ev('pointerup',p); await w(380);};
 `;
 async function open(p) {

@@ -9,6 +9,11 @@ export const PERFECT_OVERLAP = 0.95;
  * is always possible and one square off isn't a match. Anything short of this tops out at 99 ("so close").
  */
 export const MATCH_OVERLAP = 0.99;
+/**
+ * And at most this many raster px may differ. An exact re-cut differs by 0; the smallest real change,
+ * half a grid square mirrored across the fold, is ~100px, which on a big shape is still under 1%.
+ */
+export const MATCH_WRONG = 30;
 export const ZERO_OVERLAP = 0.25;
 /** One graph-paper square in raster px. Slides are whole squares, since every snip lands on the grid. */
 const STEP = Math.round((GRID * RASTER) / 2);
@@ -154,7 +159,8 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
   // you cut it), unless the resized reading is what made it a match: then it's the offset that lined them up.
   // only the same shape (lined up by a whole-square slide at most) is a match; the resized reading can
   // say "close" for the right shape at another size, but never "match"
-  const plain = overlap >= MATCH_OVERLAP ? 100 : Math.min(99, toScore(overlap));
+  const plain =
+    overlap >= MATCH_OVERLAP && best.wrong <= MATCH_WRONG ? 100 : Math.min(99, toScore(overlap));
   const resized = Math.min(99, scaledScore(figA, figB, paper).score);
   return { dx: best.dx, dy: best.dy, score: Math.max(plain, resized) };
 }

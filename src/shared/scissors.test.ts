@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pointInPolygon, polygonArea, removedMask, type Pt } from './geometry.ts';
-import { GRID, countSnips, finished, movePoint, onGridTarget, pathSnips, pieces, snip } from './scissors.ts';
+import { GRID, countSnips, finished, movePoint, onGridTarget, pathSnips, pieces, playable, snip } from './scissors.ts';
 import { outlineToCut } from './cut.ts';
 import { scoreMatch } from './score.ts';
 import { CURATED } from './curated.ts';
@@ -145,4 +145,32 @@ test('an old off-grid target is lined up with the grid, so the exact cut matches
   const mine = { k: 1 as const, cuts: [pr[0].some(([x]) => x === 1) ? pr[0] : pr[1]] };
   assert.equal(scoreMatch(target, mine), 100);
   assert.deepEqual(onGridTarget(CURATED[3]!), CURATED[3], 'grid targets are unchanged');
+});
+
+test('only shapes the scissors could make are playable', () => {
+  for (const f of CURATED) if (f.k === 1) assert.ok(playable(f), JSON.stringify(f));
+  const hole = { k: 1 as const, cuts: [[[0.25, 0.25], [0.5, 0.25], [0.5, 0.5], [0.25, 0.5]] as Pt[]] };
+  assert.ok(!playable(hole), 'an interior hole never reaches the edge');
+  const offGrid = { k: 1 as const, cuts: [[[0, 0.3], [0.5, 0.3], [0, 0.6]] as Pt[]] };
+  assert.ok(!playable(offGrid), 'corners off the grid');
+});
+
+test('a snip along an edge is refused: it would cut nothing', () => {
+  const s = cut([[0, -0.5], [1, -0.5]]);
+  const [a, b] = pieces(s.path, 1)!;
+  const kept = [a.some(([, y]) => y === 1) ? b : a]; // keep the top
+  let t = snip([], [0.25, -0.5], 1, kept);
+  t = snip(t.path, [0.75, -0.5], 1, kept);
+  assert.equal(t.path.length, 1, 'running along the earlier cut does nothing');
+  let f = snip([], [0, 0.25], 1);
+  f = snip(f.path, [0, 0.75], 1);
+  assert.equal(f.path.length, 1, 'running along the fold does nothing');
+});
+
+test('one square off is close, never a match', () => {
+  const heart = CURATED[4]!;
+  const moved = { k: 1 as const, cuts: heart.cuts.map((c) => c.map(([x, y]): Pt => (x === 0.75 && y === 0.375 ? [0.75, 0.5] : [x, y]))) };
+  assert.notDeepEqual(moved, heart);
+  const s = scoreMatch(heart, moved);
+  assert.ok(s < 100 && s >= 90, `scored ${s}`);
 });

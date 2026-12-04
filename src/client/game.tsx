@@ -3,6 +3,7 @@ import './index.css';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { StateResponse } from '../shared/types';
+import { showToast } from '@devvit/web/client';
 import { getState } from './api';
 import { CutScreen } from './screens/CutScreen';
 import { FreeCutScreen } from './screens/FreeCutScreen';
@@ -16,7 +17,8 @@ export const App = () => {
   const [error, setError] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>('cut');
 
-  const load = () =>
+  // `quiet`: a refresh behind a screen already showing; if it fails, keep what's there
+  const load = (quiet = false) =>
     getState()
       .then((s) => {
         setState(s);
@@ -30,9 +32,10 @@ export const App = () => {
             : now
         );
       })
-      .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : 'Could not load Snip')
-      );
+      .catch((e: unknown) => {
+        if (quiet) return showToast('Could not refresh today’s stats');
+        setError(e instanceof Error ? e.message : 'Could not load Snip');
+      });
 
   useEffect(() => {
     void load();
@@ -60,7 +63,12 @@ export const App = () => {
         <div className={screen === 'cut' ? 'screen-in h-full' : 'hidden'}>
           <CutScreen
             state={state}
-            onFinished={() => void load()}
+            onFinished={(done) => {
+              // straight to the results with the play we have; the day's stats catch up behind it
+              setState((s) => s && { ...s, me: s.me && { ...s.me, play: done } });
+              setScreen('result');
+              void load(true);
+            }}
             onGallery={() => setScreen('gallery')}
           />
         </div>
