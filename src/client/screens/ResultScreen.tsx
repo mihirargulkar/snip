@@ -17,7 +17,7 @@ import {
 import { countSnips, parOf } from '../../shared/scissors';
 import type { Play, StateResponse } from '../../shared/types';
 import { postJoin, postShare } from '../api';
-import { Compare, CompareLegend, MatchOutline, MatchStamp } from '../components/Compare';
+import { Compare, CompareLegend, MatchOutline } from '../components/Compare';
 import { Count } from '../components/Count';
 import { FlakeView } from '../components/FlakeView';
 import { Mascot } from '../components/Mascot';
@@ -118,8 +118,8 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
 
       {solved !== null && best ? (
         // solved: your cut-out is the trophy. It rises onto the mat under a soft light, the target's
-        // outline traces around it (they match), and a stamp names the try that did it
-        <section className="result-moment relative mt-6 flex min-h-[280px] [@media(max-height:720px)]:mt-3 flex-1 shrink-0 items-center justify-center overflow-hidden rounded-3xl px-5 pb-[68px] pt-6 mat">
+        // outline traces around it (they match) and the paper lifts
+        <section className="result-moment relative mt-6 flex min-h-[280px] [@media(max-height:720px)]:mt-3 flex-1 shrink-0 items-center justify-center overflow-hidden rounded-3xl px-5 py-6 mat">
           <div
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgb(255_255_255/0.16),transparent_62%)]"
             aria-hidden
@@ -130,10 +130,6 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
               <MatchOutline target={day.target} player={best} />
             </div>
           </div>
-          <MatchStamp
-            at="bottom-4"
-            label={solved === 1 ? 'Matched first try' : `Matched on try ${solved}`}
-          />
         </section>
       ) : (
         // not solved: the comparison shows what to cut and what to keep; the target rides its corner
