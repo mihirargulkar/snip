@@ -16,10 +16,14 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
   const [path, setPath] = useState<Pt[]>([]);
   const [split, setSplit] = useState<[Pt[], Pt[]] | null>(null);
   const [snipKey, setSnipKey] = useState(0);
+  // bumped when a snip is refused for lack of snips, so the counter can shake
+  const [refused, setRefused] = useState(0);
 
   // snips in the cut-out so far (a cut that follows an earlier one's edge doesn't count that stretch twice)
   const done = countSnips({ k, cuts });
   const used = done + Math.max(0, path.length - 1);
+  // no snips left: nothing more can be snipped until you undo, move a point, or cancel
+  const out = !split && used >= budget;
 
   const onTap = (p: Pt) => {
     if (split) {
@@ -46,8 +50,8 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
       setPath(unsnip(path));
       return;
     }
-    if (path.length > 0 && used >= budget) {
-      showToast(`Out of snips (${budget}). Undo one to change your cut`);
+    if (used >= budget) {
+      setRefused(Date.now());
       return;
     }
     const r = snip(path, p, k, cuts);
@@ -112,6 +116,8 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
     split,
     used,
     budget,
+    out,
+    refused,
     snipKey,
     onTap,
     move,

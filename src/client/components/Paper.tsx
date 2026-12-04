@@ -22,6 +22,8 @@ type Props = {
   onTap: (p: Pt) => void;
   /** Drag point i of the cut in progress to a new spot. */
   onMove?: (i: number, p: Pt) => void;
+  /** No snips left: no next-snip preview, and the scissors rest dimmed. */
+  out?: boolean;
   disabled: boolean;
   /** Bump to play the snip sparkle where the last piece fell away. */
   snipKey?: number;
@@ -121,6 +123,7 @@ export const Paper = ({
   split,
   onTap,
   onMove,
+  out = false,
   disabled,
   snipKey = 0,
   keepHint,
@@ -268,7 +271,7 @@ export const Paper = ({
 
   // where the next tap would put the scissors (snapped), for the preview
   const next =
-    !split && hover && !disabled && !opening && drag === null
+    !split && hover && !disabled && !opening && drag === null && !out
       ? snip(path, hover, k, cuts)
       : null;
   const target =
@@ -313,6 +316,8 @@ export const Paper = ({
       style={{
         cursor: disabled
           ? 'not-allowed'
+          : out && drag === null && !(hover && onMove && pointAt(hover) !== null)
+            ? 'not-allowed'
           : drag !== null
             ? 'grabbing'
             : hover && onMove && pointAt(hover) !== null
@@ -553,12 +558,14 @@ export const Paper = ({
         ))}
         {tipNow && (!split || gliding) && (
           // two quick chomps along a snip, resting slightly open between snips
-          <Scissors
-            at={tipNow}
-            deg={tipDeg}
-            open={gliding ? 26 * Math.abs(Math.sin(e * Math.PI * 2)) : 12}
-            size={unit * 0.075}
-          />
+          <g opacity={out && !gliding ? 0.4 : 1} className="transition-opacity duration-150">
+            <Scissors
+              at={tipNow}
+              deg={tipDeg}
+              open={gliding ? 26 * Math.abs(Math.sin(e * Math.PI * 2)) : out ? 0 : 12}
+              size={unit * 0.075}
+            />
+          </g>
         )}
 
         {/* the piece you didn't keep falls away (masked by earlier cuts so it's only real paper) */}

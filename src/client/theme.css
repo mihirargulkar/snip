@@ -167,6 +167,19 @@ body,
 .coach-pill {
   transition: transform 420ms cubic-bezier(0.45, 0, 0.1, 1);
 }
+/* a snip refused for lack of snips: the counter shakes its head */
+@keyframes nudge {
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.nudge {
+  animation: nudge 360ms ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nudge { animation: none; }
+}
 /* the match moment, after the paper has opened (~0.8s): the target's outline traces on, the paper
    lifts, then the stamp lands */
 @keyframes outline-draw {

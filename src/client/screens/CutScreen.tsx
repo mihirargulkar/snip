@@ -103,7 +103,12 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     }
   };
 
-  const helper = tool.split
+  const helper = tool.out ? (
+    <>
+      <span className="font-bold text-[var(--accent)]">Out of snips.</span>{' '}
+      {drafting ? 'Undo, move a point, or cancel' : 'Unfold, or undo a cut'}
+    </>
+  ) : tool.split
     ? 'Tap the piece to keep. The other piece falls away'
     : tool.path.length === 1
       ? 'Tap a grid point to snip a straight line'
@@ -200,6 +205,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             split={tool.split}
             onTap={tool.onTap}
             onMove={tool.move}
+            out={tool.out}
             disabled={busy || !!play?.finished}
             snipKey={tool.snipKey}
             intro={!tutorial && !play?.finished}
@@ -231,7 +237,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
       <p className="mb-2 flex items-center justify-center gap-3 text-sm font-semibold tabular-nums">
         <span
-          className="inline-flex items-center gap-1"
+          key={tool.refused}
+          className={`inline-flex items-center gap-1 transition-colors duration-150 ${tool.out ? 'text-[var(--accent)]' : ''} ${tool.refused ? 'nudge' : ''}`}
           aria-label={`${tool.used} of ${tool.budget} snips used, par ${par}`}
         >
           <Scissors size={16} weight="fill" aria-hidden /> {tool.used}/
