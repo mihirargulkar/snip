@@ -91,6 +91,7 @@ export const FreeCutScreen = ({
             path={tool.path}
             split={tool.split}
             onTap={tool.onTap}
+            onMove={tool.move}
             disabled={false}
             snipKey={tool.snipKey}
           />

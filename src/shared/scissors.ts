@@ -211,6 +211,40 @@ export function snip(
   return { path: [...path, q], done: false };
 }
 
+/**
+ * Move point i of a cut in progress to the grid point nearest `to` (a first point, or the last point of
+ * a finished cut, slides along an edge instead). Null if the moved cut wouldn't work: a snip leaving the
+ * paper or running into a cut-away piece, or reaching an edge before the end.
+ */
+export function movePoint(
+  path: Pt[],
+  i: number,
+  to: Pt,
+  k: FoldK,
+  cuts: Pt[][] = []
+): Pt[] | null {
+  const w = wedgePolygon(k);
+  const last = path.length - 1;
+  const onEdge = (p: Pt) => onBoundary(p, w) || !!cutEdgeAt(p, cuts);
+  const finished = last >= 1 && onEdge(path[last]!);
+  const q =
+    i === 0 || (i === last && finished)
+      ? startPoint(to, w, cuts)
+      : ([round(to[0]), round(to[1])] satisfies Pt);
+  const next = path.map((p, j) => (j === i ? q : p));
+  for (let j = 0; j < last; j++) {
+    const a = next[j]!,
+      b = next[j + 1]!;
+    if (same(a, b)) return null;
+    for (let s = 1; s < 8; s++)
+      if (!onPaper(lerp(a, b, s / 8), w, cuts)) return null;
+    const exit = firstExit(a, b, [w, ...cuts]);
+    if (exit !== null && exit < 1 - 1e-7) return null;
+    if (j + 1 < last && onEdge(b)) return null; // only the last point may sit on an edge
+  }
+  return next;
+}
+
 /** Undo the last snip (the scissors back up one point). */
 export const unsnip = (path: Pt[]): Pt[] => path.slice(0, -1);
 

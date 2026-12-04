@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { showToast } from '@devvit/web/client';
-import { countSnips, GRID, pieces, snip, unsnip } from '../shared/scissors';
+import { countSnips, GRID, movePoint, pieces, snip, unsnip } from '../shared/scissors';
 import { pointInPolygon, type FoldK, type Pt } from '../shared/geometry';
 
 /**
@@ -11,6 +11,8 @@ import { pointInPolygon, type FoldK, type Pt } from '../shared/geometry';
 // ponytail: cuts live only in memory; a reload starts the paper fresh (unfolds already used still count)
 export function useScissors(k: FoldK, maxCuts: number, budget: number) {
   const [cuts, setCuts] = useState<Pt[][]>([]);
+  // the snips each kept cut was made with, so undoing a cut brings its lines back
+  const [cutPaths, setCutPaths] = useState<Pt[][]>([]);
   const [path, setPath] = useState<Pt[]>([]);
   const [split, setSplit] = useState<[Pt[], Pt[]] | null>(null);
   const [snipKey, setSnipKey] = useState(0);
@@ -28,6 +30,7 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
           : null;
       if (keep === null) return;
       setCuts([...cuts, split[keep === 0 ? 1 : 0]]); // the piece you don't keep falls away
+      setCutPaths([...cutPaths, path]);
       setPath([]);
       setSplit(null);
       setSnipKey(Date.now());
@@ -59,17 +62,46 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
     setSplit(pair);
   };
 
-  /** Step back: re-open a finished cut, else un-snip the last stroke, else undo the last cut. */
+  /**
+   * Step back: re-open a finished cut, else un-snip the last stroke, else take back the last kept
+   * piece (its snips come back, waiting for you to pick the piece to keep again).
+   */
   const undo = () => {
     if (split) {
       setSplit(null);
       setPath(unsnip(path));
     } else if (path.length) setPath(unsnip(path));
-    else setCuts(cuts.slice(0, -1));
+    else if (cuts.length) {
+      const earlier = cuts.slice(0, -1);
+      const back = cutPaths[cutPaths.length - 1] ?? [];
+      const pair = back.length >= 2 ? pieces(back, k, earlier) : null;
+      setCuts(earlier);
+      setCutPaths(cutPaths.slice(0, -1));
+      setPath(pair ? back : []);
+      setSplit(pair);
+    }
+  };
+
+  /** Drag point i of the cut in progress to another grid point (refused if the cut wouldn't work). */
+  const move = (i: number, p: Pt) => {
+    const next = movePoint(path, i, p, k, cuts);
+    if (!next) {
+      showToast('The cut can’t go there. It has to stay on the paper');
+      return;
+    }
+    if (!split) return setPath(next);
+    const pair = pieces(next, k, cuts);
+    if (!pair) {
+      showToast('That cut doesn’t separate any paper');
+      return;
+    }
+    setPath(next);
+    setSplit(pair);
   };
 
   const reset = () => {
     setCuts([]);
+    setCutPaths([]);
     setPath([]);
     setSplit(null);
   };
@@ -82,6 +114,7 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
     budget,
     snipKey,
     onTap,
+    move,
     undo,
     cancel: () => {
       setPath([]);

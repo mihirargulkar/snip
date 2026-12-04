@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pointInPolygon, polygonArea, removedMask, type Pt } from './geometry.ts';
-import { GRID, countSnips, pieces, snip } from './scissors.ts';
+import { GRID, countSnips, movePoint, pieces, snip } from './scissors.ts';
 
 const cut = (taps: Pt[]) => {
   let s = { path: [] as Pt[], done: false };
@@ -94,4 +94,16 @@ test('snips are counted once, even when cuts overlap and share edges', () => {
     [[0, 1], [0.625, 0.375], [0.375, 0.375], [0.375, 0.375], [0.25, 0.375], [0.625, -0.25], [0.5, -0.25], [0.875, -0.625], [0.125, -0.625], [0.125, -1], [1, -1], [1, 1]],
   ];
   assert.equal(countSnips({ k: 1, cuts }), 7);
+});
+
+test('a point of a cut can be moved to another grid point', () => {
+  const path: Pt[] = [[0, 0.5], [0.5, 0.25], [0.5, -0.25]];
+  assert.deepEqual(movePoint(path, 1, [0.62, 0.27], 1), [[0, 0.5], [0.625, 0.25], [0.5, -0.25]]);
+  // the first point slides along the edge it's on
+  assert.deepEqual(movePoint(path, 0, [0.04, 0.76], 1), [[0, 0.75], [0.5, 0.25], [0.5, -0.25]]);
+  // a middle point can't go off the paper or onto an edge
+  assert.equal(movePoint(path, 1, [1.3, 0.25], 1), null);
+  assert.equal(movePoint(path, 1, [0, 0.25], 1), null);
+  // nor into a cut-away piece
+  assert.equal(movePoint([[0.75, 0.75], [0.5, 0.5]], 1, [0.875, 0.875], 1, [corner]), null);
 });

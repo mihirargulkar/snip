@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
   Images,
@@ -55,6 +55,18 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const drafting = tool.path.length > 0;
   // this unfold was the one that matched (not an earlier one, viewed again)
   const justMatched = !!play && solvedOn(play) === used;
+
+  // the play just ended on this unfold: let the match moment (or the last comparison) play, then the results
+  const ended = !!unfolded && !!play?.finished;
+  const finish = useRef(onFinished); // the parent hands a new callback each render; the timer shouldn't restart
+  useEffect(() => {
+    finish.current = onFinished;
+  });
+  useEffect(() => {
+    if (!ended || !play) return;
+    const t = setTimeout(() => finish.current(play), justMatched ? 2700 : 3000);
+    return () => clearTimeout(t);
+  }, [ended, play, justMatched]);
 
   const unfold = async () => {
     if (!me) return showLoginPrompt();
@@ -187,6 +199,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             path={tool.path}
             split={tool.split}
             onTap={tool.onTap}
+            onMove={tool.move}
             disabled={busy || !!play?.finished}
             snipKey={tool.snipKey}
             intro={!tutorial && !play?.finished}
@@ -231,12 +244,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       <nav className="flex justify-center gap-2">
         {unfolded ? (
           play?.finished ? (
-            <button
-              className="btn btn-primary flex-1"
-              onClick={() => play && onFinished(play)}
-            >
-              See results
-            </button>
+            // the results open on their own once the moment has played; the row keeps its height
+            <div className="h-11" aria-hidden />
           ) : (
             <>
               <button className="btn btn-ghost" disabled={busy} onClick={lock}>

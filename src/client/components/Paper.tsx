@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { GraphPaper } from './FlakeView';
-import { snip } from '../../shared/scissors';
+import { movePoint, snip } from '../../shared/scissors';
 import { pastPaperEdges } from '../../shared/cut';
 import {
   COORD_LIMIT,
@@ -20,6 +20,8 @@ type Props = {
   /** A finished cut's two pieces, waiting for the player to tap the one to keep. */
   split: [Pt[], Pt[]] | null;
   onTap: (p: Pt) => void;
+  /** Drag point i of the cut in progress to a new spot. */
+  onMove?: (i: number, p: Pt) => void;
   disabled: boolean;
   /** Bump to play the snip sparkle where the last piece fell away. */
   snipKey?: number;
@@ -118,6 +120,7 @@ export const Paper = ({
   path,
   split,
   onTap,
+  onMove,
   disabled,
   snipKey = 0,
   keepHint,
@@ -126,6 +129,8 @@ export const Paper = ({
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<Pt | null>(null);
+  // a point of the cut being dragged to a new spot (its index in the path)
+  const [drag, setDrag] = useState<number | null>(null);
 
   // each new snip: the scissors travel from the old tip to the new point, chomping, line drawing in
   const [seen, setSeen] = useState(path.length);
@@ -219,16 +224,53 @@ export const Paper = ({
     return [clamp(p.x), clamp(-p.y)];
   };
 
-  // a press and its release make one snip, so you can tap a point or drag the scissors to it
+  /** The point of the cut under the pointer, if any (generous, so a finger can grab it). */
+  const pointAt = (p: Pt) => {
+    let best: number | null = null,
+      bestD = unit * 0.04;
+    path.forEach((q, i) => {
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < bestD) [best, bestD] = [i, d];
+    });
+    return best;
+  };
+
+  // pressing on a point of the cut picks it up to drag
+  const down = (e: PointerEvent<SVGSVGElement>) => {
+    if (disabled || opening || !onMove || gliding) return;
+    const p = toMath(e);
+    const i = p ? pointAt(p) : null;
+    if (i === null) return;
+    setDrag(i);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  // a press and its release make one snip, so you can tap a point or drag the scissors to it;
+  // a picked-up point released somewhere new moves there (released in place, it's just a tap)
   const up = (e: PointerEvent<SVGSVGElement>) => {
+    const i = drag;
+    setDrag(null);
     if (disabled || opening) return;
     const p = toMath(e);
-    if (p) onTap(p);
+    if (!p) return;
+    if (i !== null && onMove) {
+      const from = path[i]!;
+      const moved = movePoint(path, i, p, k, cuts);
+      const left = Math.hypot(p[0] - from[0], p[1] - from[1]) > unit * 0.04;
+      if ((moved && moved.some((q, j) => q[0] !== path[j]![0] || q[1] !== path[j]![1])) || left)
+        return onMove(i, p);
+    }
+    onTap(p);
   };
+  // while dragging, the cut as it would be with the point moved
+  const dragged =
+    drag !== null && hover ? movePoint(path, drag, hover, k, cuts) : null;
 
   // where the next tap would put the scissors (snapped), for the preview
   const next =
-    !split && hover && !disabled && !opening ? snip(path, hover, k, cuts) : null;
+    !split && hover && !disabled && !opening && drag === null
+      ? snip(path, hover, k, cuts)
+      : null;
   const target =
     next && next.path !== path ? next.path[next.path.length - 1] : null;
   const tip = path[path.length - 1];
@@ -268,7 +310,16 @@ export const Paper = ({
       ref={svgRef}
       viewBox={viewBox}
       className="h-full w-full touch-none select-none"
-      style={{ cursor: disabled ? 'not-allowed' : 'crosshair' }}
+      style={{
+        cursor: disabled
+          ? 'not-allowed'
+          : drag !== null
+            ? 'grabbing'
+            : hover && onMove && pointAt(hover) !== null
+              ? 'grab'
+              : 'crosshair',
+      }}
+      onPointerDown={down}
       onPointerUp={up}
       onPointerMove={(e) => setHover(toMath(e))}
       onPointerLeave={() => setHover(null)}
@@ -413,7 +464,7 @@ export const Paper = ({
         </g>
 
         {/* a finished cut: the piece under your finger is the one you'd keep; the other dims */}
-        {split && !gliding && (
+        {split && !gliding && drag === null && (
           <g clipPath={`url(#w${id})`} pointerEvents="none">
             {split.map((piece, i) => (
               <polygon
@@ -437,7 +488,7 @@ export const Paper = ({
         {/* the scissors' path so far */}
         {path.length >= 2 && (
           <polyline
-            points={pointsOf(drawn)}
+            points={pointsOf(dragged ?? drawn)}
             fill="none"
             stroke="var(--accent)"
             strokeWidth="2.5"
@@ -488,12 +539,12 @@ export const Paper = ({
             pointerEvents="none"
           />
         )}
-        {(gliding ? path.slice(0, -1) : path).map((p, i) => (
+        {(dragged ?? (gliding ? path.slice(0, -1) : path)).map((p, i) => (
           <circle
             key={i}
             cx={p[0]}
             cy={p[1]}
-            r={i === 0 ? dot * 1.1 : dot * 0.8}
+            r={i === drag ? dot * 1.4 : i === 0 ? dot * 1.1 : dot * 0.8}
             fill="var(--accent)"
             stroke="#121213"
             strokeWidth={dot * 0.3}
