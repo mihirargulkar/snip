@@ -10,7 +10,12 @@ import { MAX_CUTS, foldName, type Flake } from '../../shared/geometry';
 import { hintFor, solvedOn } from '../../shared/rules';
 import type { Play, StateResponse } from '../../shared/types';
 import { postLock, postStart, postUnfold } from '../api';
-import { Compare, CompareLegend, MatchOutline, MatchStamp } from '../components/Compare';
+import {
+  Compare,
+  CompareLegend,
+  MatchOutline,
+  MatchStamp,
+} from '../components/Compare';
 import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
@@ -61,7 +66,10 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   const [hint, setHint] = useState<0 | 1 | null>(null);
   const choices = useMemo(() => {
     if (!tool.split) return null;
-    const [a, b] = [pieceCenter(k, tool.cuts, tool.split[0]), pieceCenter(k, tool.cuts, tool.split[1])];
+    const [a, b] = [
+      pieceCenter(k, tool.cuts, tool.split[0]),
+      pieceCenter(k, tool.cuts, tool.split[1]),
+    ];
     const across = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]);
     const first: 0 | 1 = across ? (a[0] <= b[0] ? 0 : 1) : a[1] >= b[1] ? 0 : 1; // left / top first
     const second: 0 | 1 = first === 0 ? 1 : 0;
@@ -82,10 +90,17 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
     finish.current = onFinished;
     latest.current = play;
   });
+  // the puzzle fades out just before the results fade up, so the hand-off is one motion, not a cut
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (!ended) return;
-    const t = setTimeout(() => latest.current && finish.current(latest.current), justMatched ? 2700 : 3000);
-    return () => clearTimeout(t);
+    const at = justMatched ? 2700 : 3000;
+    const fade = setTimeout(() => setLeaving(true), at - 220);
+    const t = setTimeout(() => latest.current && finish.current(latest.current), at);
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(t);
+    };
   }, [ended, justMatched]);
 
   const unfold = async () => {
@@ -128,18 +143,20 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       <span className="font-bold text-[var(--accent)]">Out of snips.</span>{' '}
       {drafting ? 'Undo, move a point, or cancel' : 'Unfold, or undo a cut'}
     </>
-  ) : tool.split
-    ? 'Tap the piece to keep, or pick it below'
-    : tool.path.length === 1
-      ? 'Tap a grid point to snip a straight line'
-      : drafting
-        ? 'Keep snipping. Reach an edge to finish the cut'
-        : tool.cuts.length === 0
-          ? 'Tap an edge or the fold to start cutting'
-          : 'Unfold to see it, or start another cut from an edge';
+  ) : tool.split ? (
+    'Tap the piece to keep, or pick it below'
+  ) : tool.path.length === 1 ? (
+    'Tap a grid point to snip a straight line'
+  ) : drafting ? (
+    'Keep snipping. Reach an edge to finish the cut'
+  ) : tool.cuts.length === 0 ? (
+    'Tap an edge or the fold to start cutting'
+  ) : (
+    'Unfold to see it, or start another cut from an edge'
+  );
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3">
+    <div className={`mx-auto flex h-full max-w-md flex-col px-4 pb-4 pt-3 ${leaving ? 'fade-away' : ''}`}>
       {tutorial && <Tutorial onDone={() => setTutorial(false)} />}
       <OldPostBanner day={day} />
       <header className="flex items-center justify-between">
@@ -186,7 +203,12 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         />
         <figcaption className="text-sm leading-snug text-[var(--ink-dim)]">
           <span className="block font-bold text-[var(--ink)]">
-            {day.name ?? (day.makerName ? `u/${day.makerName}'s cut-out` : unfolded ? 'The target' : 'Make this')}
+            {day.name ??
+              (day.makerName
+                ? `u/${day.makerName}'s cut-out`
+                : unfolded
+                  ? 'The target'
+                  : 'Make this')}
           </span>
           {unfolded
             ? 'Compare it with yours below.'
@@ -208,46 +230,62 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
                 className="h-full w-full"
                 label="Your unfolded cut-out"
               />
-              {justMatched && <MatchOutline target={day.target} player={unfolded.flake} />}
+              {justMatched && (
+                <MatchOutline target={day.target} player={unfolded.flake} />
+              )}
             </div>
             {/* a miss: once the paper has opened, the comparison with the target fades in over it */}
             {!justMatched && play && (
               <div key={`c${used}`} className="compare-in absolute inset-0">
-                <Compare target={day.target} player={unfolded.flake} className="h-full w-full" />
+                <Compare
+                  target={day.target}
+                  player={unfolded.flake}
+                  className="h-full w-full"
+                />
               </div>
             )}
           </div>
         ) : (
-          <Paper
-            k={k}
-            cuts={tool.cuts}
-            path={tool.path}
-            split={tool.split}
-            onTap={tool.onTap}
-            onMove={tool.move}
-            {...(hint !== null ? { keepHint: hint } : {})}
-            out={tool.out}
-            disabled={busy || !!play?.finished}
-            snipKey={tool.snipKey}
-            intro={!tutorial && !play?.finished}
-          />
+          // back from an unfold (Try again), the folded paper fades back in rather than snapping
+          <div className="screen-in h-full w-full">
+            <Paper
+              k={k}
+              cuts={tool.cuts}
+              path={tool.path}
+              split={tool.split}
+              onTap={tool.onTap}
+              onMove={tool.move}
+              {...(hint !== null ? { keepHint: hint } : {})}
+              out={tool.out}
+              disabled={busy || !!play?.finished}
+              snipKey={tool.snipKey}
+              intro={!tutorial && !play?.finished}
+            />
+          </div>
         )}
         {/* the stamp lands on the mat above the shape, not on it */}
         {unfolded && justMatched && <MatchStamp key={`m${used}`} />}
         {unfolded && !justMatched && play && (
-          <CompareLegend key={`l${used}`} className="compare-in absolute bottom-3 right-4" />
+          <CompareLegend
+            key={`l${used}`}
+            className="compare-in absolute bottom-3 right-4"
+          />
         )}
       </main>
 
       <p className="mb-2 text-center text-sm text-[var(--ink-dim)]">
         {unfolded ? (
           play && solvedOn(play) ? (
-            <span className="font-bold text-[var(--ink)]">Match! Solved on unfold {used}</span>
+            <span className="font-bold text-[var(--ink)]">
+              Match! Solved on unfold {used}
+            </span>
           ) : play?.finished ? (
             'Out of unfolds. See how close you got'
           ) : (
             <>
-              <span className="font-bold text-[var(--ink)]">{hintFor(play?.unfolds.at(-1) ?? 0)}.</span>{' '}
+              <span className="font-bold text-[var(--ink)]">
+                {hintFor(play?.unfolds.at(-1) ?? 0)}.
+              </span>{' '}
               Adjust your cut and try again
             </>
           )
@@ -343,7 +381,9 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             </button>
             <button
               className="btn btn-primary flex-1"
-              disabled={busy || tool.cuts.length === 0 || tool.used > tool.budget}
+              disabled={
+                busy || tool.cuts.length === 0 || tool.used > tool.budget
+              }
               onClick={unfold}
             >
               {busy ? 'Unfolding…' : 'Unfold'}

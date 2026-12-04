@@ -89,7 +89,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       {/* the one big number: the unfold that matched (X if none), out of the six you get */}
       <div className="mt-3 text-center">
         <p
-          className="relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums [@media(max-height:720px)]:text-5xl"
+          className="rise relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums [@media(max-height:720px)]:text-5xl"
           aria-label={`${solved ?? 'X'} out of ${MAX_UNFOLDS}`}
         >
           {solved === null ? 'X' : <Count value={shown} duration={700} />}
@@ -97,16 +97,29 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
             /{MAX_UNFOLDS}
           </span>
         </p>
-        <div className="mt-3">
+        <div className="rise mt-3" style={{ animationDelay: '120ms' }}>
           <Tiles unfolds={play.unfolds} big />
         </div>
-        <p className="mt-3 text-xl font-extrabold tracking-tight">{verdictFor(solved)}</p>
+        <p
+          className="rise mt-3 text-xl font-extrabold tracking-tight"
+          style={{ animationDelay: '220ms' }}
+        >
+          {verdictFor(solved)}
+        </p>
         {/* only when someone actually did worse (the first finisher of the day beats nobody yet) */}
         {solved !== null && beaten > 0 && (
-          <p className="text-sm text-[var(--ink-dim)]">better than {beaten}% of players</p>
+          <p
+            className="rise text-sm text-[var(--ink-dim)]"
+            style={{ animationDelay: '260ms' }}
+          >
+            better than {beaten}% of players
+          </p>
         )}
         {best && (
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-2)] px-3 py-1 text-sm font-semibold tabular-nums">
+          <p
+            className="rise mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-2)] px-3 py-1 text-sm font-semibold tabular-nums"
+            style={{ animationDelay: '320ms' }}
+          >
             <Scissors size={14} weight="fill" aria-hidden /> {countSnips(best)}{' '}
             {countSnips(best) === 1 ? 'snip' : 'snips'}
             <span className="font-normal text-[var(--ink-dim)]">
@@ -119,21 +132,31 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       {solved !== null && best ? (
         // solved: your cut-out is the trophy. It rises onto the mat under a soft light, the target's
         // outline traces around it (they match) and the paper lifts
-        <section className="result-moment relative mt-6 flex min-h-[280px] [@media(max-height:720px)]:mt-3 flex-1 shrink-0 items-center justify-center overflow-hidden rounded-3xl px-5 py-6 mat">
+        <section
+          style={{ animationDelay: '300ms' }}
+          className="result-moment rise relative mt-6 flex min-h-[280px] [@media(max-height:720px)]:mt-3 flex-1 shrink-0 items-center justify-center overflow-hidden rounded-3xl px-5 py-6 mat"
+        >
           <div
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgb(255_255_255/0.16),transparent_62%)]"
             aria-hidden
           />
           <div className="result-rise relative aspect-square h-full max-h-[290px] min-h-0">
             <div className="match-lift relative h-full w-full">
-              <FlakeView flake={best} className="h-full w-full" label="Your cut-out" />
+              <FlakeView
+                flake={best}
+                className="h-full w-full"
+                label="Your cut-out"
+              />
               <MatchOutline target={day.target} player={best} />
             </div>
           </div>
         </section>
       ) : (
         // not solved: the comparison shows what to cut and what to keep; the target rides its corner
-        <section className="relative mt-6 mr-3 flex min-h-[260px] [@media(max-height:720px)]:mt-4 flex-1 shrink-0 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat">
+        <section
+          style={{ animationDelay: '380ms' }}
+          className="result-rise relative mt-6 mr-3 flex min-h-[260px] [@media(max-height:720px)]:mt-4 flex-1 shrink-0 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat"
+        >
           {best && (
             <Compare
               target={day.target}
@@ -159,7 +182,10 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       )}
 
       {/* one quiet line instead of a row of boxes */}
-      <dl className="mt-4 flex items-center justify-center gap-4 text-sm">
+      <dl
+        className="rise mt-4 flex items-center justify-center gap-4 text-sm"
+        style={{ animationDelay: '520ms' }}
+      >
         <div className="flex items-center gap-1.5">
           <dt className="sr-only">Time</dt>
           <Timer
@@ -191,7 +217,10 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
         </div>
       </dl>
 
-      <div className="mt-4 flex flex-col gap-2">
+      <div
+        className="rise mt-4 flex flex-col gap-2"
+        style={{ animationDelay: '600ms' }}
+      >
         <button className="btn btn-primary" onClick={share} disabled={shared}>
           {shared ? 'Shared ✓' : 'Share result'}
         </button>
@@ -204,7 +233,10 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
           </button>
         </div>
       </div>
-      <p className="mt-3 text-center text-xs text-[var(--ink-dim)]">
+      <p
+        className="rise mt-3 text-center text-xs text-[var(--ink-dim)]"
+        style={{ animationDelay: '660ms' }}
+      >
         {players} snipped today ·{' '}
         {joined ? (
           'joined ✓'

@@ -51,8 +51,8 @@ const band = (y0: number, y1: number): Pt[] => [[-0.5, y0], [0.5, y0], [0.5, y1]
 const RECT: Flake = { k: 1, cuts: [band(0.3, 0.7)] };
 const taller = (px: number) => scoreMatch(RECT, { k: 1, cuts: [band(0.3, 0.7 + px / 80)] });
 
-test('a near-perfect cut (1px too big) still scores 100', () => {
-  assert.equal(taller(1), 100);
+test('a cut a hair off is very close but not a match (cuts land on the grid, so exact is possible)', () => {
+  assert.equal(taller(1), 99);
 });
 
 test('a slightly-off cut loses a few points', () => {
@@ -122,4 +122,17 @@ test('a correct shape cut more than two squares out of place is not a match', ()
   };
   assert.equal(scoreMatch(CURATED[7]!, at(-0.25)), 100, 'two squares off is lined up');
   assert.ok(scoreMatch(CURATED[7]!, at(-0.375)) < 100, 'three squares off is a miss');
+});
+
+test('a match is the exact shape: a stem one square short is close, not a match', () => {
+  // from playtest: the mushroom with its stem cut one square short scored as a match
+  const mushroom: Pt[] = [[0, -0.75], [0.25, -0.75], [0.25, -0.125], [0.75, -0.125], [0.625, 0.375], [0.375, 0.625], [0, 0.75]];
+  const short: Pt[] = [[0, -0.625], [0.25, -0.625], [0.25, -0.125], [0.75, -0.125], [0.625, 0.375], [0.375, 0.625], [0, 0.75]];
+  const cutOf = (pts: Pt[]): Flake => {
+    const pr = pieces(pts, 1)!;
+    return { k: 1, cuts: [pr[0].some(([x]) => x === 1) ? pr[0] : pr[1]] };
+  };
+  assert.equal(scoreMatch(CURATED[8]!, cutOf(mushroom)), 100, 'the exact cut matches');
+  const s = scoreMatch(CURATED[8]!, cutOf(short));
+  assert.ok(s >= 90 && s < 100, `one square short is close, not a match: ${s}`);
 });

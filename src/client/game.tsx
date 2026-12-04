@@ -43,19 +43,21 @@ export const App = () => {
   const play = state.me?.play;
   if (screen === 'result' && play?.finished)
     return (
-      <ResultScreen
-        state={state}
-        play={play}
-        onMakeOwn={() => setScreen('free')}
-        onGallery={() => setScreen('gallery')}
-      />
+      <div className="screen-in h-full">
+        <ResultScreen
+          state={state}
+          play={play}
+          onMakeOwn={() => setScreen('free')}
+          onGallery={() => setScreen('gallery')}
+        />
+      </div>
     );
   const back = () => setScreen(play?.finished ? 'result' : 'cut');
   return (
     <>
       {/* an unfinished puzzle stays mounted (hidden) during a detour, so cuts, unfolds and the clock survive */}
       {!play?.finished && (
-        <div className={screen === 'cut' ? 'h-full' : 'hidden'}>
+        <div className={screen === 'cut' ? 'screen-in h-full' : 'hidden'}>
           <CutScreen
             state={state}
             onFinished={() => void load()}
@@ -64,24 +66,28 @@ export const App = () => {
         </div>
       )}
       {screen === 'free' && (
-        <FreeCutScreen
-          state={state}
-          onGallery={() => setScreen('gallery')}
-          onBack={back}
-          onSubmitted={(id) =>
-            setState({
-              ...state,
-              me: state.me && { ...state.me, submittedFlakeId: id },
-            })
-          }
-        />
+        <div className="screen-in h-full">
+          <FreeCutScreen
+            state={state}
+            onGallery={() => setScreen('gallery')}
+            onBack={back}
+            onSubmitted={(id) =>
+              setState({
+                ...state,
+                me: state.me && { ...state.me, submittedFlakeId: id },
+              })
+            }
+          />
+        </div>
       )}
       {screen === 'gallery' && (
-        <GalleryScreen
-          state={state}
-          onBack={back}
-          onMakeOwn={() => setScreen('free')}
-        />
+        <div className="screen-in h-full">
+          <GalleryScreen
+            state={state}
+            onBack={back}
+            onMakeOwn={() => setScreen('free')}
+          />
+        </div>
       )}
     </>
   );

@@ -73,18 +73,27 @@ const CoachCards = ({
   onDone: () => void;
 }) => {
   const [step, setStep] = useState(0);
+  // closing fades the whole overlay away before handing back, so the puzzle isn't uncovered in one frame
+  const [closing, setClosing] = useState(false);
+  const close = () => {
+    if (closing) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return onDone();
+    setClosing(true);
+    setTimeout(onDone, 220);
+  };
   // the card being left keeps its art on the mat, fading out under the arriving one
   const [leaving, setLeaving] = useState<number | null>(null);
   const c = cards[step]!;
   const last = step === cards.length - 1;
   const next = () => {
     // with reduced motion there's no fade (and no animationend), so the old card just goes
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setLeaving(step);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      setLeaving(step);
     setStep(step + 1);
   };
   return (
     <div
-      className="fixed inset-0 z-20 flex items-center justify-center bg-[var(--bg)] px-5"
+      className={`fixed inset-0 z-20 flex items-center justify-center bg-[var(--bg)] px-5 ${closing ? 'fade-away' : 'screen-in'}`}
       role="dialog"
       aria-modal
       aria-labelledby="coach-title"
@@ -110,7 +119,10 @@ const CoachCards = ({
           // one pill that slides from dot to dot (dots 6px on a 18px pitch; the 20px pill centers on its dot)
           <div className="relative mx-auto mt-4 flex w-fit gap-3" aria-hidden>
             {cards.map((_, i) => (
-              <span key={i} className="h-1.5 w-1.5 rounded-full bg-[var(--line)]" />
+              <span
+                key={i}
+                className="h-1.5 w-1.5 rounded-full bg-[var(--line)]"
+              />
             ))}
             <span
               className="coach-pill absolute left-0 top-0 h-1.5 w-5 rounded-full bg-[var(--ink)]"
@@ -142,16 +154,26 @@ const CoachCards = ({
           {/* Skip folds away on the last card while Next grows into its space */}
           <button
             className="btn btn-ghost coach-skip"
-            style={last ? { maxWidth: 0, minWidth: 0, padding: 0, marginRight: -8, opacity: 0 } : undefined}
+            style={
+              last
+                ? {
+                    maxWidth: 0,
+                    minWidth: 0,
+                    padding: 0,
+                    marginRight: -8,
+                    opacity: 0,
+                  }
+                : undefined
+            }
             tabIndex={last ? -1 : undefined}
             aria-hidden={last}
-            onClick={onDone}
+            onClick={close}
           >
             Skip
           </button>
           <button
             className="btn btn-primary flex-1"
-            onClick={() => (last ? onDone() : next())}
+            onClick={() => (last ? close() : next())}
           >
             {last ? doneLabel : 'Next'}
           </button>

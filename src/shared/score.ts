@@ -4,6 +4,11 @@ import { GRID } from './scissors.ts';
 export const RASTER = 160;
 /** Overlap (intersection ÷ union of the figure) that scores 100, and the overlap that scores 0. Tune in playtest. */
 export const PERFECT_OVERLAP = 0.95;
+/**
+ * A match (score 100, the puzzle solved) is the same shape: every snip lands on the grid, so an exact cut
+ * is always possible and one square off isn't a match. Anything short of this tops out at 99 ("so close").
+ */
+export const MATCH_OVERLAP = 0.99;
 export const ZERO_OVERLAP = 0.25;
 /** One graph-paper square in raster px. Slides are whole squares, since every snip lands on the grid. */
 const STEP = Math.round((GRID * RASTER) / 2);
@@ -147,10 +152,11 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
     }
   // the better of the two readings. The offset shown stays the whole-square slide (a miss is drawn where
   // you cut it), unless the resized reading is what made it a match: then it's the offset that lined them up.
-  const plain = toScore(overlap);
-  const resized = scaledScore(figA, figB, paper);
-  if (resized.score >= 100 && plain < 100) return resized;
-  return { dx: best.dx, dy: best.dy, score: Math.max(plain, resized.score) };
+  // only the same shape (lined up by a whole-square slide at most) is a match; the resized reading can
+  // say "close" for the right shape at another size, but never "match"
+  const plain = overlap >= MATCH_OVERLAP ? 100 : Math.min(99, toScore(overlap));
+  const resized = Math.min(99, scaledScore(figA, figB, paper).score);
+  return { dx: best.dx, dy: best.dy, score: Math.max(plain, resized) };
 }
 
 export function scoreMatch(target: Flake, player: Flake): number {
