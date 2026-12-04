@@ -92,13 +92,17 @@ devvit, reddit, react, typescript, tailwindcss, vite, hono, redis, svg, node.js
 
 ## Try it out (links)
 
+- Play it on Reddit: **[add the "Snip #2 — Half fold" post link]**
+- Community: https://www.reddit.com/r/SnipDailyPuzzle/
+- Demo video: https://www.youtube.com/watch?v=3zJFo9HJhW8
 - App: https://developers.reddit.com/apps/snip-daily-cutouts
-- Demo post: **[add your public demo post link]**
 - Code: https://github.com/mihirargulkar/snip
 
 ## Video (under 1 minute)
 
-`assets/devpost/snip-demo.mp4` (37 s, 1080p, 60 fps): real gameplay, in dark mode. Upload it to YouTube (unlisted is fine) and paste the link into Devpost's video field.
+Video link for Devpost's video field: **https://www.youtube.com/watch?v=3zJFo9HJhW8**
+
+`assets/devpost/snip-demo.mp4` (37 s, 1080p, 60 fps): real gameplay, in dark mode. Also posted on Reddit: https://www.reddit.com/r/SnipDailyPuzzle/comments/1ycrjyc/snip_a_daily_papercutting_puzzle_fold_snip_unfold/
 
 Shot list it follows:
 
@@ -111,3 +115,13 @@ Shot list it follows:
 7. (23–29s) **Make your own**: two snips from the fold cut a diamond.
 8. (29–33s) The **gallery**: the community's pick is tomorrow's puzzle.
 9. (33–37s) End card: "A new cut-out every day on Reddit."
+
+## Additional info (for judges and organizers)
+
+- **Sponsor / Special Prizes:** Feedback Awards, if you've sent the Devvit feedback; skip the Devvit Helper Award unless you helped others in r/Devvit or the Discord.
+- **Reddit username:** u/Admirable_Dentist309
+- **developers.reddit.com app page:** https://developers.reddit.com/apps/snip-daily-cutouts
+- **Link to test post:** **[add the "Snip #2 — Half fold" post link]** (r/SnipDailyPuzzle is public)
+- **Nominate a most helpful user:** leave blank unless someone helped
+- **Is this submission a ported game?** No, this submission is not a ported game
+- **Original game link:** N/A
