@@ -315,15 +315,20 @@ export const Paper = ({
       viewBox={viewBox}
       className="h-full w-full touch-none select-none"
       style={{
+        // crosshair to cut; a hand to pick the piece to keep once a cut is done; grab a point to move it
         cursor: disabled
           ? 'not-allowed'
-          : out && drag === null && !(hover && onMove && pointAt(hover) !== null)
-            ? 'not-allowed'
           : drag !== null
             ? 'grabbing'
             : hover && onMove && pointAt(hover) !== null
               ? 'grab'
-              : 'crosshair',
+              : split
+                ? hover && (pointInPolygon(hover, split[0]) || pointInPolygon(hover, split[1]))
+                  ? 'pointer'
+                  : 'default'
+                : out
+                  ? 'not-allowed'
+                  : 'crosshair',
       }}
       onPointerDown={down}
       onPointerUp={up}
