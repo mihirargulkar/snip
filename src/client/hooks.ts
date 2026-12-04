@@ -36,27 +36,32 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
   // no snips left: nothing more can be snipped until you undo, move a point, or cancel
   const out = !split && used >= budget;
 
+  /** Keep piece i of a finished cut; the other piece falls away (unless that goes over the budget). */
+  const keep = (i: 0 | 1) => {
+    if (!split) return;
+    const gone = split[i === 0 ? 1 : 0]!;
+    if (withCut(gone) > budget) {
+      setRefused((n) => n + 1);
+      showToast(
+        `Keeping that piece takes ${withCut(gone)} snips, over your ${budget}. Keep the other, or undo`
+      );
+      return;
+    }
+    setCuts([...cuts, gone]); // the piece you don't keep falls away
+    setCutPaths([...cutPaths, path]);
+    setPath([]);
+    setSplit(null);
+    setSnipKey((n) => n + 1);
+  };
+
   const onTap = (p: Pt) => {
     if (split) {
-      const keep = pointInPolygon(p, split[0])
+      const i = pointInPolygon(p, split[0])
         ? 0
         : pointInPolygon(p, split[1])
           ? 1
           : null;
-      if (keep === null) return;
-      const gone = split[keep === 0 ? 1 : 0]!;
-      if (withCut(gone) > budget) {
-        setRefused((n) => n + 1);
-        showToast(
-          `Keeping that piece takes ${withCut(gone)} snips, over your ${budget}. Keep the other, or undo`
-        );
-        return;
-      }
-      setCuts([...cuts, gone]); // the piece you don't keep falls away
-      setCutPaths([...cutPaths, path]);
-      setPath([]);
-      setSplit(null);
-      setSnipKey((n) => n + 1);
+      if (i !== null) keep(i);
       return;
     }
     if (path.length === 0 && cuts.length >= maxCuts) {
@@ -150,6 +155,7 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
     refused,
     snipKey,
     onTap,
+    keep,
     move,
     undo,
     cancel: () => {

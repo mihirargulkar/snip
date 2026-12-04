@@ -332,6 +332,34 @@ export function onGridTarget(f: Flake): Flake {
   };
 }
 
+/** Where a piece of a cut sits: the middle of the part of it that's still paper (sampled). */
+export function pieceCenter(k: FoldK, cuts: Pt[][], piece: Pt[]): Pt {
+  const w = wedgePolygon(k);
+  const xs = w.map((p) => p[0]),
+    ys = w.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...ys),
+    Math.max(...ys),
+  ];
+  let n = 0,
+    sx = 0,
+    sy = 0;
+  for (let i = 0; i < 24; i++)
+    for (let j = 0; j < 48; j++) {
+      const p: Pt = [
+        x0 + ((x1 - x0) * (i + 0.5)) / 24,
+        y0 + ((y1 - y0) * (j + 0.5)) / 48,
+      ];
+      if (!onPaper(p, w, cuts) || !pointInPolygon(p, piece)) continue;
+      n++;
+      sx += p[0];
+      sy += p[1];
+    }
+  return n ? [sx / n, sy / n] : [(x0 + x1) / 2, (y0 + y1) / 2];
+}
+
 /** Undo the last snip (the scissors back up one point). */
 export const unsnip = (path: Pt[]): Pt[] => path.slice(0, -1);
 

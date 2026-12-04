@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
   Images,
@@ -14,11 +14,12 @@ import { Compare, CompareLegend, MatchOutline, MatchStamp } from '../components/
 import { FlakeView } from '../components/FlakeView';
 import { OldPostBanner } from '../components/OldPostBanner';
 import { Paper } from '../components/Paper';
+import { PieceIcon } from '../components/PieceIcon';
 import { Tiles } from '../components/Tiles';
 import { SolveTimer } from '../components/SolveTimer';
 import { Tutorial } from '../components/Tutorial';
 import { useScissors } from '../hooks';
-import { budgetOf, parOf } from '../../shared/scissors';
+import { budgetOf, parOf, pieceCenter } from '../../shared/scissors';
 
 type Props = {
   state: StateResponse;
@@ -55,6 +56,20 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
   const used = play?.unfolds.length ?? 0;
   const drafting = tool.path.length > 0;
+
+  // a finished cut's two pieces as choices, named by where they sit relative to each other
+  const [hint, setHint] = useState<0 | 1 | null>(null);
+  const choices = useMemo(() => {
+    if (!tool.split) return null;
+    const [a, b] = [pieceCenter(k, tool.cuts, tool.split[0]), pieceCenter(k, tool.cuts, tool.split[1])];
+    const across = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]);
+    const first: 0 | 1 = across ? (a[0] <= b[0] ? 0 : 1) : a[1] >= b[1] ? 0 : 1; // left / top first
+    const second: 0 | 1 = first === 0 ? 1 : 0;
+    return [
+      { i: first, label: across ? 'Keep left' : 'Keep top' },
+      { i: second, label: across ? 'Keep right' : 'Keep bottom' },
+    ];
+  }, [k, tool.split, tool.cuts]);
   // this unfold was the one that matched (not an earlier one, viewed again)
   const justMatched = !!play && solvedOn(play) === used;
 
@@ -114,7 +129,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
       {drafting ? 'Undo, move a point, or cancel' : 'Unfold, or undo a cut'}
     </>
   ) : tool.split
-    ? 'Tap the piece to keep. The other piece falls away'
+    ? 'Tap the piece to keep, or pick it below'
     : tool.path.length === 1
       ? 'Tap a grid point to snip a straight line'
       : drafting
@@ -210,6 +225,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             split={tool.split}
             onTap={tool.onTap}
             onMove={tool.move}
+            {...(hint !== null ? { keepHint: hint } : {})}
             out={tool.out}
             disabled={busy || !!play?.finished}
             snipKey={tool.snipKey}
@@ -271,7 +287,35 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
               </button>
             </>
           )
-        ) : tool.split || drafting ? (
+        ) : tool.split && choices ? (
+          // the cut is done: the choice is which piece to keep, so that's what the buttons are
+          <>
+            <button
+              className="btn btn-ghost"
+              onClick={tool.undo}
+              aria-label="Undo the last snip"
+            >
+              <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
+            </button>
+            {choices.map(({ i, label }) => (
+              <button
+                key={i}
+                className="btn btn-primary flex-1 gap-1.5 whitespace-nowrap !px-3"
+                onClick={() => {
+                  setHint(null);
+                  tool.keep(i);
+                }}
+                onPointerEnter={() => setHint(i)}
+                onPointerLeave={() => setHint(null)}
+                onFocus={() => setHint(i)}
+                onBlur={() => setHint(null)}
+              >
+                <PieceIcon k={k} cuts={tool.cuts} piece={tool.split![i]!} />
+                {label}
+              </button>
+            ))}
+          </>
+        ) : drafting ? (
           <>
             <button
               className="btn btn-ghost"
