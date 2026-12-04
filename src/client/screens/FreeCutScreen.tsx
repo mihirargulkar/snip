@@ -111,7 +111,7 @@ export const FreeCutScreen = ({
       </main>
 
       <p className="mb-2 flex items-center justify-center gap-1 text-sm font-semibold tabular-nums">
-        <Scissors size={16} weight="fill" aria-hidden /> {tool.used} snips
+        <Scissors size={16} weight="fill" aria-hidden /> {tool.used} {tool.used === 1 ? 'snip' : 'snips'}
         <span className="font-normal text-[var(--ink-dim)]">
           {' '}
           ·{' '}
