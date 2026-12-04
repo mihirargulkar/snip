@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pointInPolygon, polygonArea, removedMask, type Pt } from './geometry.ts';
-import { GRID, countSnips, finished, movePoint, pathSnips, pieces, snip } from './scissors.ts';
+import { GRID, countSnips, finished, movePoint, onGridTarget, pathSnips, pieces, snip } from './scissors.ts';
+import { outlineToCut } from './cut.ts';
+import { scoreMatch } from './score.ts';
+import { CURATED } from './curated.ts';
 
 const cut = (taps: Pt[]) => {
   let s = { path: [] as Pt[], done: false };
@@ -124,4 +127,22 @@ test('finished: the cut reached an edge; pathSnips counts straight runs once', (
   assert.equal(finished([[0, 0.5], [1, 0.5]], 1), true);
   assert.equal(finished([[0.75, 0.75], [0.5, 0.5], [1, 0.5]], 1, [corner]), true);
   assert.equal(pathSnips([[0, 0.5], [0.25, 0.5], [0.5, 0.5], [0.5, 0.25]]), 2, 'two snips in a line are one');
+});
+
+test('a cut can come back to its own starting point on an edge', () => {
+  // from review: (0,0) → (.5,.25) → (.5,-.25) → (0,0) is a teardrop pinned to the fold
+  const s = cut([[0, 0], [0.5, 0.25], [0.5, -0.25], [0, 0]]);
+  assert.equal(s.done, true);
+  assert.ok(pieces(s.path, 1), 'it splits the paper');
+});
+
+test('an old off-grid target is lined up with the grid, so the exact cut matches it', () => {
+  // from playtest: a day saved before targets sat on the grid (keyhole cut, corners half a square off)
+  const legacy = { k: 1 as const, cuts: [outlineToCut({ pts: [[0, -0.8], [0.2, -0.8], [0.25, -0.1], [0.75, -0.1], [0.65, 0.35], [0.35, 0.65], [0, 0.75]], keep: 'in' }, 1)] };
+  const target = onGridTarget(legacy);
+  const exact = cut([[0, -0.75], [0.25, -0.75], [0.25, -0.125], [0.75, -0.125], [0.625, 0.375], [0.375, 0.625], [0, 0.75]]).path;
+  const pr = pieces(exact, 1)!;
+  const mine = { k: 1 as const, cuts: [pr[0].some(([x]) => x === 1) ? pr[0] : pr[1]] };
+  assert.equal(scoreMatch(target, mine), 100);
+  assert.deepEqual(onGridTarget(CURATED[3]!), CURATED[3], 'grid targets are unchanged');
 });

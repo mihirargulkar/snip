@@ -1,6 +1,7 @@
 import { reddit, redis } from '@devvit/web/server';
 import { validateFlake, type Flake } from '../../shared/geometry';
 import { ATTEMPT_BUCKETS, TIME_BUCKETS, nextStreak, rankFor, timeBucket } from '../../shared/rules';
+import { onGridTarget } from '../../shared/scissors';
 import type { Play } from '../../shared/types';
 
 const key = {
@@ -38,9 +39,10 @@ export async function getDayOfPost(postId: string): Promise<number | null> {
 
 export async function getDay(n: number): Promise<DayRecord | null> {
   const h = await redis.hGetAll(key.day(n));
-  const target = h.target ? validateFlake(JSON.parse(h.target)) : null;
-  if (!target || !h.postId) return null;
-  return { target, postId: h.postId, makerName: h.makerName || null };
+  const stored = h.target ? validateFlake(JSON.parse(h.target)) : null;
+  if (!stored || !h.postId) return null;
+  // older days were saved before targets sat on the grid: line them up so every target can be cut exactly
+  return { target: onGridTarget(stored), postId: h.postId, makerName: h.makerName || null };
 }
 
 export async function saveDay(n: number, day: DayRecord): Promise<void> {

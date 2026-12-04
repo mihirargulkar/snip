@@ -71,11 +71,12 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
     }
     const r = snip(path, p, k, cuts);
     if (r.path === path) return;
-    if (done + pathSnips(r.path) > budget) {
-      setRefused((n) => n + 1);
-      return;
+    // an unfinished snip is checked against the running count; a finishing one by the exact count of the
+    // finished cut-out (which can be lower: a cut that cuts away or lines up with earlier edges)
+    if (!r.done) {
+      if (done + pathSnips(r.path) > budget) return setRefused((n) => n + 1);
+      return setPath(r.path);
     }
-    if (!r.done) return setPath(r.path);
     finish(r.path);
   };
 
@@ -119,7 +120,9 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
   const move = (i: number, p: Pt) => {
     const next = movePoint(path, i, p, k, cuts);
     if (!next) {
-      showToast('The cut can’t go there. It has to stay on the paper');
+      showToast(
+        'The cut can’t go there: it has to stay on the paper and can’t cross itself'
+      );
       return;
     }
     // moving the last point onto an edge finishes the cut; a finished cut re-splits around the move

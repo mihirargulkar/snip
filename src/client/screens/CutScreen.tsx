@@ -181,7 +181,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
       <main className="mat relative my-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl p-3">
         {unfolded ? (
-          <div className="relative aspect-square h-full max-h-[340px] max-w-full">
+          <div className="relative h-full w-full">
             {/* the paper and the traced outline lift together */}
             <div
               key={used}

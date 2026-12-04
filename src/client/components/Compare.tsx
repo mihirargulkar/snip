@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react';
 import { Check } from '@phosphor-icons/react';
-import { copiesOf, wedgePolygon, type Copy, type Flake, type Pt } from '../../shared/geometry';
+import { copiesOf, paperOutline, wedgePolygon, type Copy, type Flake, type Pt } from '../../shared/geometry';
 import { bestShift, shiftToUnits } from '../../shared/score';
 import { CutCopies, GraphPaper, PaperMask } from './FlakeView';
 
@@ -26,10 +26,13 @@ function onPaperEdge(p: Pt, w: Pt[]): boolean {
  */
 function snipRuns(c: Pt[], w: Pt[]): Pt[][] {
   const n = c.length;
+  const same = (p: Pt, q: Pt) => Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9;
   const cut = (i: number) => {
     const a = c[i]!,
       b = c[(i + 1) % n]!;
-    return !onPaperEdge([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w);
+    // an old keyhole cut joins its frame to its hole with a zero-width seam (the same edge both ways): no line
+    const seam = c.some((p, j) => same(p, b) && same(c[(j + 1) % n]!, a));
+    return !seam && !onPaperEdge([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w);
   };
   const start = Array.from({ length: n }, (_, i) => i).find((i) => !cut(i));
   if (start === undefined) return [[...c, c[0]!]]; // a hole: the whole outline is cut
@@ -56,8 +59,29 @@ function snipRuns(c: Pt[], w: Pt[]): Pt[][] {
 const TargetOutline = ({ flake, draw = false }: { flake: Flake; draw?: boolean }) => {
   const w = wedgePolygon(flake.k);
   const runs = flake.cuts.flatMap((c) => snipRuns(c, w));
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
     <>
+      {draw && (
+        // the traced outline goes all the way round the shape: where the shape meets the sheet's own
+        // edge (a trunk's base), that edge is stroked too, masked to the kept paper (so only the inner
+        // half of a double-width stroke shows, matching the snipped lines)
+        <>
+          <defs>
+            <PaperMask flake={flake} id={`om${id}`} />
+          </defs>
+          <polygon
+            points={paperOutline(flake.k).map((p) => p.join(',')).join(' ')}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={0.048}
+            strokeLinejoin="round"
+            mask={`url(#om${id})`}
+            className="outline-draw"
+            pathLength={1}
+          />
+        </>
+      )}
       {copiesOf(flake.k).map((cp, i) => (
         <g key={i} transform={attrOf(cp)}>
           {runs.map((r, j) => (

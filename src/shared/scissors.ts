@@ -73,20 +73,19 @@ function segmentsMeet(a: Pt, b: Pt, c: Pt, d: Pt, adjacent: boolean): boolean {
   return !adjacent; // adjacent snips only ever meet at their shared corner
 }
 
-/** The path crosses or touches itself somewhere other than where consecutive snips join. */
+/**
+ * The path crosses or touches itself somewhere other than where consecutive snips join (or where a cut
+ * that loops back ends on its own starting point).
+ */
 function selfCrossing(path: Pt[]): boolean {
+  const last = path.length - 1;
+  const loops = last >= 3 && same(path[0]!, path[last]!);
   for (let i = 0; i + 1 < path.length; i++)
-    for (let j = i + 1; j + 1 < path.length; j++)
-      if (
-        segmentsMeet(
-          path[i]!,
-          path[i + 1]!,
-          path[j]!,
-          path[j + 1]!,
-          j === i + 1
-        )
-      )
+    for (let j = i + 1; j + 1 < path.length; j++) {
+      const joined = j === i + 1 || (loops && i === 0 && j === last - 1);
+      if (segmentsMeet(path[i]!, path[i + 1]!, path[j]!, path[j + 1]!, joined))
         return true;
+    }
   return false;
 }
 
@@ -316,6 +315,21 @@ export function pathSnips(path: Pt[]): number {
     if (!straightOn) n++;
   }
   return n;
+}
+
+/**
+ * A puzzle's target with its corners on the grid the scissors snap to. Days saved before puzzles were
+ * grid-aligned (and old keyhole-style cuts) can have corners half a square off, which no cut can reach.
+ * Points on the paper's edge stay put: a snip can leave the paper anywhere along an edge.
+ */
+export function onGridTarget(f: Flake): Flake {
+  const w = wedgePolygon(f.k);
+  return {
+    k: f.k,
+    cuts: f.cuts.map((c) =>
+      c.map((p): Pt => (onBoundary(p, w) ? p : [round(p[0]), round(p[1])]))
+    ),
+  };
 }
 
 /** Undo the last snip (the scissors back up one point). */

@@ -13,6 +13,10 @@ const pointsOf = (pts: readonly (readonly number[])[]) => pts.map((p) => p.join(
 const attrOf = (c: Copy) => `translate(${c.tx} 0) rotate(${c.rot}) scale(${c.sx} ${c.sy})`;
 const cssOf = (c: Copy) => `translate(${c.tx}px, 0px) rotate(${c.rot}deg) scale(${c.sx}, ${c.sy})`;
 const FOLDED = 'translate(0px, 0px) rotate(0deg) scale(1, 1)';
+/** How long the unfold's zoom-out takes (the copies' transition is 650ms plus their stagger). */
+const UNFOLD_MS = 760;
+/** The cutting screen's margin around the folded piece (Paper's PAD), so an unfold starts in the same frame. */
+const FRAME_PAD = 0.16;
 
 /** Grow the wedge ~1% about its center so neighboring copies overlap a hair (no fold hairlines). */
 function clipPoints(flake: Flake): string {
@@ -97,12 +101,42 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
     };
   }, [animateUnfold, flake.k]);
 
+  // the view starts framed on the folded piece exactly as the cutting screen shows it, and eases out to
+  // the whole sheet as the copies fan open, so pressing Unfold never snaps the paper to a new size
+  const [zoom, setZoom] = useState(() =>
+    animateUnfold && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1
+  );
+  useEffect(() => {
+    if (!animateUnfold || zoom === 1) return;
+    let raf = 0,
+      t0 = 0;
+    const tick = (now: number) => {
+      t0 ||= now;
+      const v = Math.min(1, (now - t0) / UNFOLD_MS);
+      setZoom(v);
+      if (v < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const end = setTimeout(() => setZoom(1), UNFOLD_MS + 200); // frames pause in hidden tabs
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(end);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per unfold; zoom only gates the start
+  }, [animateUnfold]);
+  const w0 = wedgePolygon(flake.k);
+  const [fx0, fx1] = [Math.min(...w0.map((p) => p[0])) - FRAME_PAD, Math.max(...w0.map((p) => p[0])) + FRAME_PAD];
+  const [fy0, fy1] = [Math.min(...w0.map((p) => p[1])) - FRAME_PAD, Math.max(...w0.map((p) => p[1])) + FRAME_PAD];
+  const ez = 1 - (1 - zoom) ** 4; // the copies' own curve: fast out, long settle
+  const mix = (a: number, b: number) => a + (b - a) * ez;
+  const viewBox = `${mix(fx0, -1)} ${mix(-fy1, -1)} ${mix(fx1 - fx0, 2)} ${mix(fy1 - fy0, 2)}`;
+
   const copies = copiesOf(flake.k);
   const wedge = pointsOf(wedgePolygon(flake.k));
 
   if (phase === 'done') {
     return (
-      <svg viewBox="-1 -1 2 2" className={className} role="img" aria-label={label ?? 'Paper cut-out'}>
+      <svg viewBox={viewBox} className={className} role="img" aria-label={label ?? 'Paper cut-out'}>
         <defs>
           <PaperMask flake={flake} id={`s${id}`} />
           <GraphPaper id={`gp${id}`} />
@@ -115,7 +149,7 @@ export const FlakeView = ({ flake, animateUnfold = false, className, label }: Pr
   }
 
   return (
-    <svg viewBox="-1 -1 2 2" className={className} role="img" aria-label={label ?? 'Paper cut-out'}>
+    <svg viewBox={viewBox} className={className} role="img" aria-label={label ?? 'Paper cut-out'}>
       <defs>
         <GraphPaper id={`gp${id}`} />
         <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="4" height="4">

@@ -40,6 +40,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   const seconds = solveSeconds(play);
   const solved = solvedOn(play);
   const firstTry = solved === 1;
+  const beaten = percentBeaten(hist, attemptBucket(play));
 
   // the attempts number rolls up once the card is on screen
   const [shown, setShown] = useState(0);
@@ -74,7 +75,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col px-5 pb-4 pt-4">
+    <div className="mx-auto flex h-full max-w-md flex-col overflow-y-auto px-5 pb-4 pt-4">
       <OldPostBanner day={day} />
 
       <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-dim)]">
@@ -88,7 +89,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       {/* the one big number: the unfold that matched (X if none), out of the six you get */}
       <div className="mt-3 text-center">
         <p
-          className="relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums"
+          className="relative inline-block text-7xl font-black leading-none tracking-tight tabular-nums [@media(max-height:720px)]:text-5xl"
           aria-label={`${solved ?? 'X'} out of ${MAX_UNFOLDS}`}
         >
           {solved === null ? 'X' : <Count value={shown} duration={700} />}
@@ -100,10 +101,9 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
           <Tiles unfolds={play.unfolds} big />
         </div>
         <p className="mt-3 text-xl font-extrabold tracking-tight">{verdictFor(solved)}</p>
-        {solved !== null && (
-          <p className="text-sm text-[var(--ink-dim)]">
-            better than {percentBeaten(hist, attemptBucket(play))}% of players
-          </p>
+        {/* only when someone actually did worse (the first finisher of the day beats nobody yet) */}
+        {solved !== null && beaten > 0 && (
+          <p className="text-sm text-[var(--ink-dim)]">better than {beaten}% of players</p>
         )}
         {best && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-2)] px-3 py-1 text-sm font-semibold tabular-nums">
@@ -119,7 +119,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
       {solved !== null && best ? (
         // solved: your cut-out is the trophy. It rises onto the mat under a soft light, the target's
         // outline traces around it (they match), and a stamp names the try that did it
-        <section className="result-moment relative mt-6 flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-3xl px-5 pb-[72px] pt-6 mat">
+        <section className="result-moment relative mt-6 flex min-h-[280px] [@media(max-height:720px)]:mt-3 flex-1 shrink-0 items-center justify-center overflow-hidden rounded-3xl px-5 pb-[68px] pt-6 mat">
           <div
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgb(255_255_255/0.16),transparent_62%)]"
             aria-hidden
@@ -137,7 +137,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
         </section>
       ) : (
         // not solved: the comparison shows what to cut and what to keep; the target rides its corner
-        <section className="relative mt-6 mr-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat">
+        <section className="relative mt-6 mr-3 flex min-h-[260px] [@media(max-height:720px)]:mt-4 flex-1 shrink-0 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat">
           {best && (
             <Compare
               target={day.target}
@@ -175,7 +175,7 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
           <dd className="font-bold tabular-nums">
             {seconds === null ? '—' : formatTime(seconds)}
           </dd>
-          {seconds !== null && (
+          {seconds !== null && percentFaster(times, seconds) > 0 && (
             <dd className="text-[var(--ink-dim)]">
               faster than {percentFaster(times, seconds)}%
             </dd>
