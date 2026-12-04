@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024">
+  <!-- Snip's icon: the scissors mascot on the cutting mat. Centered for Reddit's circle crop. -->
+  <rect width="64" height="64" fill="#1d7a5a"/>
+  <g stroke="#ffffff" stroke-opacity="0.08" stroke-width="0.3">
+    <path d="M8 0V64M16 0V64M24 0V64M32 0V64M40 0V64M48 0V64M56 0V64M0 8H64M0 16H64M0 24H64M0 32H64M0 40H64M0 48H64M0 56H64"/>
+  </g>
+  <g transform="translate(32 32) scale(0.7) translate(-32 -33)">
+    <g stroke-linecap="round">
+      <path d="M30 34 L12 6" stroke="#ffffff" stroke-width="7"/>
+      <path d="M34 34 L52 6" stroke="#ffffff" stroke-width="7"/>
+      <circle cx="20" cy="50" r="9" fill="none" stroke="#ff6b35" stroke-width="5"/>
+      <circle cx="44" cy="50" r="9" fill="none" stroke="#ff6b35" stroke-width="5"/>
+      <path d="M28 38 L23 43 M36 38 L41 43" stroke="#ff6b35" stroke-width="5"/>
+    </g>
+    <circle cx="32" cy="34" r="9" fill="#ff6b35"/>
+    <circle cx="29" cy="32.5" r="1.6" fill="#121213"/>
+    <circle cx="35" cy="32.5" r="1.6" fill="#121213"/>
+    <path d="M29 36.5 Q32 39.5 35 36.5" stroke="#121213" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
