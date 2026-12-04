@@ -168,6 +168,20 @@ body,
 .coach-pill {
   transition: transform 420ms cubic-bezier(0.45, 0, 0.1, 1);
 }
+/* the solved result card: the cut-out rises in, then (sooner than on the cut screen) the outline
+   traces, the paper lifts and the stamp lands */
+@keyframes result-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.94); }
+}
+.result-rise {
+  animation: result-rise 650ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+.result-moment .outline-draw { animation-delay: 450ms; }
+.result-moment .match-lift { animation-delay: 1150ms; }
+.result-moment .match-stamp { animation-delay: 1200ms; }
+@media (prefers-reduced-motion: reduce) {
+  .result-rise { animation: none; }
+}
 /* a snip refused for lack of snips: the counter shakes its head */
 @keyframes nudge {
   20% { transform: translateX(-4px); }

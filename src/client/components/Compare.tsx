@@ -140,9 +140,11 @@ export const MatchOutline = ({ target, player }: { target: Flake; player: Flake 
 };
 
 /** …then the Match stamp lands on the mat. */
-export const MatchStamp = () => (
-  <p className="match-stamp absolute left-1/2 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[var(--paper)] px-4 py-1.5 text-base font-extrabold text-[#121213] shadow-[0_6px_18px_rgb(0_0_0/0.25)]">
-    <Check size={18} weight="bold" className="text-[var(--mat)]" aria-hidden /> Match!
+export const MatchStamp = ({ label = 'Match!', at = 'top-3' }: { label?: string; at?: string }) => (
+  <p
+    className={`match-stamp absolute left-1/2 ${at} z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--paper)] px-4 py-1.5 text-base font-extrabold text-[#121213] shadow-[0_6px_18px_rgb(0_0_0/0.25)]`}
+  >
+    <Check size={18} weight="bold" className="text-[var(--mat)]" aria-hidden /> {label}
   </p>
 );
 

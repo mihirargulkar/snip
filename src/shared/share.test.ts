@@ -8,3 +8,7 @@ test('shareText is spoiler-free and exact', () => {
   // unsolved: no flag even under par
   assert.equal(shareText(12, [40, 75, 80, 91, 95, 96], 5, 8), '✂️ Snip #12 · X/6 ⬜🟧🟧🟨🟨🟨 · ✂ 5 snips · par 8');
 });
+
+test('one snip is a snip', () => {
+  assert.equal(shareText(3, [40], 1, 8), '✂️ Snip #3 · X/6 ⬜ · ✂ 1 snip · par 8');
+});

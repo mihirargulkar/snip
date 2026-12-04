@@ -17,7 +17,7 @@ import {
 import { countSnips, parOf } from '../../shared/scissors';
 import type { Play, StateResponse } from '../../shared/types';
 import { postJoin, postShare } from '../api';
-import { Compare, CompareLegend } from '../components/Compare';
+import { Compare, CompareLegend, MatchOutline, MatchStamp } from '../components/Compare';
 import { Count } from '../components/Count';
 import { FlakeView } from '../components/FlakeView';
 import { Mascot } from '../components/Mascot';
@@ -39,7 +39,6 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
   const streak = me?.streak ?? 0;
   const seconds = solveSeconds(play);
   const solved = solvedOn(play);
-  const perfect = play.best === 100; // your shape matches: nothing to mark on the comparison
   const firstTry = solved === 1;
 
   // the attempts number rolls up once the card is on screen
@@ -100,19 +99,16 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
         <div className="mt-3">
           <Tiles unfolds={play.unfolds} big />
         </div>
-        <p className="mt-2 text-sm">
-          <span className="font-bold">{verdictFor(solved)}</span>
-          {solved !== null && (
-            <span className="text-[var(--ink-dim)]">
-              {' '}
-              · better than {percentBeaten(hist, attemptBucket(play))}% of players
-            </span>
-          )}
-        </p>
+        <p className="mt-3 text-xl font-extrabold tracking-tight">{verdictFor(solved)}</p>
+        {solved !== null && (
+          <p className="text-sm text-[var(--ink-dim)]">
+            better than {percentBeaten(hist, attemptBucket(play))}% of players
+          </p>
+        )}
         {best && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-2)] px-3 py-1 text-sm font-semibold tabular-nums">
             <Scissors size={14} weight="fill" aria-hidden /> {countSnips(best)}{' '}
-            snips
+            {countSnips(best) === 1 ? 'snip' : 'snips'}
             <span className="font-normal text-[var(--ink-dim)]">
               · {parLabel(countSnips(best), parOf(day.target), solved !== null)}
             </span>
@@ -120,32 +116,51 @@ export const ResultScreen = ({ state, play, onMakeOwn, onGallery }: Props) => {
         )}
       </div>
 
-      {/* hero: your cut-out on the mat; the target rides its corner as a satellite */}
-      <section className="relative mt-6 mr-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat">
-        {best && (
-          <Compare
-            target={day.target}
-            player={best}
-            className={`aspect-square h-full max-h-[290px] min-h-0 ${perfect ? 'flutter' : ''}`}
+      {solved !== null && best ? (
+        // solved: your cut-out is the trophy. It rises onto the mat under a soft light, the target's
+        // outline traces around it (they match), and a stamp names the try that did it
+        <section className="result-moment relative mt-6 flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-3xl px-5 pb-[72px] pt-6 mat">
+          <div
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgb(255_255_255/0.16),transparent_62%)]"
+            aria-hidden
           />
-        )}
-        <p className="absolute bottom-3 left-4 text-xs font-semibold text-[var(--ink-dim)]">
-          You
-        </p>
-        {!perfect && (
+          <div className="result-rise relative aspect-square h-full max-h-[290px] min-h-0">
+            <div className="match-lift relative h-full w-full">
+              <FlakeView flake={best} className="h-full w-full" label="Your cut-out" />
+              <MatchOutline target={day.target} player={best} />
+            </div>
+          </div>
+          <MatchStamp
+            at="bottom-4"
+            label={solved === 1 ? 'Matched first try' : `Matched on try ${solved}`}
+          />
+        </section>
+      ) : (
+        // not solved: the comparison shows what to cut and what to keep; the target rides its corner
+        <section className="relative mt-6 mr-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl px-5 pb-10 pt-6 mat">
+          {best && (
+            <Compare
+              target={day.target}
+              player={best}
+              className="aspect-square h-full max-h-[290px] min-h-0"
+            />
+          )}
+          <p className="absolute bottom-3 left-4 text-xs font-semibold text-[var(--ink-dim)]">
+            You
+          </p>
           <CompareLegend className="absolute bottom-3 right-4" />
-        )}
-        <figure className="absolute -right-3 -top-5 flex w-[84px] flex-col items-center rounded-2xl px-2 pb-1.5 pt-2 mat ring-4 ring-[var(--bg)] shadow-[0_8px_24px_rgb(0_0_0/0.22)]">
-          <FlakeView
-            flake={day.target}
-            className="h-14 w-14"
-            label="Today's target"
-          />
-          <figcaption className="mt-0.5 text-[11px] font-semibold text-[var(--ink-dim)]">
-            Target
-          </figcaption>
-        </figure>
-      </section>
+          <figure className="absolute -right-3 -top-5 flex w-[84px] flex-col items-center rounded-2xl px-2 pb-1.5 pt-2 mat ring-4 ring-[var(--bg)] shadow-[0_8px_24px_rgb(0_0_0/0.22)]">
+            <FlakeView
+              flake={day.target}
+              className="h-14 w-14"
+              label="Today's target"
+            />
+            <figcaption className="mt-0.5 text-[11px] font-semibold text-[var(--ink-dim)]">
+              Target
+            </figcaption>
+          </figure>
+        </section>
+      )}
 
       {/* one quiet line instead of a row of boxes */}
       <dl className="mt-4 flex items-center justify-center gap-4 text-sm">
