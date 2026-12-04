@@ -14,6 +14,8 @@ export type Play = {
 export type DayInfo = {
   n: number;
   target: Flake;
+  /** What the target is ("Pine tree"), for a curated puzzle; null for a community one. */
+  name: string | null;
   makerName: string | null;
   currentDay: number;
   currentPostId: string | null;

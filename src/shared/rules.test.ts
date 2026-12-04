@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { CURATED } from './curated.ts';
+import { CURATED, CURATED_NAMES, curatedName } from './curated.ts';
 import assert from 'node:assert/strict';
 import type { Flake } from './geometry.ts';
 import type { GalleryEntry } from './types.ts';
@@ -168,4 +168,10 @@ test('parLabel reads like golf', () => {
   assert.equal(parLabel(7, 7, true), 'par ⛳');
   assert.equal(parLabel(9, 7, true), '+2');
   assert.equal(parLabel(3, 7, false), 'par 7', 'few snips without a match is not under par');
+});
+
+test('every curated puzzle has a name, and only curated puzzles are named', () => {
+  assert.equal(CURATED_NAMES.length, CURATED.length);
+  assert.equal(curatedName(CURATED[3]!), 'Pine tree');
+  assert.equal(curatedName({ k: 1, cuts: [[[0, 0], [1, 0], [1, 1]]] }), null);
 });

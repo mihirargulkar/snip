@@ -3,6 +3,7 @@ import { context, reddit } from '@devvit/web/server';
 import { keepsPaper, removedMask, validateFlake } from '../../shared/geometry';
 import { scoreMatch } from '../../shared/score';
 import { budgetOf, countSnips, parOf } from '../../shared/scissors';
+import { curatedName } from '../../shared/curated';
 import {
   applyUnfold,
   attemptBucket,
@@ -107,6 +108,7 @@ api.get('/state', async (c) => {
     day: {
       n,
       target: day.target,
+      name: curatedName(day.target),
       makerName: day.makerName,
       currentDay,
       currentPostId: current?.postId ?? null,

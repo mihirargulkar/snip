@@ -186,7 +186,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
         />
         <figcaption className="text-sm leading-snug text-[var(--ink-dim)]">
           <span className="block font-bold text-[var(--ink)]">
-            {unfolded ? 'The target' : 'Make this'}
+            {day.name ?? (day.makerName ? `u/${day.makerName}'s cut-out` : unfolded ? 'The target' : 'Make this')}
           </span>
           {unfolded
             ? 'Compare it with yours below.'

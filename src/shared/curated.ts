@@ -48,3 +48,29 @@ export const CURATED: Flake[] = [
   half([[0, -0.375], [0.125, -0.375], [0.125, -0.75], [0.75, -0.75], [0.75, 0.625], [0.5, 0.625], [0.5, 0.375], [0.25, 0.375], [0.25, 0.625], [0, 0.625]]),
   half([[0, -0.65], [0.75, -0.65], [0.55, -0.4], [0.5, 0.3], [0.3, 0.6], [0.1, 0.65], [0.08, 0.8], [0, 0.8]]),
 ];
+
+/** What each curated puzzle is, by index (shown on the target card). */
+export const CURATED_NAMES = [
+  'Diamond',
+  'Rocket',
+  'Butterfly',
+  'Pine tree',
+  'Heart',
+  'House',
+  'Arrow',
+  'Crown',
+  'Mushroom',
+  'Star',
+  'Trophy',
+  'Person',
+  'Cat',
+  'Castle',
+  'Bell',
+];
+
+/** The name of a curated puzzle, or null for anything else (a community cut-out, an older day). */
+export function curatedName(target: Flake): string | null {
+  const s = JSON.stringify(target);
+  const i = CURATED.findIndex((c) => JSON.stringify(c) === s);
+  return i < 0 ? null : (CURATED_NAMES[i] ?? null);
+}
