@@ -31,6 +31,8 @@ type Props = {
   keepHint?: 0 | 1;
   /** When this first turns true on fresh paper, a whole sheet folds in half to show where the fold is. */
   intro?: boolean;
+  /** Hold the opening fold at its start (the whole sheet, flat) until this turns false, e.g. under the walkthrough. */
+  introWait?: boolean;
 };
 
 const PAD = 0.16;
@@ -128,6 +130,7 @@ export const Paper = ({
   snipKey = 0,
   keepHint,
   intro = false,
+  introWait = false,
 }: Props) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
@@ -183,8 +186,9 @@ export const Paper = ({
       setIp(0);
     }
   }
+  // armed at mount, so whatever covers the paper (the walkthrough) fades onto the flat sheet, not a jump to it
   useEffect(() => {
-    if (!introRun) return;
+    if (!introRun || introWait) return;
     let raf = 0,
       t0 = 0;
     const tick = (now: number) => {
@@ -200,7 +204,7 @@ export const Paper = ({
       cancelAnimationFrame(raf);
       clearTimeout(done);
     };
-  }, [introRun]);
+  }, [introRun, introWait]);
   const opening = ip < 1;
   const foldP = smooth((ip - 0.12) / 0.5); // 0 flat → 1 folded over
   const zoomP = smooth((ip - 0.55) / 0.45); // 0 whole sheet in view → 1 the folded half

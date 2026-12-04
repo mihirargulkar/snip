@@ -267,7 +267,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
               out={tool.out}
               disabled={busy || !!play?.finished}
               snipKey={tool.snipKey}
-              intro={!tutorial && !play?.finished}
+              intro={!play?.finished}
+              introWait={tutorial}
             />
           </div>
         )}
