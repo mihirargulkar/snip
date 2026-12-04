@@ -111,9 +111,8 @@ await wait(1100); beat('unfold');
 await page.evaluate(() => window.tapButton('Unfold'));
 await page.evaluate(() => window.hideFinger());
 await wait(2900); beat('lock'); // the match moment: outline traces on, paper lifts, stamp lands
-await page.evaluate(() => window.tapButton('See results')); // a match on the first unfold ends it: 1/6
-await page.evaluate(() => window.hideFinger());
-await wait(3800); beat('make');
+// a match on the first unfold ends it: the results open on their own (1/6), the cut-out as the trophy
+await wait(4800); beat('make'); // the results moment plays out (~3.2s)
 await page.evaluate(() => window.tapButton('Make your own'));
 await wait(600);
 for (const p of [[0, 0.5], [0.5, 0], [0, -0.5], [0.06, 0]]) await page.evaluate((p) => window.tapPaper(p), p);

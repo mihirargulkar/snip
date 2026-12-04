@@ -174,11 +174,12 @@ body,
   from { opacity: 0; transform: translateY(16px) scale(0.94); }
 }
 .result-rise {
-  animation: result-rise 650ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  animation: result-rise 1000ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
 }
-.result-moment .outline-draw { animation-delay: 450ms; }
-.result-moment .match-lift { animation-delay: 1150ms; }
-.result-moment .match-stamp { animation-delay: 1200ms; }
+/* unhurried: a reveal, not a flash */
+.result-moment .outline-draw { animation-duration: 1400ms; animation-delay: 800ms; }
+.result-moment .match-lift { animation-duration: 1000ms; animation-delay: 2200ms; }
+.result-moment .match-stamp { animation-duration: 750ms; animation-delay: 2400ms; }
 @media (prefers-reduced-motion: reduce) {
   .result-rise { animation: none; }
 }
