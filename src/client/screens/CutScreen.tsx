@@ -41,8 +41,10 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
   );
 
   // Start the solve clock (server-side, once) when the puzzle is opened, after any tutorial.
+  const startedRef = useRef(false); // once per visit: reopening "How to play" mustn't call it again
   useEffect(() => {
-    if (!me || me.play?.finished || tutorial) return;
+    if (!me || me.play?.finished || tutorial || startedRef.current) return;
+    startedRef.current = true;
     postStart()
       .then((res) => {
         setOffset(res.now - Date.now());
@@ -58,15 +60,18 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
   // the play just ended on this unfold: let the match moment (or the last comparison) play, then the results
   const ended = !!unfolded && !!play?.finished;
-  const finish = useRef(onFinished); // the parent hands a new callback each render; the timer shouldn't restart
+  // the parent hands a new callback each render, and a refetched play is a new object: neither restarts the timer
+  const finish = useRef(onFinished);
+  const latest = useRef(play);
   useEffect(() => {
     finish.current = onFinished;
+    latest.current = play;
   });
   useEffect(() => {
-    if (!ended || !play) return;
-    const t = setTimeout(() => finish.current(play), justMatched ? 2700 : 3000);
+    if (!ended) return;
+    const t = setTimeout(() => latest.current && finish.current(latest.current), justMatched ? 2700 : 3000);
     return () => clearTimeout(t);
-  }, [ended, play, justMatched]);
+  }, [ended, justMatched]);
 
   const unfold = async () => {
     if (!me) return showLoginPrompt();
@@ -188,7 +193,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
                 className="h-full w-full"
                 label="Your unfolded cut-out"
               />
-              {justMatched && <MatchOutline target={day.target} />}
+              {justMatched && <MatchOutline target={day.target} player={unfolded.flake} />}
             </div>
             {/* a miss: once the paper has opened, the comparison with the target fades in over it */}
             {!justMatched && play && (
@@ -294,7 +299,7 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
             </button>
             <button
               className="btn btn-primary flex-1"
-              disabled={busy || tool.cuts.length === 0}
+              disabled={busy || tool.cuts.length === 0 || tool.used > tool.budget}
               onClick={unfold}
             >
               {busy ? 'Unfolding…' : 'Unfold'}

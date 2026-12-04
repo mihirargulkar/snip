@@ -240,6 +240,7 @@ export const Paper = ({
 
   // pressing on a point of the cut picks it up to drag
   const down = (e: PointerEvent<SVGSVGElement>) => {
+    setDrag(null); // a new press never carries a pick-up over from a touch that was cancelled
     if (disabled || opening || !onMove || gliding) return;
     const p = toMath(e);
     const i = p ? pointAt(p) : null;
@@ -326,6 +327,8 @@ export const Paper = ({
       }}
       onPointerDown={down}
       onPointerUp={up}
+      onPointerCancel={() => setDrag(null)}
+      onLostPointerCapture={() => setDrag(null)}
       onPointerMove={(e) => setHover(toMath(e))}
       onPointerLeave={() => setHover(null)}
       role="application"

@@ -20,7 +20,15 @@ export const App = () => {
     getState()
       .then((s) => {
         setState(s);
-        setScreen(s.me?.play?.finished ? 'result' : 'cut');
+        // the puzzle screen gives way to the results when the play is done; a detour (gallery, make
+        // your own) stays put, and its back button goes to the results
+        setScreen((now) =>
+          now === 'cut' || now === 'result'
+            ? s.me?.play?.finished
+              ? 'result'
+              : 'cut'
+            : now
+        );
       })
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : 'Could not load Snip')

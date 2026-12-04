@@ -11,9 +11,9 @@ const STEP = Math.round((GRID * RASTER) / 2);
 export const MAX_SHIFT = 2 * STEP;
 /** The right shape at the wrong size: judged resized to the target's, minus SIZE_POINTS per 100% size off. */
 const SIZE_POINTS = 15;
-/** Beyond this size ratio, or centers further apart (px, a quarter of the paper), it's a different cut. */
+/** Beyond this size ratio, or centers further apart than a slide may go (two squares), it's a different cut. */
 const MAX_SIZE_RATIO = 1.6;
-const MAX_CENTER_GAP = RASTER / 4;
+const MAX_CENTER_GAP = MAX_SHIFT;
 
 const toScore = (overlap: number) =>
   Math.round(100 * Math.max(0, Math.min(1, (overlap - ZERO_OVERLAP) / (PERFECT_OVERLAP - ZERO_OVERLAP))));
@@ -22,7 +22,12 @@ const toScore = (overlap: number) =>
  * The player's figure resized (about its center) to the target figure's area and centered on it, then
  * scored like any cut, less a little for the size difference. 0 if the sizes or places are too far apart.
  */
-function scaledScore(target: Uint8Array, mine: Uint8Array, paper: Uint8Array): number {
+function scaledScore(
+  target: Uint8Array,
+  mine: Uint8Array,
+  paper: Uint8Array
+): { score: number; dx: number; dy: number } {
+  const none = { score: 0, dx: 0, dy: 0 };
   const stats = (m: Uint8Array) => {
     let n = 0, x = 0, y = 0;
     for (let j = 0; j < RASTER; j++)
@@ -35,10 +40,10 @@ function scaledScore(target: Uint8Array, mine: Uint8Array, paper: Uint8Array): n
     return { n, x: x / n, y: y / n };
   };
   const t = stats(target), p = stats(mine);
-  if (!t.n || !p.n) return 0;
+  if (!t.n || !p.n) return none;
   const s = Math.sqrt(t.n / p.n); // linear size factor that turns the player's figure into the target's area
   const ratio = Math.max(s, 1 / s);
-  if (ratio > MAX_SIZE_RATIO || Math.hypot(t.x - p.x, t.y - p.y) > MAX_CENTER_GAP) return 0;
+  if (ratio > MAX_SIZE_RATIO || Math.hypot(t.x - p.x, t.y - p.y) > MAX_CENTER_GAP) return none;
   let both = 0, either = 0;
   for (let j = 0; j < RASTER; j++)
     for (let i = 0; i < RASTER; i++) {
@@ -49,7 +54,12 @@ function scaledScore(target: Uint8Array, mine: Uint8Array, paper: Uint8Array): n
       both += a & b;
       either += a | b;
     }
-  return Math.max(0, toScore(both / either) - Math.round(SIZE_POINTS * (ratio - 1)));
+  // dx/dy: how far the player's figure was moved to sit on the target's (raster px), like a slide
+  return {
+    score: Math.max(0, toScore(both / either) - Math.round(SIZE_POINTS * (ratio - 1))),
+    dx: Math.round(t.x - p.x),
+    dy: Math.round(t.y - p.y),
+  };
 }
 
 const paperMasks = new Map<FoldK, { mask: Uint8Array; area: number }>();
@@ -135,8 +145,12 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
       figA[i] = figureIsCut ? a[i]! : 1 - a[i]!;
       figB[i] = figureIsCut ? b[i]! : 1 - b[i]!;
     }
-  const score = Math.max(toScore(overlap), scaledScore(figA, figB, paper));
-  return { dx: best.dx, dy: best.dy, score };
+  // the better of the two readings. The offset shown stays the whole-square slide (a miss is drawn where
+  // you cut it), unless the resized reading is what made it a match: then it's the offset that lined them up.
+  const plain = toScore(overlap);
+  const resized = scaledScore(figA, figB, paper);
+  if (resized.score >= 100 && plain < 100) return resized;
+  return { dx: best.dx, dy: best.dy, score: Math.max(plain, resized.score) };
 }
 
 export function scoreMatch(target: Flake, player: Flake): number {

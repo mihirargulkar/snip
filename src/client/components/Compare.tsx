@@ -127,13 +127,17 @@ export const Compare = ({ target, player, className }: { target: Flake; player: 
  * The moment an unfold matches, once the paper has opened: the target's outline traces itself around
  * your shape (they line up). Sits over the unfolded FlakeView, inside whatever lifts it.
  */
-export const MatchOutline = ({ target }: { target: Flake }) => (
-  <svg viewBox="-1 -1 2 2" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-    <g transform="scale(1,-1)">
-      <TargetOutline flake={target} draw />
-    </g>
-  </svg>
-);
+export const MatchOutline = ({ target, player }: { target: Flake; player: Flake }) => {
+  // drawn where your shape is: a match may have been lined up by a slide of a square or two
+  const [ux, uy] = useMemo(() => shiftToUnits(bestShift(target, player)), [target, player]);
+  return (
+    <svg viewBox="-1 -1 2 2" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      <g transform={`scale(1,-1) translate(${-ux} ${-uy})`}>
+        <TargetOutline flake={target} draw />
+      </g>
+    </svg>
+  );
+};
 
 /** …then the Match stamp lands on the mat. */
 export const MatchStamp = () => (

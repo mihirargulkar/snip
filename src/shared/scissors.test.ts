@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pointInPolygon, polygonArea, removedMask, type Pt } from './geometry.ts';
-import { GRID, countSnips, movePoint, pieces, snip } from './scissors.ts';
+import { GRID, countSnips, finished, movePoint, pathSnips, pieces, snip } from './scissors.ts';
 
 const cut = (taps: Pt[]) => {
   let s = { path: [] as Pt[], done: false };
@@ -106,4 +106,22 @@ test('a point of a cut can be moved to another grid point', () => {
   assert.equal(movePoint(path, 1, [0, 0.25], 1), null);
   // nor into a cut-away piece
   assert.equal(movePoint([[0.75, 0.75], [0.5, 0.5]], 1, [0.875, 0.875], 1, [corner]), null);
+});
+
+test('the scissors cannot cross or run back along their own cut', () => {
+  // from review: (0,.5) (.75,.5) (.5,.75) (.5,.25) crossed the first snip
+  let s = { path: [] as Pt[], done: false };
+  for (const t of [[0, 0.5], [0.75, 0.5], [0.5, 0.75]] as Pt[]) s = snip(s.path, t, 1);
+  assert.deepEqual(snip(s.path, [0.5, 0.25], 1).path, s.path, 'crossing refused');
+  const straight = cut([[0, 0.5], [0.5, 0.5]]).path;
+  assert.deepEqual(snip(straight, [0.25, 0.5], 1).path, straight, 'running back along the last snip refused');
+  // a drag that would make the path cross itself is refused too
+  assert.equal(movePoint([[0, 0.5], [0.75, 0.5], [0.5, 0.75], [0.25, 0.75]], 3, [0.5, 0.25], 1), null);
+});
+
+test('finished: the cut reached an edge; pathSnips counts straight runs once', () => {
+  assert.equal(finished([[0, 0.5], [0.5, 0.5]], 1), false);
+  assert.equal(finished([[0, 0.5], [1, 0.5]], 1), true);
+  assert.equal(finished([[0.75, 0.75], [0.5, 0.5], [1, 0.5]], 1, [corner]), true);
+  assert.equal(pathSnips([[0, 0.5], [0.25, 0.5], [0.5, 0.5], [0.5, 0.25]]), 2, 'two snips in a line are one');
 });

@@ -48,6 +48,48 @@ function nearestOnBoundary(p: Pt, w: Pt[]): OnEdge {
 
 const onBoundary = (p: Pt, w: Pt[]) => nearestOnBoundary(p, w).d < 1e-6;
 
+/**
+ * Whether segments a–b and c–d meet anywhere, other than at a shared end point when `adjacent` (two
+ * snips of the path that meet at a corner). Overlapping along a line counts as meeting.
+ */
+function segmentsMeet(a: Pt, b: Pt, c: Pt, d: Pt, adjacent: boolean): boolean {
+  const r = sub(b, a),
+    q = sub(d, c),
+    ca = sub(c, a);
+  const den = r[0] * q[1] - r[1] * q[0];
+  const rr = r[0] * r[0] + r[1] * r[1];
+  if (Math.abs(den) < EPS) {
+    if (Math.abs(ca[0] * r[1] - ca[1] * r[0]) > 1e-9) return false; // parallel, apart
+    // on one line: do they overlap by more than a shared end point?
+    const t0 = (ca[0] * r[0] + ca[1] * r[1]) / rr,
+      t1 = ((d[0] - a[0]) * r[0] + (d[1] - a[1]) * r[1]) / rr;
+    const lo = Math.max(0, Math.min(t0, t1)),
+      hi = Math.min(1, Math.max(t0, t1));
+    return adjacent ? hi - lo > 1e-7 : hi - lo >= -1e-9;
+  }
+  const t = (ca[0] * q[1] - ca[1] * q[0]) / den,
+    u = (ca[0] * r[1] - ca[1] * r[0]) / den;
+  if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return false;
+  return !adjacent; // adjacent snips only ever meet at their shared corner
+}
+
+/** The path crosses or touches itself somewhere other than where consecutive snips join. */
+function selfCrossing(path: Pt[]): boolean {
+  for (let i = 0; i + 1 < path.length; i++)
+    for (let j = i + 1; j + 1 < path.length; j++)
+      if (
+        segmentsMeet(
+          path[i]!,
+          path[i + 1]!,
+          path[j]!,
+          path[j + 1]!,
+          j === i + 1
+        )
+      )
+        return true;
+  return false;
+}
+
 /** Still paper: inside the folded piece and not cut away. */
 const onPaper = (p: Pt, w: Pt[], cuts: Pt[][]) =>
   pointInPolygon(p, w) && !cuts.some((c) => pointInPolygon(p, c));
@@ -204,6 +246,9 @@ export function snip(
   const probe = lerp(tip, q, 1e-3 / len);
   if (!onPaper(probe, w, cuts)) return { path, done: false };
   const exit = firstExit(tip, q, [w, ...cuts]);
+  const end = exit !== null && exit < 1 - 1e-7 ? lerp(tip, q, exit) : q;
+  // the scissors can't cross (or run back along) the cut they're making
+  if (selfCrossing([...path, end])) return { path, done: false };
   if (exit !== null && exit < 1 - 1e-7)
     return { path: [...path, lerp(tip, q, exit)], done: true };
   if (onBoundary(q, w) || !pointInPolygon(q, w) || cutEdgeAt(q, cuts))
@@ -242,7 +287,35 @@ export function movePoint(
     if (exit !== null && exit < 1 - 1e-7) return null;
     if (j + 1 < last && onEdge(b)) return null; // only the last point may sit on an edge
   }
+  if (selfCrossing(next)) return null;
   return next;
+}
+
+/** The path has reached an edge (the paper's, or one an earlier cut left): the cut is complete. */
+export function finished(path: Pt[], k: FoldK, cuts: Pt[][] = []): boolean {
+  const tip = path[path.length - 1];
+  return (
+    path.length >= 2 &&
+    !!tip &&
+    (onBoundary(tip, wedgePolygon(k)) || !!cutEdgeAt(tip, cuts))
+  );
+}
+
+/** Snips in a cut still being made, counted like the finished outline: one per straight run. */
+export function pathSnips(path: Pt[]): number {
+  let n = 0;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i - 1],
+      b = path[i]!,
+      c = path[i + 1]!;
+    const straightOn =
+      a &&
+      Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) <
+        1e-9 &&
+      (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) > 0;
+    if (!straightOn) n++;
+  }
+  return n;
 }
 
 /** Undo the last snip (the scissors back up one point). */

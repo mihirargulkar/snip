@@ -4,6 +4,7 @@ import { removedMask, type Flake, type Pt } from './geometry.ts';
 import { RASTER, bestShift, scoreMatch } from './score.ts';
 import { CURATED } from './curated.ts';
 import { outlineToCut } from './cut.ts';
+import { pieces } from './scissors.ts';
 
 const deg = (d: number, r: number): Pt => [r * Math.cos((d * Math.PI) / 180), r * Math.sin((d * Math.PI) / 180)];
 const sum = (a: Uint8Array) => a.reduce((s, v) => s + v, 0);
@@ -110,4 +111,15 @@ test('the right shape at another size scores close', () => {
 test('the wrong shape still scores low', () => {
   const tiny: Flake = { k: 1, cuts: [outlineToCut({ pts: [[0, -0.2], [0.2, 0], [0, 0.2]], keep: 'in' }, 1)] };
   assert.ok(scoreMatch(CURATED[3]!, tiny) < 15);
+});
+
+test('a correct shape cut more than two squares out of place is not a match', () => {
+  // from review: the resized comparison centered shapes up to four squares apart for free
+  const crown: Pt[] = [[0, -0.5], [0.75, -0.5], [0.75, 0.5], [0.5, 0.125], [0.25, 0.625], [0, 0.25]];
+  const at = (dy: number): Flake => {
+    const pr = pieces(crown.map(([x, y]): Pt => [x, y + dy]), 1)!;
+    return { k: 1, cuts: [pr[0].some(([x]) => x === 1) ? pr[0] : pr[1]] };
+  };
+  assert.equal(scoreMatch(CURATED[7]!, at(-0.25)), 100, 'two squares off is lined up');
+  assert.ok(scoreMatch(CURATED[7]!, at(-0.375)) < 100, 'three squares off is a miss');
 });

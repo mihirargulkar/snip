@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { showToast } from '@devvit/web/client';
-import { countSnips, GRID, movePoint, pieces, snip, unsnip } from '../shared/scissors';
+import {
+  countSnips,
+  finished,
+  GRID,
+  movePoint,
+  pathSnips,
+  pieces,
+  snip,
+  unsnip,
+} from '../shared/scissors';
 import { pointInPolygon, type FoldK, type Pt } from '../shared/geometry';
 
 /**
@@ -21,7 +30,9 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
 
   // snips in the cut-out so far (a cut that follows an earlier one's edge doesn't count that stretch twice)
   const done = countSnips({ k, cuts });
-  const used = done + Math.max(0, path.length - 1);
+  const used = done + pathSnips(path); // the cut in progress counted like the server will: one per straight run
+  /** Snips the cut-out would have with this piece cut away (exactly what the server will count). */
+  const withCut = (piece: Pt[]) => countSnips({ k, cuts: [...cuts, piece] });
   // no snips left: nothing more can be snipped until you undo, move a point, or cancel
   const out = !split && used >= budget;
 
@@ -33,11 +44,19 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
           ? 1
           : null;
       if (keep === null) return;
-      setCuts([...cuts, split[keep === 0 ? 1 : 0]]); // the piece you don't keep falls away
+      const gone = split[keep === 0 ? 1 : 0]!;
+      if (withCut(gone) > budget) {
+        setRefused((n) => n + 1);
+        showToast(
+          `Keeping that piece takes ${withCut(gone)} snips, over your ${budget}. Keep the other, or undo`
+        );
+        return;
+      }
+      setCuts([...cuts, gone]); // the piece you don't keep falls away
       setCutPaths([...cutPaths, path]);
       setPath([]);
       setSplit(null);
-      setSnipKey(Date.now());
+      setSnipKey((n) => n + 1);
       return;
     }
     if (path.length === 0 && cuts.length >= maxCuts) {
@@ -50,20 +69,30 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
       setPath(unsnip(path));
       return;
     }
-    if (used >= budget) {
-      setRefused(Date.now());
-      return;
-    }
     const r = snip(path, p, k, cuts);
     if (r.path === path) return;
-    if (!r.done) return setPath(r.path);
-    const pair = pieces(r.path, k, cuts);
-    if (!pair) {
-      showToast('That cut doesn’t separate any paper. Snip into the paper');
+    if (done + pathSnips(r.path) > budget) {
+      setRefused((n) => n + 1);
       return;
     }
-    setPath(r.path);
+    if (!r.done) return setPath(r.path);
+    finish(r.path);
+  };
+
+  /** A cut that reached an edge: split the paper, unless neither piece can be kept within the budget. */
+  const finish = (next: Pt[]): boolean => {
+    const pair = pieces(next, k, cuts);
+    if (!pair) {
+      showToast('That cut doesn’t separate any paper. Snip into the paper');
+      return false;
+    }
+    if (Math.min(withCut(pair[0]), withCut(pair[1])) > budget) {
+      setRefused((n) => n + 1);
+      return false;
+    }
+    setPath(next);
     setSplit(pair);
+    return true;
   };
 
   /**
@@ -93,14 +122,12 @@ export function useScissors(k: FoldK, maxCuts: number, budget: number) {
       showToast('The cut can’t go there. It has to stay on the paper');
       return;
     }
-    if (!split) return setPath(next);
-    const pair = pieces(next, k, cuts);
-    if (!pair) {
-      showToast('That cut doesn’t separate any paper');
-      return;
+    // moving the last point onto an edge finishes the cut; a finished cut re-splits around the move
+    if (!split && !finished(next, k, cuts)) {
+      if (done + pathSnips(next) > budget) return setRefused((n) => n + 1);
+      return setPath(next);
     }
-    setPath(next);
-    setSplit(pair);
+    finish(next); // refused, it leaves the old path and split as they were
   };
 
   const reset = () => {
