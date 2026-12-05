@@ -226,7 +226,8 @@ export const CutScreen = ({ state, onFinished, onGallery }: Props) => {
 
       <main className="mat relative my-3 flex min-h-0 flex-1 items-center justify-center rounded-3xl p-3">
         {unfolded ? (
-          <div className="relative h-full w-full">
+          // a miss keeps a strip free at the bottom for the legend, so it never sits on the shape
+          <div className={`relative h-full w-full ${!justMatched && play ? 'pb-6' : ''}`}>
             {/* the paper and the traced outline lift together */}
             <div
               key={used}

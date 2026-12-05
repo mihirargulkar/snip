@@ -70,7 +70,7 @@ test('the right shape in the wrong place is lined up before scoring', () => {
   assert.equal(scoreMatch(RECT, moved(-0.25)), 100, 'drawn two squares lower');
   const { dy } = bestShift(RECT, moved(-0.25));
   assert.equal(dy, -20, `shift ${dy} rows`); // 0.25 units = 20 raster rows; player moved back up
-  assert.ok(scoreMatch(RECT, moved(-0.9)) < 30, 'too far off is not forgiven');
+  assert.equal(scoreMatch(RECT, moved(-0.875)), 100, 'seven squares lower is still the same shape');
 });
 
 test('a tree with its lower tiers one square low stays put', () => {
@@ -113,15 +113,24 @@ test('the wrong shape still scores low', () => {
   assert.ok(scoreMatch(CURATED[3]!, tiny) < 15);
 });
 
-test('a correct shape cut more than two squares out of place is not a match', () => {
-  // from review: the resized comparison centered shapes up to four squares apart for free
+test('a correct shape cut any number of squares higher or lower is a match', () => {
+  // on a half fold the shape is mirrored across the fold, so it can only be displaced up or down
   const crown: Pt[] = [[0, -0.5], [0.75, -0.5], [0.75, 0.5], [0.5, 0.125], [0.25, 0.625], [0, 0.25]];
   const at = (dy: number): Flake => {
     const pr = pieces(crown.map(([x, y]): Pt => [x, y + dy]), 1)!;
     return { k: 1, cuts: [pr[0].some(([x]) => x === 1) ? pr[0] : pr[1]] };
   };
   assert.equal(scoreMatch(CURATED[7]!, at(-0.25)), 100, 'two squares off is lined up');
-  assert.ok(scoreMatch(CURATED[7]!, at(-0.375)) < 100, 'three squares off is a miss');
+  assert.equal(scoreMatch(CURATED[7]!, at(-0.375)), 100, 'three squares off is lined up too');
+});
+
+test('a bell cut three squares low, sitting on the bottom edge, matches', () => {
+  // from playtest: the right bell three squares low scored "Not yet"; past the sheet's edge is background
+  const low: Pt[] = [[0.75, -1], [0.5, -0.75], [0.5, -0.125], [0.25, 0.25], [0.125, 0.25], [0.125, 0.375], [0, 0.375]];
+  const pr = pieces(low, 1)!;
+  const mine: Flake = { k: 1, cuts: [pr[0].some(([x]) => x === 1) ? pr[0] : pr[1]] };
+  assert.equal(scoreMatch(CURATED[14]!, mine), 100);
+  assert.equal(bestShift(CURATED[14]!, mine).dy, -30, 'lined up three squares higher');
 });
 
 test('a match is the exact shape: a stem one square short is close, not a match', () => {

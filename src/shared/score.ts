@@ -17,8 +17,13 @@ export const MATCH_WRONG = 30;
 export const ZERO_OVERLAP = 0.25;
 /** One graph-paper square in raster px. Slides are whole squares, since every snip lands on the grid. */
 const STEP = Math.round((GRID * RASTER) / 2);
-/** How far (raster px) a cut-out may be slid to line up with the target: two grid squares each way. */
+/** How far (raster px) a cut-out may be slid sideways to line up with the target: two grid squares each way. */
 export const MAX_SHIFT = 2 * STEP;
+/**
+ * Up or down it may slide any number of whole squares: on a half fold the shape is mirrored across the fold,
+ * so the only way to cut the right shape in the wrong place is higher or lower on the sheet.
+ */
+const MAX_SHIFT_Y = RASTER - STEP;
 /** The right shape at the wrong size: judged resized to the target's, minus SIZE_POINTS per 100% size off. */
 const SIZE_POINTS = 15;
 /** Beyond this size ratio, or centers further apart than a slide may go (two squares), it's a different cut. */
@@ -91,22 +96,24 @@ function paperOf(k: FoldK): { mask: Uint8Array; area: number } {
   return out;
 }
 
-/** Pixels where target `a` and player `b` (slid by dx columns, dy rows; edges repeat) disagree. */
-function mismatch(a: Uint8Array, b: Uint8Array, paper: Uint8Array, dx: number, dy: number): number {
+/** Player `b` slid by dx columns, dy rows; what slides in from past the sheet's edge is `outside` (background). */
+const slid = (b: Uint8Array, i: number, j: number, dx: number, dy: number, outside: number) => {
+  const si = i - dx,
+    sj = j - dy;
+  return si < 0 || sj < 0 || si >= RASTER || sj >= RASTER ? outside : b[sj * RASTER + si]!;
+};
+
+/** Pixels where target `a` and the slid player `b` disagree. */
+function mismatch(a: Uint8Array, b: Uint8Array, paper: Uint8Array, dx: number, dy: number, outside: number): number {
   let wrong = 0;
-  for (let j = 0; j < RASTER; j++) {
-    const sj = Math.min(RASTER - 1, Math.max(0, j - dy)) * RASTER;
-    const row = j * RASTER;
-    for (let i = 0; i < RASTER; i++) {
-      if (!paper[row + i]) continue;
-      wrong += a[row + i]! ^ b[sj + Math.min(RASTER - 1, Math.max(0, i - dx))]!;
-    }
-  }
+  for (let j = 0; j < RASTER; j++)
+    for (let i = 0; i < RASTER; i++)
+      if (paper[j * RASTER + i]) wrong += a[j * RASTER + i]! ^ slid(b, i, j, dx, dy, outside);
   return wrong;
 }
 
 /**
- * Slides the player's cut-out (whole grid squares, up to MAX_SHIFT px each way) to where it best matches the target,
+ * Slides the player's cut-out (whole grid squares: any distance up or down, up to MAX_SHIFT sideways) to where it best matches the target,
  * then scores how much the shapes overlap. The "figure" is what matters in the target: the smaller
  * of what it cuts away and what it keeps (the object for a silhouette, the holes for a snowflake).
  * Overlap = shared area ÷ combined area of both figures; scored linearly, ZERO_OVERLAP = 0 to PERFECT_OVERLAP = 100.
@@ -119,13 +126,16 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
   let cut = 0;
   for (let i = 0; i < a.length; i++) cut += a[i]!;
   const figure = Math.min(cut, area - cut);
+  const figureIsCut = cut <= area - cut;
+  // past the sheet's edge is background: cut away around a silhouette, paper around a cut-out's holes
+  const outside = figureIsCut ? 0 : 1;
 
   // whole grid squares only: a half-square slide would split the difference and smear a real miss over the shape
-  const still = { dx: 0, dy: 0, wrong: mismatch(a, b, paper, 0, 0) };
+  const still = { dx: 0, dy: 0, wrong: mismatch(a, b, paper, 0, 0, outside) };
   let best = still;
-  for (let dy = -MAX_SHIFT; dy <= MAX_SHIFT; dy += STEP)
+  for (let dy = -MAX_SHIFT_Y; dy <= MAX_SHIFT_Y; dy += STEP)
     for (let dx = -MAX_SHIFT; dx <= MAX_SHIFT; dx += STEP) {
-      const wrong = mismatch(a, b, paper, dx, dy);
+      const wrong = mismatch(a, b, paper, dx, dy, outside);
       // prefer the smaller slide on ties, so an exact match stays put
       if (wrong < best.wrong || (wrong === best.wrong && Math.abs(dx) + Math.abs(dy) < Math.abs(best.dx) + Math.abs(best.dy)))
         best = { dx, dy, wrong };
@@ -134,16 +144,13 @@ export function bestShift(target: Flake, player: Flake): { dx: number; dy: numbe
   if (best.wrong > still.wrong / 2) best = still;
 
   // the player's figure, same side as the target's (kept or cut), at the chosen slide
-  const figureIsCut = cut <= area - cut;
   let mine = 0;
-  for (let j = 0; j < RASTER; j++) {
-    const sj = Math.min(RASTER - 1, Math.max(0, j - best.dy)) * RASTER;
+  for (let j = 0; j < RASTER; j++)
     for (let i = 0; i < RASTER; i++) {
       if (!paper[j * RASTER + i]) continue;
-      const removed = b[sj + Math.min(RASTER - 1, Math.max(0, i - best.dx))]!;
+      const removed = slid(b, i, j, best.dx, best.dy, outside);
       mine += figureIsCut ? removed : 1 - removed;
     }
-  }
   const both = (figure + mine - best.wrong) / 2; // |A ∩ B|, since |A ⊕ B| = |A| + |B| − 2|A ∩ B|
   const either = figure + mine - both;
   const overlap = either === 0 ? 1 : both / either;
